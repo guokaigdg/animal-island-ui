@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import classNames from 'classnames';
 import { Wave } from '../../internal/Wave';
-import { ProgressSize, ProgressProps, ProgressVariant } from './types';
+import { ProgressSize, ProgressProps, ProgressTone, ProgressVariant } from './types';
 import styles from './progress.module.less';
 import { sweetCorner, coffeeBreak } from '../../assets/image/sceneImages';
 // 同 sceneImages：走 new URL 而不是 import，避免产物里出现 Node 解析不了的 SVG 依赖
@@ -21,10 +21,18 @@ const SIZE_CLASS: Record<ProgressSize, string> = {
     large: styles['size-large']!,
 };
 
+const TONE_CLASS: Partial<Record<ProgressTone, string>> = {
+    yellow: styles['tone-yellow']!,
+    green: styles['tone-green']!,
+    brown: styles['tone-brown']!,
+    pink: styles['tone-pink']!,
+};
+
 export const Progress: React.FC<ProgressProps> = ({
     percent,
     size = 'middle',
     variant,
+    tone = 'mint',
     color,
     wave = false,
     animated = true,
@@ -87,7 +95,7 @@ export const Progress: React.FC<ProgressProps> = ({
     // 百分比文字固定显示在进度条右侧
     const cls = classNames(styles.progress, className);
     const trackCls = classNames(styles.track, SIZE_CLASS[size]);
-    const fillCls = classNames(styles.fill, duration === 0 && styles.noTransition);
+    const fillCls = classNames(styles.fill, duration === 0 && styles.noTransition, tone !== 'mint' && TONE_CLASS[tone]);
 
     const ariaValueText = typeof renderedInfo === 'string' ? renderedInfo : undefined;
 

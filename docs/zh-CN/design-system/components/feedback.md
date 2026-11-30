@@ -5,18 +5,20 @@
 ## Progress（描边轨道 + 渐变或场景图 fill）
 
 源码：`src/components/Progress/Progress.tsx`（受控渲染 + aria 适配）+ `types.ts`（类型定义）+ `progress.module.less`。
-**JSX 组件**（非命令式）：`percent` 受控传入，从 0 平滑动画到目标值。track 是奶油色 pill，带细波点纹理和 2px 沙色实描边；传 `variant` 时 fill 是场景图（`sweet-corner.svg`、`forest-grove.svg` …）由组件内联注入，`background-size` 等于整条轨道宽度，场景铺满整条轨道；未传 `variant` 时 fill 回退为薄荷色竖向渐变。百分比文字固定显示在进度条右侧。
+**JSX 组件**（非命令式）：`percent` 受控传入，从 0 平滑动画到目标值。track 是奶油色 pill，带细波点纹理和 2px 沙色实描边；传 `variant` 时 fill 是场景图（`sweet-corner.svg`、`forest-grove.svg` …）由组件内联注入，`background-size` 等于整条轨道宽度，场景铺满整条轨道；未传 `variant` 时 fill 由 `tone` 选择（默认薄荷渐变、精确黄色 `#fdca49`、精确绿色 `#87bf43`、精确棕色 `#9a835a`、精确粉色 `#f8a6b2`）。百分比文字固定显示在进度条右侧。
 
 **props**：
 ```ts
 type ProgressSize = 'small' | 'middle' | 'large';
 type ProgressVariant = 'sweet-corner' | 'forest-grove' | 'starry-camp' | 'coffee-break';
+type ProgressTone = 'mint' | 'yellow' | 'green' | 'brown' | 'pink';
 
 interface ProgressProps {
     percent: number;            // required, 0-100, auto-clamped; non-integers are rounded for aria
     size?: ProgressSize;        // small=14px / middle=24px / large=32px
     showInfo?: boolean;         // default true；文字显示在进度条右侧
-    variant?: ProgressVariant;  // fill 场景图；不传时用薄荷渐变
+    variant?: ProgressVariant;  // fill 场景图；不传时回落到 tone / color
+    tone?: ProgressTone;        // 默认 'mint'；yellow / green / brown / pink 切换精确预设纯色
     color?: string;
     wave?: boolean;
     animated?: boolean;
@@ -72,6 +74,24 @@ interface ProgressProps {
 .progress[aria-valuenow='100'] .fill {
     background: linear-gradient(180deg, #7fe0d5 0%, #3dd4c6 100%);
 }
+
+/* 预设配色：黄/绿/棕/粉都为调用方给定的精确色 */
+.fill.tone-yellow { background: #fdca49; }
+.fill.tone-green  { background: #87bf43; }
+.fill.tone-brown  { background: #9a835a; }
+.fill.tone-pink   { background: #f8a6b2; }
+.progress[aria-valuenow='100'] .fill.tone-yellow {
+    background: linear-gradient(180deg, #ffe6a3 0%, #ffd158 100%);
+}
+.progress[aria-valuenow='100'] .fill.tone-green {
+    background: linear-gradient(180deg, #b5e99f 0%, #7bd45c 100%);
+}
+.progress[aria-valuenow='100'] .fill.tone-brown {
+    background: linear-gradient(180deg, #c7b79d 0%, #ab9671 100%);
+}
+.progress[aria-valuenow='100'] .fill.tone-pink {
+    background: linear-gradient(180deg, #ffd0d8 0%, #f58b9e 100%);
+}
 ```
 
 **Info 文字（进度条右侧）：**
@@ -89,11 +109,15 @@ interface ProgressProps {
 - `duration=0` → 关闭 fill 宽度过渡（`transition: none`），瞬间到位。
 - a11y：根 div 有 `role="progressbar"` + `aria-valuemin=0/aria-valuemax=100/aria-valuenow=<四舍五入后的 percent>/aria-valuetext=<infoFormat 的字符串结果>`。
 - `prefers-reduced-motion: reduce` 时 fill 宽度过渡自动关闭。
-- 100% 提亮只作用于默认薄荷渐变 fill。传了 `variant` 时场景图会内联注入自己的 `background-image`，100% 下刻意保持场景原色不染色。
+- 100% 提亮作用于预设 fill（`mint`、`yellow`、`green`、`brown`、`pink`），各自提亮到对应的更亮渐变。传了 `variant` 时场景图会内联注入自己的 `background-image`，100% 下刻意保持场景原色不染色。
 
-`color` 支持 CSS 颜色或变量，叠加透明高光与底部阴影，100% 时保留自定义色。`variant` 优先于 `color`；两者都未传时保持原薄荷渐变。`wave` 默认 `false`，在 fill 内叠加白色双层海浪，可与颜色、场景图组合。`animated` 默认 `true`，为 `false` 或进度为 0% / 100% 时保持静态；离屏或页面隐藏时暂停，减少动态效果设置下停止。`duration` 只控制进度宽度过渡。
+`color` 支持 CSS 颜色或变量，叠加透明高光与底部阴影，100% 时保留自定义色。`tone` 选择预设填充（`mint` 默认渐变、精确黄色 `#fdca49`、精确绿色 `#87bf43`、精确棕色 `#9a835a`、精确粉色 `#f8a6b2`）。优先级为 `variant` → `color` → `tone` → 默认薄荷渐变。`wave` 默认 `false`，在 fill 内叠加白色双层海浪，可与预设色、自定义色、场景图组合。`animated` 默认 `true`，为 `false` 或进度为 0% / 100% 时保持静态；离屏或页面隐藏时暂停，减少动态效果设置下停止。`duration` 只控制进度宽度过渡。
 
 ```tsx
+<Progress percent={58} tone="yellow" />
+<Progress percent={58} tone="green" wave />
+<Progress percent={58} tone="brown" />
+<Progress percent={58} tone="pink" />
 <Progress percent={58} color="#82d5bb" wave />
 <Progress percent={58} wave animated={false} />
 ```

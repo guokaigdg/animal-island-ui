@@ -17,6 +17,16 @@ export type ProgressSize = 'small' | 'middle' | 'large';
  */
 export type ProgressVariant = 'sweet-corner' | 'forest-grove' | 'starry-camp' | 'coffee-break';
 
+/**
+ * 进度条预设配色
+ *  - mint:   默认薄荷渐变
+ *  - yellow: 精确黄色 #fdca49
+ *  - green:  精确绿色 #87bf43
+ *  - brown:  精确棕色 #9a835a
+ *  - pink:   精确粉色 #f8a6b2
+ */
+export type ProgressTone = 'mint' | 'yellow' | 'green' | 'brown' | 'pink';
+
 export interface ProgressProps {
     /** 当前百分比，0–100 */
     percent: number;
@@ -24,11 +34,13 @@ export interface ProgressProps {
     size?: ProgressSize;
     /** 是否显示百分比文字（显示在进度条右侧） */
     showInfo?: boolean;
-    /** fill 背景场景图，优先于 color；不传时为薄荷渐变 */
+    /** fill 背景场景图，优先于 color / tone；不传时回落到 color、tone 或薄荷渐变 */
     variant?: ProgressVariant;
+    /** 预设配色；默认 mint。显式 color / variant 优先于 tone */
+    tone?: ProgressTone;
     /** 自定义填充色，支持 CSS 颜色与变量；保留高光且完成时不变回薄荷色 */
     color?: string;
-    /** 是否叠加双层海浪，默认 false，可与 color 或 variant 组合 */
+    /** 是否叠加双层海浪，默认 false，可与 tone / color / variant 组合 */
     wave?: boolean;
     /** 是否播放海浪动画，默认 true；0% / 100% 时自动静止 */
     animated?: boolean;

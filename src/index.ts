@@ -130,7 +130,7 @@ export type {
 } from './components/Notification';
 
 export { Progress } from './components/Progress';
-export type { ProgressProps, ProgressSize } from './components/Progress';
+export type { ProgressProps, ProgressSize, ProgressTone } from './components/Progress';
 
 export { Loading } from './components/Loading';
 export type { LoadingProps, LoadingType } from './components/Loading';

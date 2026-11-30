@@ -1,7 +1,7 @@
 // ============================================
 // Progress — Animal Island Style
 // 描边岛屿 Outlined：奶油轨道 + 2px 实描边，fill 为薄荷竖向渐变
-// 传 variant 时 fill 改为场景图（组件内联注入 background-image 覆盖渐变）
+// tone=yellow/green/brown 切换预设纯色；variant / color 以内联样式覆盖两者
 // ============================================
 
 // ---------- Tokens (avoid importing variables.less in module CSS) ----------
@@ -13,6 +13,18 @@
 @fill-highlight: rgba(255, 255, 255, 0.45); // fill 顶部内高光
 @fill-done-top: #7fe0d5; // 100% 完成态渐变顶
 @fill-done-bottom: #3dd4c6; // 100% 完成态渐变底
+@tone-yellow: #fdca49;
+@tone-yellow-done-top: #ffe6a3;
+@tone-yellow-done-bottom: #ffd158;
+@tone-green: #87bf43;
+@tone-green-done-top: #b5e99f;
+@tone-green-done-bottom: #7bd45c;
+@tone-brown: #9a835a;
+@tone-brown-done-top: #c7b79d;
+@tone-brown-done-bottom: #ab9671;
+@tone-pink: #f8a6b2;
+@tone-pink-done-top: #ffd0d8;
+@tone-pink-done-bottom: #f58b9e;
 
 @text-on-track: #725d42;
 
@@ -85,8 +97,8 @@
 }
 
 // ---------- Fill (当前进度) ----------
-// 默认竖向渐变 + 顶部内高光；传 variant 时 Progress.tsx 内联注入的
-// background-image 会整体覆盖这条渐变，场景图直接生效。
+// 默认竖向渐变 + 顶部内高光；tone 类换成预设纯色，variant / color 由
+// Progress.tsx 内联注入的 background-image 整体覆盖，优先级更高。
 .fill {
     color: #fff;
     position: absolute;
@@ -109,6 +121,39 @@
 // 挂在根节点的 aria-valuenow 上，无需改动组件逻辑。
 .progress[aria-valuenow='100'] .fill {
     background: linear-gradient(180deg, @fill-done-top 0%, @fill-done-bottom 100%);
+}
+
+// 预设配色：黄/绿/棕/粉都是调用方指定的精确纯色；完成态各自提亮。
+.fill.tone-yellow {
+    background: @tone-yellow;
+}
+
+.progress[aria-valuenow='100'] .fill.tone-yellow {
+    background: linear-gradient(180deg, @tone-yellow-done-top 0%, @tone-yellow-done-bottom 100%);
+}
+
+.fill.tone-green {
+    background: @tone-green;
+}
+
+.progress[aria-valuenow='100'] .fill.tone-green {
+    background: linear-gradient(180deg, @tone-green-done-top 0%, @tone-green-done-bottom 100%);
+}
+
+.fill.tone-brown {
+    background: @tone-brown;
+}
+
+.progress[aria-valuenow='100'] .fill.tone-brown {
+    background: linear-gradient(180deg, @tone-brown-done-top 0%, @tone-brown-done-bottom 100%);
+}
+
+.fill.tone-pink {
+    background: @tone-pink;
+}
+
+.progress[aria-valuenow='100'] .fill.tone-pink {
+    background: linear-gradient(180deg, @tone-pink-done-top 0%, @tone-pink-done-bottom 100%);
 }
 
 // ---------- Reduced motion ----------

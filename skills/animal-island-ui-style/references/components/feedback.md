@@ -9,12 +9,14 @@ Horizontal bar whose fill defaults to a **mint vertical gradient** (`#3dd4c6 →
 ```ts
 type ProgressSize = 'small' | 'middle' | 'large';
 type ProgressVariant = 'sweet-corner' | 'forest-grove' | 'starry-camp' | 'coffee-break';
+type ProgressTone = 'mint' | 'yellow' | 'green' | 'brown' | 'pink';
 
 interface ProgressProps {
     percent: number; // REQUIRED, 0-100, clamped; non-integer rounded for aria
     size?: ProgressSize; // default 'middle' (small=14px, middle=24px, large=32px)
     showInfo?: boolean; // default true; label sits right of the bar
-    variant?: ProgressVariant; // fill scene image; omit to use the mint gradient
+    variant?: ProgressVariant; // fill scene image; omit to use the gradient
+    tone?: ProgressTone; // default 'mint'; yellow=#fdca49 green=#87bf43 brown=#9a835a pink=#f8a6b2 fills
     color?: string;
     wave?: boolean;
     animated?: boolean;
@@ -27,7 +29,11 @@ interface ProgressProps {
 
 ```tsx
 <Progress percent={50} size="large" />
-<Progress percent={45} variant="forest-grove" />          {/* no variant = mint gradient fill */}
+<Progress percent={45} variant="forest-grove" />          {/* no variant = gradient fill */}
+<Progress percent={45} tone="yellow" />                   {/* warm yellow preset */}
+<Progress percent={45} tone="green" />                    {/* grass green preset */}
+<Progress percent={45} tone="brown" />                    {/* warm brown preset */}
+<Progress percent={45} tone="pink" />                     {/* soft pink preset */}
 <Progress percent={50} infoFormat={(p) => `${Math.round(p / 10)} / 10`} />
 <Progress percent={pct} duration={0} />                   {/* no fill-width animation */}
 <Progress percent={66} showInfo={false} />
@@ -41,7 +47,7 @@ Notes:
 - **Fill width transition** animates on `percent` change (`duration` prop, default 0.6s, `0` disables) with `cubic-bezier(0.4, 0, 0.2, 1)`; disabled under `prefers-reduced-motion: reduce`.
 - **Accessibility**: root has `role="progressbar"` with `aria-valuemin=0`, `aria-valuemax=100`, `aria-valuenow=<rounded percent>`, and `aria-valuetext` set to the rendered text when it's a string.
 
-`color` accepts a CSS color or variable with a translucent top highlight and bottom shade; it retains the chosen hue at 100%. `variant` takes precedence over `color`; omitting both preserves the original mint gradient. `wave` defaults to `false` and adds two white wave layers inside the fill, composable with colors and scenes. `animated` defaults to `true`; false or 0% / 100% keeps the waves static. Loops pause offscreen or when hidden and stop under reduced motion. `duration` controls width transitions only.
+`color` accepts a CSS color or variable with a translucent top highlight and bottom shade; it retains the chosen hue at 100%. `tone` selects a preset fill (`mint` gradient, exact yellow `#fdca49`, green `#87bf43`, brown `#9a835a`, pink `#f8a6b2`), each with its own 100% brightening. Precedence: `variant` → `color` → `tone` → mint. `wave` defaults to `false` and adds two white wave layers inside the fill, composable with colors and scenes. `animated` defaults to `true`; false or 0% / 100% keeps the waves static. Loops pause offscreen or when hidden and stop under reduced motion. `duration` controls width transitions only.
 
 ```tsx
 <Progress percent={58} color="#82d5bb" wave />

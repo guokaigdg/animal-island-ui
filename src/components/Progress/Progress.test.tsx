@@ -85,6 +85,54 @@ describe('Progress', () => {
         });
     });
 
+    describe('tone', () => {
+        it('applies tone-yellow class to fill', () => {
+            const { container } = render(<Progress percent={50} tone="yellow" />);
+            const fillEl = container.querySelector(`.${styles.fill}`) as HTMLElement;
+            expect(fillEl).toHaveClass(styles['tone-yellow']);
+        });
+
+        it('applies tone-green class to fill', () => {
+            const { container } = render(<Progress percent={50} tone="green" />);
+            const fillEl = container.querySelector(`.${styles.fill}`) as HTMLElement;
+            expect(fillEl).toHaveClass(styles['tone-green']);
+        });
+
+        it('applies tone-brown class to fill', () => {
+            const { container } = render(<Progress percent={50} tone="brown" />);
+            const fillEl = container.querySelector(`.${styles.fill}`) as HTMLElement;
+            expect(fillEl).toHaveClass(styles['tone-brown']);
+        });
+
+        it('applies tone-pink class to fill', () => {
+            const { container } = render(<Progress percent={50} tone="pink" />);
+            const fillEl = container.querySelector(`.${styles.fill}`) as HTMLElement;
+            expect(fillEl).toHaveClass(styles['tone-pink']);
+        });
+
+        it('keeps the default gradient when tone is omitted or mint', () => {
+            const { container, rerender } = render(<Progress percent={50} />);
+            let fillEl = container.querySelector(`.${styles.fill}`) as HTMLElement;
+            expect(fillEl.className).not.toContain(styles['tone-yellow']);
+            expect(fillEl.className).not.toContain(styles['tone-green']);
+            expect(fillEl.className).not.toContain(styles['tone-brown']);
+            expect(fillEl.className).not.toContain(styles['tone-pink']);
+
+            rerender(<Progress percent={50} tone="mint" />);
+            fillEl = container.querySelector(`.${styles.fill}`) as HTMLElement;
+            expect(fillEl.className).not.toContain(styles['tone-yellow']);
+            expect(fillEl.className).not.toContain(styles['tone-green']);
+            expect(fillEl.className).not.toContain(styles['tone-brown']);
+            expect(fillEl.className).not.toContain(styles['tone-pink']);
+        });
+
+        it('lets explicit color override a preset tone', () => {
+            const { container } = render(<Progress percent={50} tone="yellow" color="#e59266" />);
+            const fillEl = container.querySelector(`.${styles.fill}`) as HTMLElement;
+            expect(fillEl).toHaveStyle({ backgroundColor: '#e59266' });
+        });
+    });
+
     describe('animation', () => {
         it('duration=0 applies noTransition class to fill', () => {
             const { container } = render(<Progress percent={50} duration={0} />);

@@ -59,6 +59,12 @@ const PROGRESS_API: ApiRow[] = [
     { prop: 'size', desc: '尺寸', type: `'small' | 'middle' | 'large'`, defaultVal: "'middle'" },
     { prop: 'showInfo', desc: '是否显示百分比文字（显示在进度条右侧）', type: 'boolean', defaultVal: 'true' },
     {
+        prop: 'tone',
+        desc: '预设配色：mint / yellow / green / brown / pink；color、variant 优先',
+        type: `'mint' | 'yellow' | 'green' | 'brown' | 'pink'`,
+        defaultVal: "'mint'",
+    },
+    {
         prop: 'color',
         desc: '填充颜色（支持 CSS 变量），保留高光；variant 优先',
         type: 'string',
@@ -111,6 +117,17 @@ const ProgressDemo: React.FC = () => {
                 Progress <DemoTag>进度条</DemoTag> <DemoTag>场景图</DemoTag>
             </div>
             <div style={demoBodyStyle}>
+                {/* ---- 0.0 所有配色一览：统一 70% ---- */}
+                <div style={labelStyle}>所有配色 — mint / yellow / green / brown / pink（统一 70%）</div>
+                <div style={S.barRow}>
+                    {(['mint', 'yellow', 'green', 'brown', 'pink'] as const).map((tone) => (
+                        <div key={tone} style={S.trackRow}>
+                            <span style={S.trackLabel}>{tone}</span>
+                            <Progress percent={70} tone={tone} />
+                        </div>
+                    ))}
+                </div>
+
                 {/* ---- 0. 经典场景: 上传/经验/任务 ---- */}
                 <div style={labelStyle}>经典场景 — 上传 / 经验 / 任务</div>
                 <div style={S.barRow}>
@@ -232,6 +249,12 @@ const App = () => {
             {/* 尺寸 */}
             <Progress percent={50} size="small" />
             <Progress percent={50} size="large" />
+
+            {/* 预设配色：黄色 / 绿色 / 棕色 / 粉色 */}
+            <Progress percent={50} tone="yellow" />
+            <Progress percent={50} tone="green" />
+            <Progress percent={50} tone="brown" />
+            <Progress percent={50} tone="pink" />
 
             {/* fill 背景场景图（传 variant 时生效；不传为纯色） */}
             <Progress percent={50} variant="forest-grove" />

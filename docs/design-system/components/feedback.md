@@ -5,18 +5,20 @@ Exact values for the components that report progress or pending state: Progress,
 ## Progress (outlined track, gradient or scene fill)
 
 Source: `src/components/Progress/Progress.tsx` (controlled rendering + aria wiring) + `types.ts` (type definitions) + `progress.module.less`.
-**A JSX component** (not imperative): `percent` is passed in controlled and animates smoothly from 0 to the target value. The track is a cream pill carrying a fine dot texture and a solid 2px sand outline; when a `variant` is passed the fill is a scene image (`sweet-corner.svg`, `forest-grove.svg`, …) injected inline at `background-size` equal to the full track width so the scene spans the whole bar, while omitting `variant` falls back to a mint vertical gradient. The label always sits right of the bar.
+**A JSX component** (not imperative): `percent` is passed in controlled and animates smoothly from 0 to the target value. The track is a cream pill carrying a fine dot texture and a solid 2px sand outline; when a `variant` is passed the fill is a scene image (`sweet-corner.svg`, `forest-grove.svg`, …) injected inline at `background-size` equal to the full track width so the scene spans the whole bar, while omitting `variant` falls back to a fill selected by `tone` (mint gradient by default, exact yellow `#fdca49`, green `#87bf43`, brown `#9a835a`, or pink `#f8a6b2`). The label always sits right of the bar.
 
 **props**:
 ```ts
 type ProgressSize = 'small' | 'middle' | 'large';
 type ProgressVariant = 'sweet-corner' | 'forest-grove' | 'starry-camp' | 'coffee-break';
+type ProgressTone = 'mint' | 'yellow' | 'green' | 'brown' | 'pink';
 
 interface ProgressProps {
     percent: number;            // required, 0-100, auto-clamped; non-integers are rounded for aria
     size?: ProgressSize;        // small=14px / middle=24px / large=32px
     showInfo?: boolean;         // default true; label sits right of the bar
     variant?: ProgressVariant;  // scene image for the fill; omit to use the mint gradient
+    tone?: ProgressTone;        // default 'mint'; yellow / green / brown / pink swap in exact fills
     color?: string;
     wave?: boolean;
     animated?: boolean;
@@ -72,6 +74,24 @@ The small dot layer carries over from the old wallpaper track — 14px grid, 7px
 .progress[aria-valuenow='100'] .fill {
     background: linear-gradient(180deg, #7fe0d5 0%, #3dd4c6 100%);
 }
+
+/* tone presets — exact supplied colours */
+.fill.tone-yellow { background: #fdca49; }
+.fill.tone-green  { background: #87bf43; }
+.fill.tone-brown  { background: #9a835a; }
+.fill.tone-pink   { background: #f8a6b2; }
+.progress[aria-valuenow='100'] .fill.tone-yellow {
+    background: linear-gradient(180deg, #ffe6a3 0%, #ffd158 100%);
+}
+.progress[aria-valuenow='100'] .fill.tone-green {
+    background: linear-gradient(180deg, #b5e99f 0%, #7bd45c 100%);
+}
+.progress[aria-valuenow='100'] .fill.tone-brown {
+    background: linear-gradient(180deg, #c7b79d 0%, #ab9671 100%);
+}
+.progress[aria-valuenow='100'] .fill.tone-pink {
+    background: linear-gradient(180deg, #ffd0d8 0%, #f58b9e 100%);
+}
 ```
 
 **Info text (right of the bar):**
@@ -89,11 +109,15 @@ The small dot layer carries over from the old wallpaper track — 14px grid, 7px
 - `duration=0` → the fill width transition is disabled (`transition: none`) and jumps instantly.
 - a11y: the root div carries `role="progressbar"` plus `aria-valuemin=0` / `aria-valuemax=100` / `aria-valuenow=<rounded percent>` / `aria-valuetext=<string result of infoFormat>`.
 - Under `prefers-reduced-motion: reduce`, the fill width transition is switched off automatically.
-- The 100% brightening applies to the default mint gradient only. A `variant` injects its own `background-image` inline and deliberately keeps the scene art un-tinted at 100%.
+- The 100% brightening applies to the preset fills (`mint`, `yellow`, `green`, `brown`, `pink`), each brightening to its own lighter gradient. A `variant` injects its own `background-image` inline and deliberately keeps the scene art un-tinted at 100%.
 
-`color` accepts a CSS color or variable with a translucent top highlight and bottom shade; it retains the chosen hue at 100%. `variant` takes precedence over `color`; omitting both preserves the original mint gradient. `wave` defaults to `false` and adds two white wave layers inside the fill, composable with colors and scenes. `animated` defaults to `true`; false or 0% / 100% keeps the waves static. Loops pause offscreen or when hidden and stop under reduced motion. `duration` controls width transitions only.
+`color` accepts a CSS color or variable with a translucent top highlight and bottom shade; it retains the chosen hue at 100%. `tone` picks one of five preset fills (`mint` gradient default, exact yellow `#fdca49`, green `#87bf43`, brown `#9a835a`, pink `#f8a6b2`). Precedence is `variant` → `color` → `tone` → mint gradient; `wave` defaults to `false` and adds two white wave layers inside the fill, composable with tones, colors and scenes. `animated` defaults to `true`; false or 0% / 100% keeps the waves static. Loops pause offscreen or when hidden and stop under reduced motion. `duration` controls width transitions only.
 
 ```tsx
+<Progress percent={58} tone="yellow" />
+<Progress percent={58} tone="green" wave />
+<Progress percent={58} tone="brown" />
+<Progress percent={58} tone="pink" />
 <Progress percent={58} color="#82d5bb" wave />
 <Progress percent={58} wave animated={false} />
 ```
