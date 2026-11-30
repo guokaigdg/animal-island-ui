@@ -4,7 +4,7 @@
 
 ## Table（虚线行分隔，纯色 hover）
 
-源码：`src/components/Table/table.module.less`。**外壳无实线 border**；行分隔靠 `::after` 的 dashed 横线实现；hover 行是纯色浅青背景。
+源码：`src/components/Table/table.module.less`。**外壳无实线 border**；行分隔靠 `::after` 的 dashed 横线实现；hover 行是纯色暖沙米背景。
 
 ```css
 /* outer wrapper */
@@ -38,8 +38,8 @@ line-height: 1.6;
 /* striped even rows */
 background: rgba(248, 248, 240, 0.6); /* not rgba(247,243,223,0.5) */
 
-/* row hover — 纯色浅青 + 内圆角裁剪 */
-background: #d6f0ea;
+/* row hover — 纯色暖沙米 + 内圆角裁剪 */
+background: #ece4cc;
 border-radius: 30px;
 color: #3d2e1e;
 
