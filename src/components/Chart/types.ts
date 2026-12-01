@@ -129,6 +129,16 @@ export interface ChartTooltipOptions {
     render?: (context: ChartTooltipContext) => React.ReactNode;
 }
 
+export interface ChartGaugeNeedleAnimationOptions {
+    /** 指针更新时长（毫秒），默认 350；0 表示立即定位 */
+    duration?: number;
+}
+
+export interface ChartArcbarAnimationOptions {
+    /** 进度更新时长（毫秒），默认 350；0 表示立即定位 */
+    duration?: number;
+}
+
 /** 海岛风统计图，共用图例、数据提示、键盘访问与空态。 */
 export interface ChartProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title' | 'children'> {
     /** 图表类型，默认 column */
@@ -175,7 +185,11 @@ export interface ChartProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
     loading?: boolean;
     /** 空态内容 */
     emptyText?: React.ReactNode;
-    /** 入场淡入，默认 true；遵循减少动态效果设置 */
+    /** arcbar 进度随读数平滑变化，默认 true */
+    arcbarAnimation?: boolean | ChartArcbarAnimationOptions;
+    /** gauge 指针随读数平滑转动，默认 true */
+    gaugeNeedleAnimation?: boolean | ChartGaugeNeedleAnimationOptions;
+    /** 入场淡入、圆弧与指针过渡的总开关，默认 true；遵循减少动态效果设置 */
     animated?: boolean;
     /** 数据点击/Enter/Space 回调 */
     onDataClick?: (event: ChartDataEvent) => void;

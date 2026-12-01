@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Chart 仪表盘与圆弧进度图**更新读数时平滑转动或填充。可通过 `gaugeNeedleAnimation`、`arcbarAnimation` 分别关闭动画或调整时长。
+
 - **`Progress` 新增 `tone` 预设配色** —— `tone="yellow"` / `tone="green"` / `tone="brown"` / `tone="pink"` 分别使用精确纯色 `#fdca49` / `#87bf43` / `#9a835a` / `#f8a6b2`，各有 100% 提亮完成态；默认 `mint` 行为不变，显式 `color` / `variant` 仍优先
 
 ### Fixed

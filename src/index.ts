@@ -203,6 +203,8 @@ export type {
     ChartDatum,
     ChartPoint,
     ChartCandle,
+    ChartArcbarAnimationOptions,
+    ChartGaugeNeedleAnimationOptions,
     ChartMapRegion,
     ChartDataEvent,
     ChartTooltipOptions,

@@ -1,4 +1,5 @@
 import React from 'react';
+import styles from './chart.module.less';
 import {
     arc,
     CHART_REFERENCE_WIDTH,
@@ -181,10 +182,11 @@ export function gaugeScene({ props, points, width, height, format }: SceneContex
         const start = -Math.PI * 0.75,
             end = Math.PI * 0.75;
         const fraction = Math.max(0, Math.min(1, (p.value - low) / (high - low)));
+        const trackPath = arc(cx, cy, radius, start, end);
         background.push(
             <path
                 key={`track-${i}`}
-                d={arc(cx, cy, radius, start, end)}
+                d={trackPath}
                 fill="none"
                 stroke="#eae2ce"
                 strokeWidth={gauge ? 18 : 14}
@@ -221,7 +223,6 @@ export function gaugeScene({ props, points, width, height, format }: SceneContex
                 );
             });
         }
-        const needle = polar(cx, cy, Math.max(6, radius - 34), start + fraction * (end - start));
         return {
             key: `gauge-${p.seriesIndex}`,
             point: p,
@@ -229,22 +230,32 @@ export function gaugeScene({ props, points, width, height, format }: SceneContex
             y: cy,
             node: (
                 <g>
-                    {fraction > 0 && (
-                        <path
-                            d={arc(cx, cy, radius, start, start + fraction * (end - start))}
-                            fill="none"
-                            stroke={p.color}
-                            strokeWidth={gauge ? 18 : 14}
-                            strokeLinecap="round"
-                        />
-                    )}
+                    <path
+                        className={gauge ? styles.gaugeProgress : styles.arcbarProgress}
+                        d={trackPath}
+                        fill="none"
+                        stroke={p.color}
+                        strokeWidth={gauge ? 18 : 14}
+                        strokeLinecap="round"
+                        pathLength={1}
+                        strokeDasharray="1 2"
+                        strokeDashoffset={1 - fraction}
+                        visibility={fraction > 0 ? 'visible' : 'hidden'}
+                    />
                     {gauge && (
                         <>
                             <line
+                                className={styles.gaugeNeedle}
                                 x1={cx}
                                 y1={cy}
-                                x2={needle[0]}
-                                y2={needle[1]}
+                                x2={cx}
+                                y2={cy - Math.max(6, radius - 34)}
+                                style={
+                                    {
+                                        transformOrigin: `${cx}px ${cy}px`,
+                                        '--gauge-needle-angle': `${start + fraction * (end - start)}rad`,
+                                    } as React.CSSProperties
+                                }
                                 stroke="#725d42"
                                 strokeWidth={4}
                                 strokeLinecap="round"

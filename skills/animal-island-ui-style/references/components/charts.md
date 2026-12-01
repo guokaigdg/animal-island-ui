@@ -18,6 +18,16 @@ Props copied verbatim from source. See [data declarations](chart-data.md) for in
 import type React from 'react';
 import type { ChartType, ChartSeries, ChartMapRegion, ChartDataEvent, ChartTooltipOptions } from 'animal-island-ui';
 
+export interface ChartGaugeNeedleAnimationOptions {
+    /** 指针更新时长（毫秒），默认 350；0 表示立即定位 */
+    duration?: number;
+}
+
+export interface ChartArcbarAnimationOptions {
+    /** 进度更新时长（毫秒），默认 350；0 表示立即定位 */
+    duration?: number;
+}
+
 /** 海岛风统计图，共用图例、数据提示、键盘访问与空态。 */
 export interface ChartProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title' | 'children'> {
     /** 图表类型，默认 column */
@@ -64,7 +74,11 @@ export interface ChartProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
     loading?: boolean;
     /** 空态内容 */
     emptyText?: React.ReactNode;
-    /** 入场淡入，默认 true；遵循减少动态效果设置 */
+    /** arcbar 进度随读数平滑变化，默认 true */
+    arcbarAnimation?: boolean | ChartArcbarAnimationOptions;
+    /** gauge 指针随读数平滑转动，默认 true */
+    gaugeNeedleAnimation?: boolean | ChartGaugeNeedleAnimationOptions;
+    /** 入场淡入、圆弧与指针过渡的总开关，默认 true；遵循减少动态效果设置 */
     animated?: boolean;
     /** 数据点击/Enter/Space 回调 */
     onDataClick?: (event: ChartDataEvent) => void;
@@ -96,5 +110,14 @@ export interface ChartProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
 - Legend hover/focus highlights the matching series or item; click toggles visibility. Tab enters the plot, arrows/Home/End browse marks; Enter/Space locks or unlocks a reading and calls onDataClick; Escape dismisses it. A restore-all action remains available when legends are hidden. The data table retains hidden points and omitted words.
 - Height is plot height; the canvas follows the measured container width, so narrow layouts never introduce horizontal scrolling. Narrow canvases shrink margins, radii and label budgets instead of overflowing: pie/ring/rose labels and axis ticks are truncated to the available width and dropped when even one character plus the ellipsis does not fit, and map outlines keep their original orientation. `loading` and empty/hidden states are built in. String emptyText uses NoData; a React element is rendered as the complete custom empty content.
 - Intended for dashboard-sized datasets; preprocess large datasets. No zoom/pan, dual axes or automatic data aggregation. Shared tooltips compare existing points without aggregating their values.
+
+# Gauge and arc progress
+
+Use `gaugeNeedleAnimation` to configure the gauge needle and `arcbarAnimation` to configure the progress arcs. Both options default to `true`. Updates take 350 ms by default and continue from the current visible position when a reading changes mid-transition. Pass a duration in milliseconds for a different speed, or set the corresponding option to `false` for instant reading updates. The global `animated` switch and the system’s reduced-motion preference also control reading transitions.
+
+```tsx
+<Chart type="gauge" series={[{ name: 'Humidity', data: [humidity] }]} gaugeNeedleAnimation={{ duration: 200 }} />
+<Chart type="arcbar" series={[{ name: 'Uploads', data: [percentComplete] }]} arcbarAnimation={{ duration: 200 }} />
+```
 
 Canonical visual specifications: [Chart design system](https://github.com/guokaigdg/animal-island-ui/blob/main/docs/design-system/components/charts.md).

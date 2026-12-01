@@ -333,6 +333,27 @@
     scrollbar-color: var(--animal-text-color-disabled, #c8bba3) transparent;
     font-variant-numeric: tabular-nums;
 }
+.gauge-needle {
+    transform-box: view-box;
+    transform: rotate(var(--gauge-needle-angle));
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+    .gauge-needle {
+        transition: transform var(--gauge-needle-duration) var(--animal-motion-ease, cubic-bezier(0.4, 0, 0.2, 1));
+    }
+    .gauge-progress {
+        --arc-duration: var(--gauge-needle-duration);
+    }
+    .arcbar-progress {
+        --arc-duration: var(--arcbar-duration);
+    }
+    .gauge-progress,
+    .arcbar-progress {
+        transition:
+            stroke-dashoffset var(--arc-duration) var(--animal-motion-ease, cubic-bezier(0.4, 0, 0.2, 1)),
+            visibility var(--arc-duration) linear;
+    }
+}
 .animated .canvas {
     animation: chart-appear 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }

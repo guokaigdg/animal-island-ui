@@ -30,6 +30,10 @@ function defaultFormat(value: number): string {
     }).format(value);
 }
 
+function validDuration(value: number | undefined): number | undefined {
+    return finite(value) && value >= 0 ? value : undefined;
+}
+
 /** 统一图表外壳：尺寸测量、图例、可聚焦数据点、提示、数据明细与空态。 */
 export const Chart: React.FC<ChartProps> = ({
     type = 'column',
@@ -54,6 +58,8 @@ export const Chart: React.FC<ChartProps> = ({
     regions,
     loading = false,
     emptyText = '暂无数据',
+    arcbarAnimation = true,
+    gaugeNeedleAnimation = true,
     animated = true,
     onDataClick,
     className,
@@ -325,12 +331,19 @@ export const Chart: React.FC<ChartProps> = ({
     const hasTooltip = Boolean(
         tooltip && tooltipContent !== null && tooltipContent !== undefined && tooltipContent !== false
     );
+    const animation = type === 'gauge' ? gaugeNeedleAnimation : type === 'arcbar' ? arcbarAnimation : true;
+    const motionEnabled = animated && animation !== false;
+    const indicatorDuration = typeof animation === 'object' ? validDuration(animation?.duration) : undefined;
+    const updateMs = motionEnabled ? (indicatorDuration ?? 350) : 0;
+    const durationProperty =
+        type === 'gauge' ? '--gauge-needle-duration' : type === 'arcbar' ? '--arcbar-duration' : undefined;
+    const chartStyle = durationProperty ? { ...style, [durationProperty]: `${updateMs}ms` } : style;
     return (
         <div
             role="figure"
             {...rest}
             className={[styles.chart, animated && styles.animated, className].filter(Boolean).join(' ')}
-            style={style}
+            style={chartStyle}
             aria-label={label}
             aria-busy={loading || undefined}
             onKeyDown={(event) => {

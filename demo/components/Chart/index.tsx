@@ -71,7 +71,24 @@ const API: ApiRow[] = [
         type: 'boolean / ReactNode',
         defaultVal: 'false / 暂无数据',
     },
-    { prop: 'animated', desc: '入场淡入，遵循减少动态效果设置', type: 'boolean', defaultVal: 'true' },
+    {
+        prop: 'animated',
+        desc: '控制入场淡入和仪表盘、圆弧的读数过渡，遵循系统减少动态效果设置',
+        type: 'boolean',
+        defaultVal: 'true',
+    },
+    {
+        prop: 'gaugeNeedleAnimation',
+        desc: '指针随新读数平滑转动，false 关闭动画，duration 设置过渡时长（毫秒）',
+        type: 'boolean | { duration?: number }',
+        defaultVal: 'true（更新 350 ms）',
+    },
+    {
+        prop: 'arcbarAnimation',
+        desc: '进度弧随新读数平滑增长或缩短，false 关闭动画，duration 设置过渡时长（毫秒）',
+        type: 'boolean | { duration?: number }',
+        defaultVal: 'true（更新 350 ms）',
+    },
     {
         prop: 'onDataClick',
         desc: '点击、Enter 或 Space 触发，携带原数据与下标',

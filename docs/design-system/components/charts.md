@@ -39,6 +39,10 @@ Automatic value axes include zero and choose readable decimal steps. Explicit `m
 | Legend | Wrapping 50px pills, 10px color swatches, muted strikethrough when hidden. Series legends for Cartesian/radar/gauge; item legends for pie/ring/rose/funnel/word/map. |
 | Motion/focus | 250ms fade; opacity/filter and legend hover transitions 200ms, both use the library easing. Mint 2px focus outline. Unrelated marks dim to 0.24 opacity; active marks gain a subtle drop shadow without changing data geometry. Auxiliary lines use a 4 5 dash; active coordinate points have 7px indicators. Reduced-motion disables animation and transitions. |
 
+# Gauge and arc progress
+
+When a reading changes, the gauge needle and colored arc move together, and each arc progress series grows or shrinks along its track. The center label and tooltip show the latest value immediately. The default transition takes 350 ms with library easing. Use the indicator’s animation option to change the duration or disable the transition. The chart’s animation switch and the system’s reduced-motion preference also apply.
+
 # Interaction and accessibility
 
 The root has `role="figure"`; the plot is a labelled group with labelled data marks. Tab enters the plot at one roving tab stop; arrow keys cycle through marks, Home/End go to the first/last mark, and Tab leaves for subsequent controls. Enter/Space and pointer clicks call `onDataClick` and toggle locking when `selectable` is true (default). Locking preserves a reading while the pointer moves; clicking the same mark, the release button, empty plot space or Escape unlocks. Arrow navigation also unlocks. Loading, removing/hiding the selected datum or changing its identity clears the selection. Same-identity updates refresh its value.
