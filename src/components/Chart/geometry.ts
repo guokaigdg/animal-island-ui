@@ -64,6 +64,7 @@ export interface SceneContext {
     height: number;
     /** 数值文本格式化 */
     format: (value: number) => string;
+    entryId?: string;
 }
 /** 图形场景，辅助线与数据点分离以保持正确的交互语义。 */
 export interface ChartScene {

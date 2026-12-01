@@ -429,6 +429,24 @@ describe('Chart', () => {
         expect(screen.getByRole('tooltip')).toHaveTextContent('50');
     });
 
+    it.each([
+        [-25, 75, -Math.PI * 0.375, 0.75],
+        [-80, -20, Math.PI * 0.75, 0],
+        [10, 30, -Math.PI * 0.75, 1],
+    ])('仪表盘指针与弧线从数值零同步起步，量程 %s 至 %s', (min, max, startAngle, startOffset) => {
+        const { container } = render(
+            <Chart type="gauge" min={min} max={max} series={[{ name: '温度', data: [(min + max) / 2] }]} />
+        );
+        const needle = container.querySelector<SVGLineElement>(`.${styles.gaugeNeedle}`)!;
+        const progress = container.querySelector<SVGPathElement>(`.${styles.gaugeProgress}`)!;
+        expect(Number(progress.style.getPropertyValue('--arc-start-offset') || '1')).toBe(startOffset);
+        expect(progress).toHaveAttribute('stroke-dashoffset', '0.5');
+        const start = needle.style.getPropertyValue('--gauge-needle-start-angle');
+        expect(start).toMatch(/rad$/);
+        expect(Number.parseFloat(start)).toBeCloseTo(startAngle);
+        expect(needle.style.getPropertyValue('--gauge-needle-angle')).toBe('0rad');
+    });
+
     it('仪表盘支持调整或关闭指针动画，仅在仪表盘上应用时长配置', () => {
         const props: ChartProps = { type: 'gauge', series: [{ name: '转速', data: [50] }] };
         const { container, rerender } = render(<Chart {...props} />);

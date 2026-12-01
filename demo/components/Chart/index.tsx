@@ -73,19 +73,25 @@ const API: ApiRow[] = [
     },
     {
         prop: 'animated',
-        desc: '控制入场淡入和仪表盘、圆弧的读数过渡，遵循系统减少动态效果设置',
+        desc: '数据就绪且图表首次可见时播放入场动画，也控制仪表盘与圆弧进度的数值过渡。遵循系统减少动态效果设置',
         type: 'boolean',
         defaultVal: 'true',
     },
     {
+        prop: 'entryDuration',
+        desc: '首次绘制的时长（毫秒）。0 跳过入场，显式设置优先于指针或圆弧的 duration',
+        type: 'number',
+        defaultVal: '800 ms',
+    },
+    {
         prop: 'gaugeNeedleAnimation',
-        desc: '指针随新读数平滑转动，false 关闭动画，duration 设置过渡时长（毫秒）',
+        desc: '仪表盘指针从零转至首个读数。false 关闭动画，duration 设置读数更新时长，省略 entryDuration 时也用于入场',
         type: 'boolean | { duration?: number }',
         defaultVal: 'true（更新 350 ms）',
     },
     {
         prop: 'arcbarAnimation',
-        desc: '进度弧随新读数平滑增长或缩短，false 关闭动画，duration 设置过渡时长（毫秒）',
+        desc: '圆弧从空轨道增长到首个数值。false 关闭动画，duration 设置进度更新时长，省略 entryDuration 时也用于入场',
         type: 'boolean | { duration?: number }',
         defaultVal: 'true（更新 350 ms）',
     },

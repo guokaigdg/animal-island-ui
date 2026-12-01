@@ -1,5 +1,6 @@
 import React from 'react';
 import dayjs from 'dayjs';
+import entryStyles from './cartesian-entry.module.less';
 import {
     axisTicks,
     CANDLE_FALLING,
@@ -68,6 +69,16 @@ export function cartesianScene({ props, points, width, height, format }: SceneCo
     /** 横向条形图的数值映射。 */
     const barX = (value: number) => left + ratio(value) * plotWidth;
     const base = yAt(0);
+    const growsFromBaseline = type === 'column' || type === 'bar' || type === 'mount';
+    const growsFromCenter = type === 'scatter' || type === 'bubble';
+    const baselineEntry = growsFromBaseline
+        ? {
+              className: horizontal ? entryStyles.horizontal : entryStyles.vertical,
+              style: { transformOrigin: horizontal ? `${barX(0)}px 0` : `0 ${base}px` },
+          }
+        : undefined;
+    const labelClass =
+        growsFromBaseline || growsFromCenter ? `chart-value-label ${entryStyles.label}` : 'chart-value-label';
     const scene: ChartScene = {
         background: [],
         marks: [],
@@ -230,6 +241,7 @@ export function cartesianScene({ props, points, width, height, format }: SceneCo
                     anchorY = top + (p.dataIndex + 0.5) * slot + offset;
                     node = (
                         <rect
+                            {...baselineEntry}
                             x={Math.min(barX(start), anchorX)}
                             y={anchorY - breadth * 0.43}
                             width={Math.abs(anchorX - barX(start))}
@@ -243,6 +255,7 @@ export function cartesianScene({ props, points, width, height, format }: SceneCo
                     anchorY = yAt(end);
                     node = (
                         <rect
+                            {...baselineEntry}
                             x={anchorX - breadth * 0.43}
                             y={Math.min(yAt(start), anchorY)}
                             width={breadth * 0.86}
@@ -258,7 +271,16 @@ export function cartesianScene({ props, points, width, height, format }: SceneCo
                 const outline = smooth
                     ? `M${x - half},${base} C${x - half * 0.5},${base} ${x - half * 0.5},${y} ${x},${y} C${x + half * 0.5},${y} ${x + half * 0.5},${base} ${x + half},${base} Z`
                     : `M${x - half},${base} Q${x - half * 0.4},${base} ${x},${y} Q${x + half * 0.4},${base} ${x + half},${base} Z`;
-                node = <path d={outline} fill={p.color} fillOpacity={0.75} stroke={p.color} strokeWidth={2} />;
+                node = (
+                    <path
+                        {...baselineEntry}
+                        d={outline}
+                        fill={p.color}
+                        fillOpacity={0.75}
+                        stroke={p.color}
+                        strokeWidth={2}
+                    />
+                );
             } else if (mode === 'candle' && p.candle) {
                 const c = p.candle,
                     breadth = Math.max(2, Math.min(24, (plotWidth / count / groups.length) * 0.6));
@@ -289,6 +311,7 @@ export function cartesianScene({ props, points, width, height, format }: SceneCo
                 const radius = mode === 'bubble' ? Math.sqrt(p.size / maxBubbleSize) * 22 : mode === 'scatter' ? 6 : 4;
                 node = (
                     <circle
+                        className={growsFromCenter ? entryStyles.point : undefined}
                         cx={x}
                         cy={y}
                         r={radius}
@@ -309,7 +332,7 @@ export function cartesianScene({ props, points, width, height, format }: SceneCo
                     <>
                         {node}
                         {showLabels && (
-                            <text className="chart-value-label" x={anchorX} y={anchorY - 12} textAnchor="middle">
+                            <text className={labelClass} x={anchorX} y={anchorY - 12} textAnchor="middle">
                                 {shortLabel(format(p.value))}
                             </text>
                         )}

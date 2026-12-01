@@ -3,6 +3,7 @@ import dayjs from 'dayjs';
 import { NoData } from '../NoData';
 import { Button } from '../Button';
 import { ChartTooltip } from './ChartTooltip';
+import { ChartCanvas } from './ChartCanvas';
 import { interactionKey, nearestMark, relatedMarks, SHARED_TYPES } from './interaction';
 import { cartesianScene } from './Cartesian';
 import { gaugeScene, pieScene, radarScene } from './Polar';
@@ -61,6 +62,7 @@ export const Chart: React.FC<ChartProps> = ({
     arcbarAnimation = true,
     gaugeNeedleAnimation = true,
     animated = true,
+    entryDuration,
     onDataClick,
     className,
     style,
@@ -90,6 +92,7 @@ export const Chart: React.FC<ChartProps> = ({
         pendingPointer.current = null;
     }, []);
     const tooltipId = useId();
+    const entryId = useId();
     const tooltipOptions: ChartTooltipOptions = tooltip && typeof tooltip === 'object' ? tooltip : {};
     const shared = tooltipOptions.trigger !== 'item' && SHARED_TYPES.has(type);
     const itemLegend = ITEM_TYPES.has(type);
@@ -164,6 +167,7 @@ export const Chart: React.FC<ChartProps> = ({
             width,
             height: chartHeight,
             format: valueFormatter,
+            entryId,
         };
         return AXIS_TYPES.has(type)
             ? cartesianScene(context)
@@ -178,7 +182,7 @@ export const Chart: React.FC<ChartProps> = ({
                     : type === 'word'
                       ? wordScene(context)
                       : mapScene(context);
-    }, [options, visiblePoints, width, chartHeight, valueFormatter, type]);
+    }, [options, visiblePoints, width, chartHeight, valueFormatter, type, entryId]);
     const selected = selectable ? scene.marks.find((mark) => interactionKey(mark) === selectedKey) : undefined;
     const active = selected ?? scene.marks.find((mark) => interactionKey(mark) === (activeKey ?? focusedKey));
     const related = useMemo(() => (active ? relatedMarks(scene.marks, active, shared) : []), [scene, active, shared]);
@@ -334,15 +338,18 @@ export const Chart: React.FC<ChartProps> = ({
     const animation = type === 'gauge' ? gaugeNeedleAnimation : type === 'arcbar' ? arcbarAnimation : true;
     const motionEnabled = animated && animation !== false;
     const indicatorDuration = typeof animation === 'object' ? validDuration(animation?.duration) : undefined;
+    const entryMs = motionEnabled ? (validDuration(entryDuration) ?? indicatorDuration ?? 800) : 0;
     const updateMs = motionEnabled ? (indicatorDuration ?? 350) : 0;
     const durationProperty =
         type === 'gauge' ? '--gauge-needle-duration' : type === 'arcbar' ? '--arcbar-duration' : undefined;
     const chartStyle = durationProperty ? { ...style, [durationProperty]: `${updateMs}ms` } : style;
+    const wipe = ['line', 'area', 'mix', 'time', 'candle'].includes(type);
+    const wipeId = `${entryId}-wipe`;
     return (
         <div
             role="figure"
             {...rest}
-            className={[styles.chart, animated && styles.animated, className].filter(Boolean).join(' ')}
+            className={[styles.chart, className].filter(Boolean).join(' ')}
             style={chartStyle}
             aria-label={label}
             aria-busy={loading || undefined}
@@ -372,7 +379,11 @@ export const Chart: React.FC<ChartProps> = ({
                     </div>
                 ) : (
                     <>
-                        <svg
+                        <ChartCanvas
+                            key={type}
+                            ready={!empty}
+                            duration={entryMs}
+                            indicatorReading={durationProperty && scene.marks.map((mark) => mark.point.value).join(',')}
                             width={width}
                             height={chartHeight}
                             viewBox={`0 0 ${width} ${chartHeight}`}
@@ -385,143 +396,164 @@ export const Chart: React.FC<ChartProps> = ({
                             }}
                         >
                             <g aria-hidden="true">{!empty && scene.background}</g>
-                            {scene.layers?.map((layer) => (
-                                <g
-                                    key={layer.seriesIndex}
-                                    aria-hidden="true"
-                                    className={[
-                                        styles.layer,
-                                        highlight &&
-                                            focusedLegend &&
-                                            legendKey(layer.seriesIndex, '') !== focusedLegend.key &&
-                                            styles.muted,
-                                    ]
-                                        .filter(Boolean)
-                                        .join(' ')}
-                                >
-                                    {layer.node}
-                                </g>
-                            ))}
-                            {tooltip && tooltipOptions.crosshair !== false && active && scene.plot && (
-                                <g className={styles.crosshair} aria-hidden="true">
-                                    {scene.plot.horizontal ? (
-                                        <line
-                                            x1={scene.plot.left}
-                                            x2={scene.plot.right}
-                                            y1={active.axisPosition ?? active.y}
-                                            y2={active.axisPosition ?? active.y}
-                                        />
-                                    ) : (
-                                        <line
-                                            x1={active.axisPosition ?? active.x}
-                                            x2={active.axisPosition ?? active.x}
-                                            y1={scene.plot.top}
-                                            y2={scene.plot.bottom}
-                                        />
-                                    )}
-                                    {!shared && !scene.plot.horizontal && (
-                                        <line x1={scene.plot.left} x2={scene.plot.right} y1={active.y} y2={active.y} />
-                                    )}
-                                </g>
+                            {wipe && (
+                                <defs>
+                                    <clipPath id={wipeId}>
+                                        <rect className={styles.entryWipe} width={width} height={chartHeight} />
+                                    </clipPath>
+                                </defs>
                             )}
-                            {scene.marks.map((mark, index) => (
-                                <g
-                                    key={mark.key}
-                                    ref={(node) => {
-                                        if (node) marksRef.current.set(mark.key, node);
-                                        else marksRef.current.delete(mark.key);
-                                    }}
-                                    className={[
-                                        styles.mark,
-                                        muted(mark) && styles.muted,
-                                        highlight && active && relatedKeys.has(mark.key) && styles.markActive,
-                                    ]
-                                        .filter(Boolean)
-                                        .join(' ')}
-                                    data-chart-mark={interactionKey(mark)}
-                                    role="button"
-                                    tabIndex={
-                                        validFocus
-                                            ? focusedKey === interactionKey(mark)
-                                                ? 0
-                                                : -1
-                                            : index === 0
-                                              ? 0
-                                              : -1
-                                    }
-                                    aria-pressed={selectable ? selected === mark : undefined}
-                                    aria-describedby={hasTooltip && active === mark ? tooltipId : undefined}
-                                    aria-label={`${mark.point.seriesName}，${mark.point.name}，${describe(mark)}`}
-                                    onPointerEnter={(event) => {
-                                        cancelPointer();
-                                        if (event.pointerType !== 'touch') setActiveKey(interactionKey(mark));
-                                    }}
-                                    onFocus={() => {
-                                        cancelPointer();
-                                        setActiveKey(null);
-                                        setFocusedKey(interactionKey(mark));
-                                    }}
-                                    onBlur={() => setFocusedKey(null)}
-                                    onClick={() => activate(mark)}
-                                    onKeyDown={(event) => {
-                                        if (event.key === 'Enter' || event.key === ' ') {
-                                            event.preventDefault();
-                                            activate(mark);
-                                        }
-                                        if (
-                                            ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(
-                                                event.key
-                                            )
-                                        ) {
-                                            event.preventDefault();
-                                            clearActive();
-                                            const next =
-                                                event.key === 'Home'
+                            <g clipPath={wipe ? `url(#${wipeId})` : undefined}>
+                                {scene.layers?.map((layer) => (
+                                    <g
+                                        key={layer.seriesIndex}
+                                        aria-hidden="true"
+                                        className={[
+                                            styles.layer,
+                                            highlight &&
+                                                focusedLegend &&
+                                                legendKey(layer.seriesIndex, '') !== focusedLegend.key &&
+                                                styles.muted,
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' ')}
+                                    >
+                                        {layer.node}
+                                    </g>
+                                ))}
+                                {tooltip && tooltipOptions.crosshair !== false && active && scene.plot && (
+                                    <g className={styles.crosshair} aria-hidden="true">
+                                        {scene.plot.horizontal ? (
+                                            <line
+                                                x1={scene.plot.left}
+                                                x2={scene.plot.right}
+                                                y1={active.axisPosition ?? active.y}
+                                                y2={active.axisPosition ?? active.y}
+                                            />
+                                        ) : (
+                                            <line
+                                                x1={active.axisPosition ?? active.x}
+                                                x2={active.axisPosition ?? active.x}
+                                                y1={scene.plot.top}
+                                                y2={scene.plot.bottom}
+                                            />
+                                        )}
+                                        {!shared && !scene.plot.horizontal && (
+                                            <line
+                                                x1={scene.plot.left}
+                                                x2={scene.plot.right}
+                                                y1={active.y}
+                                                y2={active.y}
+                                            />
+                                        )}
+                                    </g>
+                                )}
+                                {scene.marks.map((mark, index) => (
+                                    <g
+                                        key={mark.key}
+                                        ref={(node) => {
+                                            if (node) marksRef.current.set(mark.key, node);
+                                            else marksRef.current.delete(mark.key);
+                                        }}
+                                        className={[
+                                            styles.mark,
+                                            muted(mark) && styles.muted,
+                                            highlight && active && relatedKeys.has(mark.key) && styles.markActive,
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' ')}
+                                        data-chart-mark={interactionKey(mark)}
+                                        role="button"
+                                        tabIndex={
+                                            validFocus
+                                                ? focusedKey === interactionKey(mark)
                                                     ? 0
-                                                    : event.key === 'End'
-                                                      ? scene.marks.length - 1
-                                                      : (index +
-                                                            (['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 1) +
-                                                            scene.marks.length) %
-                                                        scene.marks.length;
-                                            marksRef.current.get(scene.marks[next].key)?.focus();
-                                            // Home/End 可能仍停留在同一节点，此时浏览器不会再次触发 focus。
-                                            setFocusedKey(interactionKey(scene.marks[next]));
+                                                    : -1
+                                                : index === 0
+                                                  ? 0
+                                                  : -1
                                         }
-                                    }}
-                                >
-                                    {(mark.point.value === 0 ||
-                                        ['line', 'area', 'mix', 'time', 'scatter', 'bubble', 'radar'].includes(
-                                            type
-                                        )) && (
-                                        <ellipse
-                                            cx={mark.x}
-                                            cy={mark.y}
-                                            rx={12}
-                                            ry={12}
-                                            fill="transparent"
-                                            aria-hidden="true"
-                                        />
-                                    )}
-                                    {mark.node}
-                                </g>
-                            ))}
-                            {highlight && active && (scene.plot || type === 'radar') && (
-                                <g className={styles.indicators} aria-hidden="true">
-                                    {related.map((mark) => (
-                                        <circle
-                                            key={mark.key}
-                                            cx={mark.x}
-                                            cy={mark.y}
-                                            r={7}
-                                            fill="var(--animal-bg-color, #f8f8f0)"
-                                            stroke={mark.point.color}
-                                            strokeWidth={2.5}
-                                        />
-                                    ))}
-                                </g>
-                            )}
-                        </svg>
+                                        aria-pressed={selectable ? selected === mark : undefined}
+                                        aria-describedby={hasTooltip && active === mark ? tooltipId : undefined}
+                                        aria-label={`${mark.point.seriesName}，${mark.point.name}，${describe(mark)}`}
+                                        onPointerEnter={(event) => {
+                                            cancelPointer();
+                                            if (event.pointerType !== 'touch') setActiveKey(interactionKey(mark));
+                                        }}
+                                        onFocus={() => {
+                                            cancelPointer();
+                                            setActiveKey(null);
+                                            setFocusedKey(interactionKey(mark));
+                                        }}
+                                        onBlur={() => setFocusedKey(null)}
+                                        onClick={() => activate(mark)}
+                                        onKeyDown={(event) => {
+                                            if (event.key === 'Enter' || event.key === ' ') {
+                                                event.preventDefault();
+                                                activate(mark);
+                                            }
+                                            if (
+                                                [
+                                                    'ArrowLeft',
+                                                    'ArrowRight',
+                                                    'ArrowUp',
+                                                    'ArrowDown',
+                                                    'Home',
+                                                    'End',
+                                                ].includes(event.key)
+                                            ) {
+                                                event.preventDefault();
+                                                clearActive();
+                                                const next =
+                                                    event.key === 'Home'
+                                                        ? 0
+                                                        : event.key === 'End'
+                                                          ? scene.marks.length - 1
+                                                          : (index +
+                                                                (['ArrowLeft', 'ArrowUp'].includes(event.key)
+                                                                    ? -1
+                                                                    : 1) +
+                                                                scene.marks.length) %
+                                                            scene.marks.length;
+                                                marksRef.current.get(scene.marks[next].key)?.focus();
+                                                // Home/End 可能仍停留在同一节点，此时浏览器不会再次触发 focus。
+                                                setFocusedKey(interactionKey(scene.marks[next]));
+                                            }
+                                        }}
+                                    >
+                                        {(mark.point.value === 0 ||
+                                            ['line', 'area', 'mix', 'time', 'scatter', 'bubble', 'radar'].includes(
+                                                type
+                                            )) && (
+                                            <ellipse
+                                                cx={mark.x}
+                                                cy={mark.y}
+                                                rx={12}
+                                                ry={12}
+                                                fill="transparent"
+                                                aria-hidden="true"
+                                            />
+                                        )}
+                                        {mark.node}
+                                    </g>
+                                ))}
+                                {highlight && active && (scene.plot || type === 'radar') && (
+                                    <g className={styles.indicators} aria-hidden="true">
+                                        {related.map((mark) => (
+                                            <circle
+                                                key={mark.key}
+                                                cx={mark.x}
+                                                cy={mark.y}
+                                                r={7}
+                                                fill="var(--animal-bg-color, #f8f8f0)"
+                                                stroke={mark.point.color}
+                                                strokeWidth={2.5}
+                                            />
+                                        ))}
+                                    </g>
+                                )}
+                            </g>
+                        </ChartCanvas>
                         {empty && (
                             <div className={styles.empty} role="status">
                                 {!allHidden && !missingMap && React.isValidElement(emptyText) ? (

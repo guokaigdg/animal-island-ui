@@ -19,12 +19,12 @@ import type React from 'react';
 import type { ChartType, ChartSeries, ChartMapRegion, ChartDataEvent, ChartTooltipOptions } from 'animal-island-ui';
 
 export interface ChartGaugeNeedleAnimationOptions {
-    /** 指针更新时长（毫秒），默认 350；0 表示立即定位 */
+    /** 指针更新时长（毫秒），默认 350；显式设置时也作为未指定 entryDuration 的入场时长 */
     duration?: number;
 }
 
 export interface ChartArcbarAnimationOptions {
-    /** 进度更新时长（毫秒），默认 350；0 表示立即定位 */
+    /** 进度更新时长（毫秒），默认 350；显式设置时也作为未指定 entryDuration 的入场时长 */
     duration?: number;
 }
 
@@ -74,12 +74,14 @@ export interface ChartProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
     loading?: boolean;
     /** 空态内容 */
     emptyText?: React.ReactNode;
-    /** arcbar 进度随读数平滑变化，默认 true */
+    /** arcbar 从空轨道过渡到当前进度，默认 true */
     arcbarAnimation?: boolean | ChartArcbarAnimationOptions;
-    /** gauge 指针随读数平滑转动，默认 true */
+    /** gauge 指针首次从零刻度转到目标，之后随读数平滑转动，默认 true */
     gaugeNeedleAnimation?: boolean | ChartGaugeNeedleAnimationOptions;
-    /** 入场淡入、圆弧与指针过渡的总开关，默认 true；遵循减少动态效果设置 */
+    /** 全部图表首次进入视口时播放绘制动画，并控制圆弧与指针过渡；默认 true，遵循减少动态效果设置 */
     animated?: boolean;
+    /** 首次绘制的时长（毫秒），默认 800；0 跳过入场动画，优先于指针和圆弧的时长配置 */
+    entryDuration?: number;
     /** 数据点击/Enter/Space 回调 */
     onDataClick?: (event: ChartDataEvent) => void;
 }
@@ -111,9 +113,15 @@ export interface ChartProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
 - Height is plot height; the canvas follows the measured container width, so narrow layouts never introduce horizontal scrolling. Narrow canvases shrink margins, radii and label budgets instead of overflowing: pie/ring/rose labels and axis ticks are truncated to the available width and dropped when even one character plus the ellipsis does not fit, and map outlines keep their original orientation. `loading` and empty/hidden states are built in. String emptyText uses NoData; a React element is rendered as the complete custom empty content.
 - Intended for dashboard-sized datasets; preprocess large datasets. No zoom/pan, dual axes or automatic data aggregation. Shared tooltips compare existing points without aggregating their values.
 
+# Entry animation
+
+All 19 chart types animate by default. Entry plays once the plot is in view and has drawable data. Hovering, scrolling back, resizing and updating a series keep the plot in its current state. Entry takes 800 ms by default. Set `entryDuration={1200}` for a 1.2-second reveal, or `entryDuration={0}` to skip entry. Use `animated={false}` to disable both entry and reading transitions. The system’s reduced-motion preference also disables entry and reading transitions.
+
 # Gauge and arc progress
 
-Use `gaugeNeedleAnimation` to configure the gauge needle and `arcbarAnimation` to configure the progress arcs. Both options default to `true`. Updates take 350 ms by default and continue from the current visible position when a reading changes mid-transition. Pass a duration in milliseconds for a different speed, or set the corresponding option to `false` for instant reading updates. The global `animated` switch and the system’s reduced-motion preference also control reading transitions.
+Use `gaugeNeedleAnimation` to configure the gauge needle and `arcbarAnimation` to configure the progress arcs. On first display, the gauge needle and its colored arc animate from numeric zero clamped to the configured scale, and each `arcbar` series fills from 0% of its track. Later readings move each indicator from its displayed position, including when a value reverses during a transition.
+
+Both options default to `true`. Reading updates take 350 ms by default. A finite, nonnegative `duration` overrides both entry and update timing. Set `entryDuration` to override only entry. A zero duration skips the corresponding transition. Setting the indicator animation prop to `false` disables both entry and updates.
 
 ```tsx
 <Chart type="gauge" series={[{ name: 'Humidity', data: [humidity] }]} gaugeNeedleAnimation={{ duration: 200 }} />

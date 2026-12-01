@@ -37,11 +37,27 @@ Automatic value axes include zero and choose readable decimal steps. Explicit `m
 | Marks | Rounded columns up to 9px, stacked columns 2px; line width 3px and rounded joins; area opacity 0.18; bubble opacity 0.55. Data geometry is SVG, not an icon system. |
 | Tooltip | Cream panel, 14px radius, 14px × 16px padding, maximum width 260px, soft `0 4px 14px rgba(61,52,40,.16)` shadow. Measured after rendering, anchored to data and constrained inside the visible plot. Hover panels do not intercept clicks; once locked, long content scrolls within the panel. Color dots, aligned tabular values and a lock indicator identify each reading. |
 | Legend | Wrapping 50px pills, 10px color swatches, muted strikethrough when hidden. Series legends for Cartesian/radar/gauge; item legends for pie/ring/rose/funnel/word/map. |
-| Motion/focus | 250ms fade; opacity/filter and legend hover transitions 200ms, both use the library easing. Mint 2px focus outline. Unrelated marks dim to 0.24 opacity; active marks gain a subtle drop shadow without changing data geometry. Auxiliary lines use a 4 5 dash; active coordinate points have 7px indicators. Reduced-motion disables animation and transitions. |
+| Motion/focus | Opacity, filter and legend hover transitions use the library easing over 200ms. Mint 2px focus outline. Unrelated marks dim to 0.24 opacity; active marks gain a subtle drop shadow without changing data geometry. Auxiliary lines use a 4 5 dash; active coordinate points have 7px indicators. Reduced motion disables animation and transitions. |
+
+# Entry animation
+
+All 19 types animate by default when the plot is visible and its data is ready. A chart below the fold waits until it enters the viewport. An empty or loading chart waits for its first drawable data. Hovering, resizing, changing a reading or scrolling back to a chart leaves the completed entry in place. Set `entryDuration={1200}` for a 1.2-second reveal, or `entryDuration={0}` to skip entry. The chart’s `animated={false}` setting and the system’s reduced-motion preference both disable motion.
+
+| Chart types | Default entry (800 ms) |
+| --- | --- |
+| `column`, `bar`, `mount` | Grow from the zero baseline toward each value. |
+| `line`, `area`, `mix`, `time`, `candle` | Reveal from left to right. |
+| `scatter`, `bubble` | Points grow in place at their final coordinates. |
+| `pie`, `ring`, `rose` | Sectors sweep clockwise. |
+| `radar` | Data expands from the center of the grid. |
+| `gauge`, `arcbar` | The needle turns and progress arcs fill from their starting positions, as described below. |
+| `funnel`, `word`, `map` | Funnel stages unfold from the top down, words grow into place, and map regions take on their data colors in sequence. |
 
 # Gauge and arc progress
 
-When a reading changes, the gauge needle and colored arc move together, and each arc progress series grows or shrinks along its track. The center label and tooltip show the latest value immediately. The default transition takes 350 ms with library easing. Use the indicator’s animation option to change the duration or disable the transition. The chart’s animation switch and the system’s reduced-motion preference also apply.
+On first display, the gauge needle and the end of its colored arc sweep together from zero to the first reading. When the scale excludes zero, both start at the scale boundary closest to zero. Each `arcbar` series starts empty and grows to its first value. On subsequent updates the needle turns to the new angle, and each arc grows or shrinks along its track. Center labels and tooltips show the latest reading immediately.
+
+Reading updates take 350 ms by default. A new reading during a transition continues from the current needle angle or visible arc length. The `duration` in `gaugeNeedleAnimation` or `arcbarAnimation` applies to both entry and updates unless `entryDuration` specifies a separate entry time. Setting the corresponding animation prop to `false` disables both movements.
 
 # Interaction and accessibility
 

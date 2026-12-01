@@ -130,12 +130,12 @@ export interface ChartTooltipOptions {
 }
 
 export interface ChartGaugeNeedleAnimationOptions {
-    /** 指针更新时长（毫秒），默认 350；0 表示立即定位 */
+    /** 指针更新时长（毫秒），默认 350；显式设置时也作为未指定 entryDuration 的入场时长 */
     duration?: number;
 }
 
 export interface ChartArcbarAnimationOptions {
-    /** 进度更新时长（毫秒），默认 350；0 表示立即定位 */
+    /** 进度更新时长（毫秒），默认 350；显式设置时也作为未指定 entryDuration 的入场时长 */
     duration?: number;
 }
 
@@ -185,12 +185,14 @@ export interface ChartProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
     loading?: boolean;
     /** 空态内容 */
     emptyText?: React.ReactNode;
-    /** arcbar 进度随读数平滑变化，默认 true */
+    /** arcbar 从空轨道过渡到当前进度，默认 true */
     arcbarAnimation?: boolean | ChartArcbarAnimationOptions;
-    /** gauge 指针随读数平滑转动，默认 true */
+    /** gauge 指针首次从零刻度转到目标，之后随读数平滑转动，默认 true */
     gaugeNeedleAnimation?: boolean | ChartGaugeNeedleAnimationOptions;
-    /** 入场淡入、圆弧与指针过渡的总开关，默认 true；遵循减少动态效果设置 */
+    /** 全部图表首次进入视口时播放绘制动画，并控制圆弧与指针过渡；默认 true，遵循减少动态效果设置 */
     animated?: boolean;
+    /** 首次绘制的时长（毫秒），默认 800；0 跳过入场动画，优先于指针和圆弧的时长配置 */
+    entryDuration?: number;
     /** 数据点击/Enter/Space 回调 */
     onDataClick?: (event: ChartDataEvent) => void;
 }

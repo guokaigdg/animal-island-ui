@@ -14,6 +14,12 @@ const EXAMPLES: Record<ChartType, readonly ChartGalleryExample[]> = {
     ...specialtyExamples,
 };
 
+const entryDurations = [
+    { key: 'default', label: '入场 · 默认' },
+    { key: '1200', label: '入场 · 1.2 秒' },
+    { key: '2000', label: '入场 · 2 秒' },
+];
+
 /** 从实际绘制配置生成独立可复制的代码，保留格式化函数。 */
 function exampleCode(example: ChartGalleryExample): string {
     const { valueFormatter, xFormatter, ...props } = example.props;
@@ -30,19 +36,36 @@ function exampleCode(example: ChartGalleryExample): string {
 const ChartGalleryItem: React.FC<{
     example: ChartGalleryExample;
     linked?: boolean;
+    replayable?: boolean;
     children?: React.ReactNode;
-}> = ({ example, linked = false, children }) => {
+}> = ({ example, linked = false, replayable = false, children }) => {
+    const [replay, setReplay] = useState(0);
+    const [duration, setDuration] = useState('default');
+    const props = duration === 'default' ? example.props : { ...example.props, entryDuration: Number(duration) };
     const page = CHART_PAGES.find((item) => item.type === example.props.type)!;
     // 图例、锁定及数据明细都由独立 Chart 实例管理，不与相邻示例共享状态。
     return (
         <article className={styles.item} aria-label={`${example.props.title}示例`}>
-            <Chart {...example.props} />
+            <Chart key={`${duration}-${replay}`} {...props} />
             {children}
             <div className={styles.actions}>
                 <details className={styles.code}>
                     <summary>查看配置</summary>
-                    <CodeBlock code={exampleCode(example)} />
+                    <CodeBlock code={exampleCode({ ...example, props })} />
                 </details>
+                {replayable && (
+                    <>
+                        <Select
+                            aria-label="入场动画时长"
+                            options={entryDurations}
+                            value={duration}
+                            onChange={setDuration}
+                        />
+                        <Button size="small" onClick={() => setReplay((previous) => previous + 1)}>
+                            重播入场动画
+                        </Button>
+                    </>
+                )}
                 {linked && <a href={`#/chart-${page.type}`}>更多{page.label}示例</a>}
             </div>
         </article>
@@ -69,8 +92,8 @@ const ReadingAnimationDemo: React.FC<{ type: 'gauge' | 'arcbar' }> = ({ type }) 
             type,
             title: isGauge ? '蓄水池水位' : '果园采收进度',
             description: isGauge
-                ? '切换水位，观察指针如何转到新读数。'
-                : '切换采收进度，观察圆弧如何增长、缩短或归零。',
+                ? '指针从零刻度转到当前水位，切换按钮可更新读数。'
+                : '圆弧从零增长到当前进度，切换按钮可更新或归零。',
             height: 260,
             legend: false,
             series: [{ name: isGauge ? '水位' : '采收进度', data: [levels[step]] }],
@@ -79,7 +102,7 @@ const ReadingAnimationDemo: React.FC<{ type: 'gauge' | 'arcbar' }> = ({ type }) 
         },
     };
     return (
-        <ChartGalleryItem example={example}>
+        <ChartGalleryItem example={example} replayable={animation !== false}>
             <div className={styles.actions}>
                 <Button size="small" onClick={() => setStep(nextStep)}>
                     切换至 {levels[nextStep]}%
@@ -108,8 +131,8 @@ export const ChartGalleryDemo: React.FC<{ type: ChartType }> = ({ type }) => {
                     </p>
                 </header>
                 <div className={styles.grid}>
-                    {examples.map((example) => (
-                        <ChartGalleryItem key={example.id} example={example} />
+                    {examples.map((example, index) => (
+                        <ChartGalleryItem key={example.id} example={example} replayable={index === 0 && !readingDemo} />
                     ))}
                 </div>
             </section>

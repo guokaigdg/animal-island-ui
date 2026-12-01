@@ -353,22 +353,37 @@
             stroke-dashoffset var(--arc-duration) var(--animal-motion-ease, cubic-bezier(0.4, 0, 0.2, 1)),
             visibility var(--arc-duration) linear;
     }
-}
-.animated .canvas {
-    animation: chart-appear 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-}
-@keyframes chart-appear {
-    from {
-        opacity: 0;
+    .canvas[data-entry='pending'] {
+        .entry-wipe {
+            transform: scaleX(0);
+        }
+        .gauge-needle {
+            transform: rotate(var(--gauge-needle-start-angle));
+            transition: none;
+        }
+        .gauge-progress,
+        .arcbar-progress {
+            stroke-dashoffset: var(--arc-start-offset, 1);
+            visibility: var(--arc-start-visibility, hidden);
+            transition: none;
+        }
     }
-    to {
-        opacity: 1;
+    .entry-wipe {
+        transform-origin: 0 0;
+        transform-box: view-box;
+    }
+    .canvas[data-entry='running'] {
+        .entry-wipe {
+            transition: transform var(--chart-entry-duration) var(--animal-motion-ease, cubic-bezier(0.4, 0, 0.2, 1));
+        }
+        .gauge-needle,
+        .gauge-progress,
+        .arcbar-progress {
+            transition-duration: var(--chart-entry-duration);
+        }
     }
 }
 @media (prefers-reduced-motion: reduce) {
-    .animated .canvas {
-        animation: none;
-    }
     .mark,
     .layer,
     .legend button {

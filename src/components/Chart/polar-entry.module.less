@@ -1,0 +1,27 @@
+@media screen and (prefers-reduced-motion: no-preference) {
+    svg[data-entry='pending'] .sector,
+    svg[data-entry='running'] .sector {
+        mask: var(--chart-sector-mask, none);
+    }
+
+    svg[data-entry='pending'] {
+        .sweep {
+            stroke-dashoffset: 1;
+        }
+        .radar {
+            transform: scale(0);
+        }
+    }
+
+    svg[data-entry='running'] {
+        .sweep {
+            stroke-dashoffset: 0;
+            transition: stroke-dashoffset var(--chart-entry-duration)
+                var(--animal-motion-ease, cubic-bezier(0.4, 0, 0.2, 1));
+        }
+        .radar {
+            transform: scale(1);
+            transition: transform var(--chart-entry-duration) var(--animal-motion-ease, cubic-bezier(0.4, 0, 0.2, 1));
+        }
+    }
+}
