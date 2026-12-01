@@ -414,8 +414,9 @@ export const specialtyExamples: Record<
                 },
             ],
         }),
-        example('narrow-range', '局部量程 · 平稳交易', '缩小显示量程，观察幅度较小的区间变化。', {
+        example('narrow-range', '局部量程 · 平稳交易', '仅开启成交量副图，对照每天的成交价与交易量。', {
             type: 'candle',
+            defaultCandleFeatures: ['volume'],
             categories: ['一', '二', '三', '四', '五'],
             min: 90,
             max: 110,
@@ -425,11 +426,11 @@ export const specialtyExamples: Record<
                 {
                     name: '成交价（虚构）',
                     data: [
-                        { open: 96, close: 100, low: 94, high: 103 },
-                        { open: 100, close: 98, low: 95, high: 104 },
-                        { open: 98, close: 104, low: 96, high: 107 },
-                        { open: 104, close: 101, low: 98, high: 108 },
-                        { open: 101, close: 105, low: 99, high: 109 },
+                        { open: 96, close: 100, low: 94, high: 103, volume: 420 },
+                        { open: 100, close: 98, low: 95, high: 104, volume: 310 },
+                        { open: 98, close: 104, low: 96, high: 107, volume: 660 },
+                        { open: 104, close: 101, low: 98, high: 108, volume: 390 },
+                        { open: 101, close: 105, low: 99, high: 109, volume: 540 },
                     ],
                 },
             ],

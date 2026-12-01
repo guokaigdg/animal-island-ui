@@ -4,7 +4,9 @@ import { NoData } from '../NoData';
 import { Button } from '../Button';
 import { ChartTooltip } from './ChartTooltip';
 import { ChartCanvas } from './ChartCanvas';
-import { interactionKey, nearestMark, relatedMarks, SHARED_TYPES } from './interaction';
+import { CandleToolbar } from './CandleToolbar';
+import { useCandleDrawing } from './useCandleDrawing';
+import { CANDLE_FEATURES, interactionKey, nearestMark, relatedMarks, SHARED_TYPES } from './interaction';
 import { cartesianScene } from './Cartesian';
 import { gaugeScene, pieScene, radarScene } from './Polar';
 import { funnelScene, mapScene, wordScene } from './Specialty';
@@ -16,19 +18,20 @@ import {
     CHART_COLORS,
     finite,
     normalize,
+    isChartVolume,
+    formatChartVolume,
+    type DataPoint,
     type ChartMark,
     type SceneContext,
 } from './geometry';
-import type { ChartProps, ChartTooltipContext, ChartTooltipOptions } from './types';
+import type { ChartCandleFeatures, ChartProps, ChartTooltipContext, ChartTooltipOptions } from './types';
 import styles from './chart.module.less';
 
-/** 默认数值格式化，保留小数信息并压缩过长坐标刻度。 */
+const standardNumber = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
+const compactNumber = new Intl.NumberFormat('zh-CN', { notation: 'compact', maximumFractionDigits: 2 });
+
 function defaultFormat(value: number): string {
-    // Intl 避免浮点尾数直接污染轴标签。
-    return new Intl.NumberFormat('zh-CN', {
-        maximumFractionDigits: 2,
-        notation: Math.abs(value) >= 10000 ? 'compact' : 'standard',
-    }).format(value);
+    return (Math.abs(value) >= 10000 ? compactNumber : standardNumber).format(value);
 }
 
 function validDuration(value: number | undefined): number | undefined {
@@ -52,6 +55,9 @@ export const Chart: React.FC<ChartProps> = ({
     smooth = false,
     showAxes = true,
     showLabels = false,
+    candleFeatures,
+    defaultCandleFeatures,
+    onCandleFeaturesChange,
     min,
     max,
     valueFormatter = defaultFormat,
@@ -71,6 +77,10 @@ export const Chart: React.FC<ChartProps> = ({
 }) => {
     const viewport = useRef<HTMLDivElement>(null);
     const [width, setWidth] = useState(640);
+    const [localFeatures, setLocalFeatures] = useState<ChartCandleFeatures>(defaultCandleFeatures ?? []);
+    const requestedFeatures = candleFeatures ?? localFeatures;
+    const features = requestedFeatures === 'advanced' ? CANDLE_FEATURES : requestedFeatures;
+    const visibleCandleFeatures = type === 'candle' ? features : undefined;
     const [hidden, setHidden] = useState<string[]>([]);
     const [activeKey, setActiveKey] = useState<string | null>(null);
     const [focusedKey, setFocusedKey] = useState<string | null>(null);
@@ -167,6 +177,7 @@ export const Chart: React.FC<ChartProps> = ({
             width,
             height: chartHeight,
             format: valueFormatter,
+            candleFeatures: visibleCandleFeatures,
             entryId,
         };
         return AXIS_TYPES.has(type)
@@ -182,15 +193,25 @@ export const Chart: React.FC<ChartProps> = ({
                     : type === 'word'
                       ? wordScene(context)
                       : mapScene(context);
-    }, [options, visiblePoints, width, chartHeight, valueFormatter, type, entryId]);
-    const selected = selectable ? scene.marks.find((mark) => interactionKey(mark) === selectedKey) : undefined;
-    const active = selected ?? scene.marks.find((mark) => interactionKey(mark) === (activeKey ?? focusedKey));
+    }, [options, visiblePoints, width, chartHeight, valueFormatter, type, visibleCandleFeatures, entryId]);
+    const drawing = useCandleDrawing({
+        enabled: Boolean(visibleCandleFeatures?.includes('drawing')),
+        plot: !loading && scene.marks.length ? scene.candlePlot : undefined,
+        format: valueFormatter,
+        series,
+        categories,
+    });
+    const selected =
+        selectable && !drawing.active ? scene.marks.find((mark) => interactionKey(mark) === selectedKey) : undefined;
+    const active = drawing.active
+        ? undefined
+        : (selected ?? scene.marks.find((mark) => interactionKey(mark) === (activeKey ?? focusedKey)));
     const related = useMemo(() => (active ? relatedMarks(scene.marks, active, shared) : []), [scene, active, shared]);
     const relatedKeys = useMemo(() => new Set(related.map((mark) => mark.key)), [related]);
-    useEffect(() => cancelPointer, [scene, loading, selectedKey, shared, cancelPointer]);
+    useEffect(() => cancelPointer, [scene, loading, selectedKey, shared, drawing.active, cancelPointer]);
     /** 同一绘制帧只处理最后一次指针位置，命中及布局测量也随帧合并。 */
     const movePointer = (event: React.PointerEvent<SVGSVGElement>) => {
-        if (event.pointerType === 'touch' || selected) return;
+        if (event.pointerType === 'touch' || selected || drawing.active) return;
         const target = (event.target as Element).closest('[data-chart-mark]');
         pendingPointer.current = {
             node: event.currentTarget,
@@ -239,15 +260,21 @@ export const Chart: React.FC<ChartProps> = ({
     const allHidden = allPoints.length > 0 && !visiblePoints.length;
     const missingMap = type === 'map' && !regions?.length;
     const label = ariaLabel ?? (typeof title === 'string' ? title : '统计图表');
-    /** 提示与屏幕阅读器使用同一份数值描述，保留二维坐标和 OHLC 信息。 */
-    const describe = (mark: ChartMark) => {
-        const p = mark.point;
-        // K 线不能仅报收盘价，否则用户无法读取蜡烛的上下影线含义。
+    const showVolume = visibleCandleFeatures?.includes('volume');
+    const showAverage = visibleCandleFeatures?.includes('movingAverage');
+    const describeValue = (p: DataPoint) => {
         if (p.candle)
             return `开 ${valueFormatter(p.candle.open)} / 收 ${valueFormatter(p.candle.close)} / 低 ${valueFormatter(p.candle.low)} / 高 ${valueFormatter(p.candle.high)}`;
         if (['scatter', 'bubble', 'time'].includes(type))
             return `${xFormatter?.(p.x) ?? (type === 'time' ? dayjs(p.x).format('YYYY-MM-DD HH:mm:ss') : valueFormatter(p.x))} · ${valueFormatter(p.value)}${type === 'bubble' ? ` · 权重 ${valueFormatter(p.size)}` : ''}`;
         return valueFormatter(p.value);
+    };
+    const describe = (p: DataPoint) => {
+        const values = [describeValue(p)];
+        if (showVolume)
+            values.push(`成交量 ${isChartVolume(p.candle?.volume) ? formatChartVolume(p.candle.volume) : '—'}`);
+        if (showAverage) values.push(`MA5 ${p.candleAverage === undefined ? '—' : valueFormatter(p.candleAverage)}`);
+        return values.join(' · ');
     };
     /** 清理临时和锁定状态，Escape、恢复图例与关闭按钮保持一致。 */
     const clearActive = () => {
@@ -290,7 +317,7 @@ export const Chart: React.FC<ChartProps> = ({
                   const denominator = type === 'funnel' ? first : total;
                   return {
                       ...mark.point,
-                      formattedValue: describe(mark),
+                      formattedValue: describe(mark.point),
                       percentage:
                           ['pie', 'ring', 'rose', 'funnel'].includes(type) && denominator > 0
                               ? (mark.point.value / denominator) * 100
@@ -345,6 +372,20 @@ export const Chart: React.FC<ChartProps> = ({
     const chartStyle = durationProperty ? { ...style, [durationProperty]: `${updateMs}ms` } : style;
     const wipe = ['line', 'area', 'mix', 'time', 'candle'].includes(type);
     const wipeId = `${entryId}-wipe`;
+    const layers = scene.layers?.map((layer) => (
+        <g
+            key={layer.seriesIndex}
+            aria-hidden="true"
+            className={[
+                styles.layer,
+                highlight && focusedLegend && legendKey(layer.seriesIndex, '') !== focusedLegend.key && styles.muted,
+            ]
+                .filter(Boolean)
+                .join(' ')}
+        >
+            {layer.node}
+        </g>
+    ));
     return (
         <div
             role="figure"
@@ -355,7 +396,10 @@ export const Chart: React.FC<ChartProps> = ({
             aria-busy={loading || undefined}
             onKeyDown={(event) => {
                 rest.onKeyDown?.(event);
-                if (!event.defaultPrevented && event.key === 'Escape') clearActive();
+                if (!event.defaultPrevented && event.key === 'Escape') {
+                    if (drawing.active) drawing.cancel();
+                    else clearActive();
+                }
             }}
         >
             {(title || description) && (
@@ -363,6 +407,17 @@ export const Chart: React.FC<ChartProps> = ({
                     {title && <div className={styles.title}>{title}</div>}
                     {description && <div className={styles.description}>{description}</div>}
                 </div>
+            )}
+            {visibleCandleFeatures && (
+                <CandleToolbar
+                    features={visibleCandleFeatures}
+                    onChange={(next) => {
+                        if (candleFeatures === undefined) setLocalFeatures(next);
+                        onCandleFeaturesChange?.(next);
+                    }}
+                >
+                    {drawing.controls}
+                </CandleToolbar>
             )}
             <div
                 ref={viewport}
@@ -392,7 +447,8 @@ export const Chart: React.FC<ChartProps> = ({
                             aria-label={label}
                             onPointerMove={movePointer}
                             onClick={(event) => {
-                                if (!(event.target as Element).closest('[data-chart-mark]')) clearActive();
+                                if (!drawing.active && !(event.target as Element).closest('[data-chart-mark]'))
+                                    clearActive();
                             }}
                         >
                             <g aria-hidden="true">{!empty && scene.background}</g>
@@ -404,23 +460,7 @@ export const Chart: React.FC<ChartProps> = ({
                                 </defs>
                             )}
                             <g clipPath={wipe ? `url(#${wipeId})` : undefined}>
-                                {scene.layers?.map((layer) => (
-                                    <g
-                                        key={layer.seriesIndex}
-                                        aria-hidden="true"
-                                        className={[
-                                            styles.layer,
-                                            highlight &&
-                                                focusedLegend &&
-                                                legendKey(layer.seriesIndex, '') !== focusedLegend.key &&
-                                                styles.muted,
-                                        ]
-                                            .filter(Boolean)
-                                            .join(' ')}
-                                    >
-                                        {layer.node}
-                                    </g>
-                                ))}
+                                {type !== 'candle' && layers}
                                 {tooltip && tooltipOptions.crosshair !== false && active && scene.plot && (
                                     <g className={styles.crosshair} aria-hidden="true">
                                         {scene.plot.horizontal ? (
@@ -464,21 +504,21 @@ export const Chart: React.FC<ChartProps> = ({
                                             .join(' ')}
                                         data-chart-mark={interactionKey(mark)}
                                         role="button"
+                                        pointerEvents={drawing.active ? 'none' : undefined}
+                                        aria-hidden={drawing.active || undefined}
                                         tabIndex={
-                                            validFocus
-                                                ? focusedKey === interactionKey(mark)
-                                                    ? 0
-                                                    : -1
-                                                : index === 0
-                                                  ? 0
-                                                  : -1
+                                            !drawing.active &&
+                                            (validFocus ? focusedKey === interactionKey(mark) : index === 0)
+                                                ? 0
+                                                : -1
                                         }
                                         aria-pressed={selectable ? selected === mark : undefined}
                                         aria-describedby={hasTooltip && active === mark ? tooltipId : undefined}
-                                        aria-label={`${mark.point.seriesName}，${mark.point.name}，${describe(mark)}`}
+                                        aria-label={`${mark.point.seriesName}，${mark.point.name}，${describe(mark.point)}`}
                                         onPointerEnter={(event) => {
                                             cancelPointer();
-                                            if (event.pointerType !== 'touch') setActiveKey(interactionKey(mark));
+                                            if (!drawing.active && event.pointerType !== 'touch')
+                                                setActiveKey(interactionKey(mark));
                                         }}
                                         onFocus={() => {
                                             cancelPointer();
@@ -486,8 +526,11 @@ export const Chart: React.FC<ChartProps> = ({
                                             setFocusedKey(interactionKey(mark));
                                         }}
                                         onBlur={() => setFocusedKey(null)}
-                                        onClick={() => activate(mark)}
+                                        onClick={() => {
+                                            if (!drawing.active) activate(mark);
+                                        }}
                                         onKeyDown={(event) => {
+                                            if (drawing.active) return;
                                             if (event.key === 'Enter' || event.key === ' ') {
                                                 event.preventDefault();
                                                 activate(mark);
@@ -537,6 +580,7 @@ export const Chart: React.FC<ChartProps> = ({
                                         {mark.node}
                                     </g>
                                 ))}
+                                {type === 'candle' && layers}
                                 {highlight && active && (scene.plot || type === 'radar') && (
                                     <g className={styles.indicators} aria-hidden="true">
                                         {related.map((mark) => (
@@ -553,6 +597,7 @@ export const Chart: React.FC<ChartProps> = ({
                                     </g>
                                 )}
                             </g>
+                            {drawing.overlay}
                         </ChartCanvas>
                         {empty && (
                             <div className={styles.empty} role="status">
@@ -653,6 +698,8 @@ export const Chart: React.FC<ChartProps> = ({
                                     <th scope="col">系列</th>
                                     <th scope="col">项目</th>
                                     <th scope="col">数值</th>
+                                    {showVolume && <th scope="col">成交量</th>}
+                                    {showAverage && <th scope="col">MA5</th>}
                                 </tr>
                             </thead>
                             <tbody>
@@ -660,7 +707,15 @@ export const Chart: React.FC<ChartProps> = ({
                                     <tr key={`${p.seriesIndex}-${p.dataIndex}`}>
                                         <td>{p.seriesName}</td>
                                         <td>{p.name}</td>
-                                        <td>{describe({ key: '', point: p, node: null, x: 0, y: 0 })}</td>
+                                        <td>{describeValue(p)}</td>
+                                        {showVolume && (
+                                            <td>{isChartVolume(p.candle?.volume) ? p.candle.volume : '—'}</td>
+                                        )}
+                                        {showAverage && (
+                                            <td>
+                                                {p.candleAverage === undefined ? '—' : valueFormatter(p.candleAverage)}
+                                            </td>
+                                        )}
                                     </tr>
                                 ))}
                             </tbody>

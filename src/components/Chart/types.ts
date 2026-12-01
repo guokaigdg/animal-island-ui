@@ -50,7 +50,12 @@ export interface ChartCandle {
     low: number;
     /** 最高值 */
     high: number;
+    /** 成交量，有限非负数；缺省表示未提供 */
+    volume?: number;
 }
+
+export type ChartCandleFeature = 'volume' | 'movingAverage' | 'drawing';
+export type ChartCandleFeatures = 'advanced' | readonly ChartCandleFeature[];
 
 /** null 表示缺测；非有限数和不完整坐标也按缺测处理。 */
 export type ChartDatum = number | null | ChartPoint | ChartCandle;
@@ -171,6 +176,12 @@ export interface ChartProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
     showAxes?: boolean;
     /** 显示扇区、漏斗或数据点标签，默认 false */
     showLabels?: boolean;
+    /** 受控 K 线工具，可独立选择；advanced 开启全部工具 */
+    candleFeatures?: ChartCandleFeatures;
+    /** K 线初始工具，默认空数组 */
+    defaultCandleFeatures?: ChartCandleFeatures;
+    /** 用户切换工具后请求的功能列表 */
+    onCandleFeaturesChange?: (features: ChartCandleFeature[]) => void;
     /** 数值轴/雷达/仪表盘最小值；圆弧与仪表盘默认 0 */
     min?: number;
     /** 数值轴/雷达/仪表盘最大值；圆弧与仪表盘默认 100 */

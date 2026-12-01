@@ -16,7 +16,7 @@ Source: `src/components/Chart/`. One React/SVG component for 19 statistical char
 | `arcbar`, `gauge` | First valid point of each visible series; gauge uses the first visible series only. Default range 0–100. Geometry clamps to range, while the tooltip preserves the actual value. |
 | `funnel` | First series; stage width represents value. Keeps input order instead of silently sorting stages. |
 | `word` | First series; positive values drive text size. Deterministic collision avoidance, reduced sizes on narrow canvases; omitted words remain in the data table and an explanatory note appears. |
-| `candle` | Complete `open/close/low/high`; open and close must lie inside low–high. Rising candles coral, falling candles mint; an explicit series or point colour overrides both. Tooltips expose all four values. |
+| `candle` | Each candle supplies `open`, `close`, `low` and `high`. Open and close must lie within the low–high range. Rising candles are coral and falling candles are mint. A series color overrides both. Optional `volume` records the quantity traded during that candle. |
 | `time` | Explicit millisecond `x` and finite `y`, sorted by x with real temporal spacing. Default x labels use local `HH:mm`. |
 | `map` | First series matched by point `name` to `regions`. Caller-supplied planar polygon coordinates, y upward; equal scale on both axes, evenodd fill for nested outlines. No built-in geographic boundaries or projection. |
 
@@ -46,7 +46,7 @@ All 19 types animate by default when the plot is visible and its data is ready. 
 | Chart types | Default entry (800 ms) |
 | --- | --- |
 | `column`, `bar`, `mount` | Grow from the zero baseline toward each value. |
-| `line`, `area`, `mix`, `time`, `candle` | Reveal from left to right. |
+| `line`, `area`, `mix`, `time`, `candle` | Reveal from left to right. Candles, volume bars and the moving average follow the same sweep. |
 | `scatter`, `bubble` | Points grow in place at their final coordinates. |
 | `pie`, `ring`, `rose` | Sectors sweep clockwise. |
 | `radar` | Data expands from the center of the grid. |
@@ -58,6 +58,18 @@ All 19 types animate by default when the plot is visible and its data is ready. 
 On first display, the gauge needle and the end of its colored arc sweep together from zero to the first reading. When the scale excludes zero, both start at the scale boundary closest to zero. Each `arcbar` series starts empty and grows to its first value. On subsequent updates the needle turns to the new angle, and each arc grows or shrinks along its track. Center labels and tooltips show the latest reading immediately.
 
 Reading updates take 350 ms by default. A new reading during a transition continues from the current needle angle or visible arc length. The `duration` in `gaugeNeedleAnimation` or `arcbarAnimation` applies to both entry and updates unless `entryDuration` specifies a separate entry time. Setting the corresponding animation prop to `false` disables both movements.
+
+# Candlestick tools
+
+The candlestick toolbar appears above the plot. **高级模式** enables volume, the five-period moving average and trendline drawing together. Turn it off to return to the price-only view. Each tool can also be switched independently. Enabling volume or MA5 adds its reading to the tooltip and a column to the data table. The volume column preserves the original quantity, including zero.
+
+The volume study reserves 27% of the inner plot height, clamped to 46–96px, including 22px above the volume bars for its label. Bars use 70% fill opacity. The MA5 has a 2px ochre stroke (`#97703e`). A single available average appears as a dot.
+
+| Tool | Behavior |
+| --- | --- |
+| Volume | A lower pane shares the candle positions and category labels. Bar height uses a separate scale beginning at zero, and the bar takes its candle’s color. A tick on the baseline marks a reported zero. A missing, negative or non-finite volume leaves a gap under its candle. If every visible candle lacks volume, the pane shows **暂无成交量**. |
+| MA5 | The price pane plots a simple moving average of the most recent five closing prices for each visible series. A missing candle breaks the sequence. The next value appears once five consecutive closes are available again. |
+| Drawing | Start a trendline and click or tap twice in the price pane. Endpoints snap to category centers. Keyboard users move the cursor with the arrow keys and place each endpoint with Enter or Space. Escape cancels the unfinished line. Undo removes the most recent completed line. |
 
 # Interaction and accessibility
 
@@ -71,6 +83,8 @@ Legend hover/focus highlights its series (including line/area/radar layers) or d
 
 # Scope and usage
 
+The candlestick page opens with a full-width example using fictional price and volume data. Its toolbar controls the same features available in consumer charts.
+
 The mount page also provides an independent pointed-versus-rounded comparison above the existing gallery, using identical data, range and colors. The rounded example enables `smooth`; its copyable configuration, tooltips and data selection use the standard Chart API.
 
 Type selection lives in the sticky switcher at the top of the page rather than in a catalog inside the overview. Its buttons are cream pills with a sand border; the selected type fills with the library mint and carries `aria-current`, keyboard focus uses the mint outline, and reduced-motion removes the transitions.
@@ -79,4 +93,4 @@ Import `Chart` and its types from the package root, plus the usual shared styles
 
 Each type also includes four independent style and scenario examples (76 in total), and the overview features eight selected examples whose links switch the page to that type. The gallery uses two columns, four when its container reaches 1400px, and one below 720px. Plots are normally 240px high. Variants use the existing public API to demonstrate palettes, single-point colors, grouped/stacked/signed data, labels, smooth or minimal trends, ranges, units and different datasets where applicable. All sample data and island outlines are fictional. Each chart retains its own legend filtering, tooltips, selection and data table; an expandable configuration block is generated from the exact rendered props, including standalone formatter functions. The data table and the configuration block expand and collapse with a 0.3s eased height transition (`::details-content` with `interpolate-size: allow-keywords`); browsers without `::details-content` support open them instantly, which changes nothing functionally. Existing basic, boundary and interaction demonstrations remain below the gallery. Gallery code is demo-only and adds no component API or runtime dependency.
 
-This API covers SVG charts for dashboard-sized datasets. It does not implement uCharts option compatibility, geographic projection, zoom/pan, dual value axes, automatic aggregation or streaming downsampling. Choose an appropriate number of points and preprocess large datasets before rendering. `map` expects already projected planar outlines; `radar` expects metrics in a comparable unit/range.
+This API covers SVG charts for dashboard-sized datasets. It does not implement uCharts option compatibility, geographic projection, zoom/pan, arbitrary secondary value axes, automatic aggregation or streaming downsampling. Choose an appropriate number of points and preprocess large datasets before rendering. `map` expects already projected planar outlines; `radar` expects metrics in a comparable unit/range.

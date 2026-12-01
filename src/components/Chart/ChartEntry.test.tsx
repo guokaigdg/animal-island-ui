@@ -19,7 +19,7 @@ const series = [
         ],
     },
 ];
-const candleSeries = [{ name: '集市', data: [{ open: 12, close: 14, low: 10, high: 16 }] }];
+const candleSeries = [{ name: '集市', data: [{ open: 12, close: 14, low: 10, high: 16, volume: 80 }] }];
 const regions: ChartProps['regions'] = [
     {
         name: '果园',

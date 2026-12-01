@@ -30,7 +30,12 @@ export const CHART_PAGES: readonly ChartPageInfo[] = [
     { type: 'gauge', label: '仪表盘', englishLabel: 'Gauge', desc: '单个数值的刻度、指针与当前读数。' },
     { type: 'funnel', label: '漏斗图', englishLabel: 'Funnel', desc: '按业务顺序展示阶段转化，不自动重排数据。' },
     { type: 'word', label: '词云图', englishLabel: 'WordCloud', desc: '按权重排列词条，支持数据查看与点击。' },
-    { type: 'candle', label: 'K线图', englishLabel: 'Candlestick', desc: '开盘、收盘、最高、最低四个值的区间变化。' },
+    {
+        type: 'candle',
+        label: 'K线图',
+        englishLabel: 'Candlestick',
+        desc: '查看开收盘与高低价，可叠加 5 期均线、成交量副图和手绘趋势线。',
+    },
     { type: 'time', label: '时序图', englishLabel: 'TimeSeries', desc: '按真实时间间隔排列的数据趋势。' },
     { type: 'map', label: '地图统计', englishLabel: 'Map', desc: '使用调用方提供的区域轮廓展示空间统计。' },
 ];

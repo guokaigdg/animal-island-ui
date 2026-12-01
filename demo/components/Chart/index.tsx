@@ -103,6 +103,33 @@ const API: ApiRow[] = [
     },
 ];
 
+const CANDLE_API: ApiRow[] = [
+    {
+        prop: 'series[].data[].volume',
+        desc: '单个交易时段的成交量，取非负有限数值，0 表示无成交',
+        type: 'number',
+        defaultVal: '-',
+    },
+    {
+        prop: 'defaultCandleFeatures',
+        desc: "初始工具。'advanced' 开启全部，数组可选 volume、movingAverage、drawing",
+        type: "'advanced' | readonly ChartCandleFeature[]",
+        defaultVal: '[]',
+    },
+    {
+        prop: 'candleFeatures',
+        desc: '受控工具集合，可配合 onCandleFeaturesChange 保存使用偏好',
+        type: "'advanced' | readonly ChartCandleFeature[]",
+        defaultVal: '-',
+    },
+    {
+        prop: 'onCandleFeaturesChange',
+        desc: '切换高级模式或单项工具时，返回当前选中的功能',
+        type: '(features: ChartCandleFeature[]) => void',
+        defaultVal: '-',
+    },
+];
+
 /** 每个图表类型的独立页面，保留本页操作状态及可直接复制的数据结构。 */
 const ChartTypeDemo: React.FC<{ type: ChartType }> = ({ type }) => {
     const [alternate, setAlternate] = useState(false);
@@ -171,7 +198,7 @@ const ChartTypeDemo: React.FC<{ type: ChartType }> = ({ type }) => {
                 code={`import { Chart, type ChartProps } from 'animal-island-ui';\n\nconst chartProps: ChartProps = ${code};\n\n<Chart {...chartProps} />`}
             />
             <ChartInteractionDemo type={type} />
-            <ApiTable rows={API} />
+            <ApiTable rows={type === 'candle' ? [...CANDLE_API, ...API] : API} />
         </div>
     );
 };

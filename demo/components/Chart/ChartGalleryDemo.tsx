@@ -4,6 +4,7 @@ import { CHART_PAGES } from '../../chartPages';
 import { cartesianExamples } from './gallery-cartesian';
 import { polarExamples } from './gallery-polar';
 import { specialtyExamples } from './gallery-specialty';
+import { candleMarketExample } from './candle-market';
 import { formatPercent, type ChartGalleryExample } from './gallery-shared';
 import styles from './gallery.module.less';
 
@@ -121,6 +122,7 @@ export const ChartGalleryDemo: React.FC<{ type: ChartType }> = ({ type }) => {
     // 使用同一份配置绘制和展示代码，避免示例画面与复制结果不一致。
     return (
         <>
+            {type === 'candle' && <ChartGalleryItem example={candleMarketExample} replayable />}
             {readingDemo && <ReadingAnimationDemo key={type} type={type} />}
             <section className={styles.gallery} aria-label="图表样式与场景示例">
                 <header className={styles.header}>
@@ -132,7 +134,11 @@ export const ChartGalleryDemo: React.FC<{ type: ChartType }> = ({ type }) => {
                 </header>
                 <div className={styles.grid}>
                     {examples.map((example, index) => (
-                        <ChartGalleryItem key={example.id} example={example} replayable={index === 0 && !readingDemo} />
+                        <ChartGalleryItem
+                            key={example.id}
+                            example={example}
+                            replayable={index === 0 && type !== 'candle' && !readingDemo}
+                        />
                     ))}
                 </div>
             </section>

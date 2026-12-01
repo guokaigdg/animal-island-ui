@@ -157,12 +157,12 @@ export function exampleProps(type: ChartType, alternate = false): ChartProps {
                 {
                     name: '集市价格（示例）',
                     data: [
-                        { open: 40, close: 55, low: 32, high: 62 },
-                        { open: 55, close: 48, low: 44, high: 66 },
-                        { open: 48, close: alternate ? 70 : 62, low: 42, high: 74 },
-                        { open: 62, close: 68, low: 54, high: 78 },
-                        { open: 68, close: 51, low: 47, high: 72 },
-                        { open: 51, close: 64, low: 45, high: 70 },
+                        { open: 40, close: 55, low: 32, high: 62, volume: 1400 },
+                        { open: 55, close: 48, low: 44, high: 66, volume: 980 },
+                        { open: 48, close: alternate ? 70 : 62, low: 42, high: 74, volume: alternate ? 2100 : 1650 },
+                        { open: 62, close: 68, low: 54, high: 78, volume: 1870 },
+                        { open: 68, close: 51, low: 47, high: 72, volume: 2240 },
+                        { open: 51, close: 64, low: 45, high: 70, volume: 1520 },
                     ],
                 },
             ],
