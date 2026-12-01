@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- 修复旧版 `naive-icons` 缺少 `NoDataIcon` 时演示页白屏的问题。空态组件会回退到 `InboxIcon`。
+
 - **修复服务端渲染时 `useLayoutEffect` 告警**
     - 根因：`Avatar` / `Chart` 在 `useLayoutEffect` 里做首帧测量，React 在服务端执行时会打印 “useLayoutEffect does nothing on the server”，Next.js 等 SSR 框架下每次渲染都会出现
     - 修复：新增内部 hook `useIsomorphicLayoutEffect`，没有 `window` 时退回 `useEffect`；客户端行为不变，仍在绘制前完成测量，首帧不闪
