@@ -75,7 +75,6 @@ export function useCandleDrawing({ enabled, plot, series, categories, format = S
                   return from && to ? [{ line, from, to }] : [];
               })
             : [];
-    const last = visible[visible.length - 1]?.line;
     const controls = enabled && (
         <div className={styles.tools} role="group" aria-label="趋势线工具">
             <Button
@@ -93,8 +92,8 @@ export function useCandleDrawing({ enabled, plot, series, categories, format = S
                 type="text"
                 size="small"
                 icon={<UndoIcon size={15} />}
-                disabled={active || !last}
-                onClick={() => setLines((current) => current.filter((line) => line !== last))}
+                disabled={active || lines.length === 0}
+                onClick={() => setLines((current) => current.slice(0, -1))}
             >
                 撤销趋势线
             </Button>

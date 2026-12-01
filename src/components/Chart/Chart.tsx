@@ -413,7 +413,7 @@ export const Chart: React.FC<ChartProps> = ({
                     features={visibleCandleFeatures}
                     onChange={(next) => {
                         if (candleFeatures === undefined) setLocalFeatures(next);
-                        onCandleFeaturesChange?.(next);
+                        onCandleFeaturesChange?.([...next]);
                     }}
                 >
                     {drawing.controls}

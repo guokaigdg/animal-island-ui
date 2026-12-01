@@ -1,4 +1,5 @@
 import React from 'react';
+import { VolumeMaxTick } from './VolumeMaxTick';
 import { formatChartVolume, isChartVolume, linePath, type DataPoint } from './geometry';
 
 export const CANDLE_MA_COLOR = '#97703e';
@@ -29,17 +30,13 @@ export function volumeAxes(pane: VolumePane, left: number, right: number, showAx
             {showAxes && (
                 <>
                     <line x1={left} x2={right} y1={pane.bottom} y2={pane.bottom} />
+                    {pane.max !== undefined && pane.max > 0 && (
+                        <VolumeMaxTick x={left - 10} y={pane.top + 4} label={formatChartVolume(pane.max)} />
+                    )}
                     {pane.max !== undefined && left >= 42 && (
-                        <>
-                            {pane.max > 0 && (
-                                <text x={left - 10} y={pane.top + 4} textAnchor="end">
-                                    {formatChartVolume(pane.max)}
-                                </text>
-                            )}
-                            <text x={left - 10} y={pane.bottom + 4} textAnchor="end">
-                                0
-                            </text>
-                        </>
+                        <text x={left - 10} y={pane.bottom + 4} textAnchor="end">
+                            0
+                        </text>
                     )}
                 </>
             )}

@@ -32,8 +32,9 @@ Warm parchment backgrounds (`--animal-bg`), earth-brown text (never pure black),
 primary accent, large-radius pill shapes (buttons and inputs are 50px pills; nothing
 interactive below 12px radius), 3D "game button" stacked shadow on primary buttons only,
 rounded Nunito + Noto Sans SC typography (body weight 500, headings 600–900), soft
-`cubic-bezier(0.4, 0, 0.2, 1)` motion over 0.15–0.35s, and a mix of geometric shapes
-(swallowtail ribbon Title, digit-tile Countdown) with organic ones (SVG blob-clipped Modal).
+`cubic-bezier(0.4, 0, 0.2, 1)` motion with 0.15–0.35s interaction feedback, and a mix of
+geometric shapes (swallowtail ribbon Title, digit-tile Countdown) with organic ones
+(SVG blob-clipped Modal). Chart data entry has its own timing (800 ms by default).
 
 ## Design tokens
 
@@ -100,7 +101,8 @@ When a chart request uses an English demo label, resolve it through [Chart type 
    ribbon — never a blob, pill, or plain block (`Card type="title"` no longer exists).
 8. Fonts are Nunito + Noto Sans SC; weight never below 400; no monospace for UI text
    (CodeBlock excepted).
-9. Motion uses `cubic-bezier(0.4, 0, 0.2, 1)` over 0.15–0.35s.
+9. Motion uses `cubic-bezier(0.4, 0, 0.2, 1)`. Interaction feedback lasts 0.15–0.35s.
+   Chart data entry has its own timing (800 ms by default).
 10. Icons come from the external `naive-icons` package (e.g. `import { FlowerIcon } from 'naive-icons'`)
     — never emoji, Unicode symbols (✓ ✕ →), hand-rolled SVG, or third-party icon libraries. Prefer
     `naive-icons` icon components over emoji everywhere you can. `Cursor` is the single exception: its

@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { setup } from '@test/utils';
 import { Chart } from './Chart';
-import type { ChartCandle, ChartSeries } from './types';
+import type { ChartCandle, ChartCandleFeature, ChartSeries } from './types';
 
 function candle(close: number, volume?: number): ChartCandle {
     return { open: close, close, low: close, high: close, volume };
@@ -36,6 +36,17 @@ describe('Chart K 线工具', () => {
         expect(advanced).not.toBeChecked();
         expect(container.querySelector('[data-candle-volume], [data-candle-ma]')).toBeNull();
         expect(screen.queryByRole('button', { name: '绘制趋势线' })).toBeNull();
+    });
+
+    it('回调修改成交量配置时不会影响非受控状态', async () => {
+        const user = setup();
+        const consumeFeatures = vi.fn((features: ChartCandleFeature[]) => features.splice(0));
+        const { container } = render(<Chart type="candle" series={series} onCandleFeaturesChange={consumeFeatures} />);
+        const volume = screen.getByRole('button', { name: '成交量' });
+        await user.click(volume);
+        expect(consumeFeatures).toHaveReturnedWith(['volume']);
+        expect(volume).toHaveAttribute('aria-pressed', 'true');
+        expect(container.querySelector('[data-candle-volume]')).toBeInTheDocument();
     });
 
     it('受控配置以外部值为准，其他类型忽略 K 线配置', async () => {
@@ -96,7 +107,7 @@ describe('Chart K 线工具', () => {
         await user.click(screen.getByText(/查看数据/));
         const rows = within(screen.getByRole('table')).getAllByRole('row');
         expect(within(rows[2]).getAllByRole('cell').at(-1)).toHaveTextContent('8000000');
-        expect(within(rows[3]).getAllByRole('cell').at(-1)).toHaveTextContent('0');
+        expect(within(rows[3]).getAllByRole('cell').at(-1)).toHaveTextContent(/^0$/);
         expect(within(rows[4]).getAllByRole('cell').at(-1)).toHaveTextContent('—');
     });
 
@@ -144,6 +155,36 @@ describe('Chart K 线工具', () => {
         await user.click(screen.getByRole('button', { name: '撤销趋势线' }));
         expect(screen.queryByRole('img', { name: /^趋势线/ })).toBeNull();
         expect(onDataClick).not.toHaveBeenCalled();
+    });
+
+    it('数据更新隐藏最后一条趋势线时，撤销仍移除该线', async () => {
+        const user = setup();
+        const categories = ['A', 'B', 'C'];
+        const chart = (count: number) => (
+            <Chart
+                type="candle"
+                series={[{ name: series[0].name, data: series[0].data.slice(0, count) }]}
+                categories={categories.slice(0, count)}
+                defaultCandleFeatures={['drawing']}
+            />
+        );
+        const { rerender } = render(chart(3));
+        const draw = screen.getByRole('button', { name: '绘制趋势线' });
+        const visibleLine = /^趋势线，A .* 至 B /;
+        const hiddenLine = /^趋势线，B .* 至 C /;
+        await user.click(draw);
+        await user.keyboard('{ArrowLeft}{Enter}{ArrowRight}{Enter}');
+        await user.click(draw);
+        await user.keyboard('{Enter}{ArrowRight}{Enter}');
+        expect(screen.getByRole('img', { name: hiddenLine })).toBeInTheDocument();
+
+        rerender(chart(2));
+        expect(screen.queryByRole('img', { name: hiddenLine })).not.toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: '撤销趋势线' }));
+
+        rerender(chart(3));
+        expect(screen.getByRole('img', { name: visibleLine })).toBeInTheDocument();
+        expect(screen.queryByRole('img', { name: hiddenLine })).not.toBeInTheDocument();
     });
 
     it('按两次指针位置确定趋势线，完成后恢复蜡烛点击', async () => {
