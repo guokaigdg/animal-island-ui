@@ -333,21 +333,57 @@
     scrollbar-color: var(--animal-text-color-disabled, #c8bba3) transparent;
     font-variant-numeric: tabular-nums;
 }
-.animated .canvas {
-    animation: chart-appear 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+.gauge-needle {
+    transform-box: view-box;
+    transform: rotate(var(--gauge-needle-angle));
 }
-@keyframes chart-appear {
-    from {
-        opacity: 0;
+@media screen and (prefers-reduced-motion: no-preference) {
+    .gauge-needle {
+        transition: transform var(--gauge-needle-duration) var(--animal-motion-ease, cubic-bezier(0.4, 0, 0.2, 1));
     }
-    to {
-        opacity: 1;
+    .gauge-progress {
+        --arc-duration: var(--gauge-needle-duration);
+    }
+    .arcbar-progress {
+        --arc-duration: var(--arcbar-duration);
+    }
+    .gauge-progress,
+    .arcbar-progress {
+        transition:
+            stroke-dashoffset var(--arc-duration) var(--animal-motion-ease, cubic-bezier(0.4, 0, 0.2, 1)),
+            visibility var(--arc-duration) linear;
+    }
+    .canvas[data-entry='pending'] {
+        .entry-wipe {
+            transform: scaleX(0);
+        }
+        .gauge-needle {
+            transform: rotate(var(--gauge-needle-start-angle));
+            transition: none;
+        }
+        .gauge-progress,
+        .arcbar-progress {
+            stroke-dashoffset: var(--arc-start-offset, 1);
+            visibility: var(--arc-start-visibility, hidden);
+            transition: none;
+        }
+    }
+    .entry-wipe {
+        transform-origin: 0 0;
+        transform-box: view-box;
+    }
+    .canvas[data-entry='running'] {
+        .entry-wipe {
+            transition: transform var(--chart-entry-duration) var(--animal-motion-ease, cubic-bezier(0.4, 0, 0.2, 1));
+        }
+        .gauge-needle,
+        .gauge-progress,
+        .arcbar-progress {
+            transition-duration: var(--chart-entry-duration);
+        }
     }
 }
 @media (prefers-reduced-motion: reduce) {
-    .animated .canvas {
-        animation: none;
-    }
     .mark,
     .layer,
     .legend button {
@@ -360,5 +396,41 @@
 @media (max-width: 480px) {
     .chart {
         padding: 12px;
+    }
+}
+
+.candle-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 10px 0;
+    margin-bottom: 4px;
+    border-block: 1px solid var(--animal-border-color-light, #e8e2d6);
+}
+.advanced-switch,
+.feature-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+.advanced-switch {
+    gap: 10px;
+    color: var(--animal-text-color, #794f27);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.candle-toolbar .feature-toggle {
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--animal-border-color-light, #e8e2d6);
+    border-radius: 50px;
+
+    &[aria-pressed='true'] {
+        color: var(--animal-text-color, #794f27);
+        background: var(--animal-primary-color-bg, #d8f4e8);
+        border-color: var(--animal-primary-color, #19c8b9);
     }
 }

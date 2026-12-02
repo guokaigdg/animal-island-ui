@@ -71,11 +71,61 @@ const API: ApiRow[] = [
         type: 'boolean / ReactNode',
         defaultVal: 'false / 暂无数据',
     },
-    { prop: 'animated', desc: '入场淡入，遵循减少动态效果设置', type: 'boolean', defaultVal: 'true' },
+    {
+        prop: 'animated',
+        desc: '数据就绪且图表首次可见时播放入场动画，也控制仪表盘与圆弧进度的数值过渡。遵循系统减少动态效果设置',
+        type: 'boolean',
+        defaultVal: 'true',
+    },
+    {
+        prop: 'entryDuration',
+        desc: '首次绘制的时长（毫秒）。0 跳过入场，显式设置优先于指针或圆弧的 duration',
+        type: 'number',
+        defaultVal: '800 ms',
+    },
+    {
+        prop: 'gaugeNeedleAnimation',
+        desc: '仪表盘指针从零转至首个读数。false 关闭动画，duration 设置读数更新时长，省略 entryDuration 时也用于入场',
+        type: 'boolean | { duration?: number }',
+        defaultVal: 'true（更新 350 ms）',
+    },
+    {
+        prop: 'arcbarAnimation',
+        desc: '圆弧从空轨道增长到首个数值。false 关闭动画，duration 设置进度更新时长，省略 entryDuration 时也用于入场',
+        type: 'boolean | { duration?: number }',
+        defaultVal: 'true（更新 350 ms）',
+    },
     {
         prop: 'onDataClick',
         desc: '点击、Enter 或 Space 触发，携带原数据与下标',
         type: '(event: ChartDataEvent) => void',
+        defaultVal: '-',
+    },
+];
+
+const CANDLE_API: ApiRow[] = [
+    {
+        prop: 'series[].data[].volume',
+        desc: '单个交易时段的成交量，取非负有限数值，0 表示无成交',
+        type: 'number',
+        defaultVal: '-',
+    },
+    {
+        prop: 'defaultCandleFeatures',
+        desc: "初始工具。'advanced' 开启全部，数组可选 volume、movingAverage、drawing",
+        type: "'advanced' | readonly ChartCandleFeature[]",
+        defaultVal: '[]',
+    },
+    {
+        prop: 'candleFeatures',
+        desc: '受控工具集合，可配合 onCandleFeaturesChange 保存使用偏好',
+        type: "'advanced' | readonly ChartCandleFeature[]",
+        defaultVal: '-',
+    },
+    {
+        prop: 'onCandleFeaturesChange',
+        desc: '切换高级模式或单项工具时，返回当前选中的功能',
+        type: '(features: ChartCandleFeature[]) => void',
         defaultVal: '-',
     },
 ];
@@ -148,7 +198,7 @@ const ChartTypeDemo: React.FC<{ type: ChartType }> = ({ type }) => {
                 code={`import { Chart, type ChartProps } from 'animal-island-ui';\n\nconst chartProps: ChartProps = ${code};\n\n<Chart {...chartProps} />`}
             />
             <ChartInteractionDemo type={type} />
-            <ApiTable rows={API} />
+            <ApiTable rows={type === 'candle' ? [...CANDLE_API, ...API] : API} />
         </div>
     );
 };

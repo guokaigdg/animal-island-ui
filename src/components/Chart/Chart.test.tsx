@@ -3,6 +3,7 @@ import { isValidElement, type ReactNode } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import { setup } from '@test/utils';
 import { Chart } from './Chart';
+import styles from './chart.module.less';
 import { normalize, axisTicks, polar } from './geometry';
 import { cartesianScene } from './Cartesian';
 import { pieScene, radarScene, gaugeScene } from './Polar';
@@ -339,6 +340,133 @@ describe('Chart', () => {
         render(<Chart type={type} series={[{ name: '目标', data: [150] }]} max={100} />);
         await user.click(screen.getByRole('button', { name: '目标，1，150' }));
         expect(screen.getByRole('tooltip')).toHaveTextContent('150');
+    });
+
+    it('多个圆弧独立更新，跨过零进度与反向变化时保留轨迹、焦点和锁定读数', async () => {
+        const user = setup();
+        const arcbar = (first: number) => (
+            <Chart
+                type="arcbar"
+                min={20}
+                max={100}
+                series={[
+                    { name: '北区', data: [first] },
+                    { name: '南区', data: [60] },
+                ]}
+            />
+        );
+        const { container, rerender } = render(arcbar(0));
+        const [north, south] = container.querySelectorAll<SVGPathElement>(`.${styles.arcbarProgress}`);
+        const shape = north.getAttribute('d');
+        expect(north).toHaveAttribute('pathLength', '1');
+        expect(north).toHaveAttribute('stroke-dasharray', '1 2');
+        expect(north).toHaveAttribute('stroke-dashoffset', '1');
+        expect(north).toHaveAttribute('visibility', 'hidden');
+        expect(south).toHaveAttribute('visibility', 'visible');
+        expect(south).toHaveAttribute('stroke-dashoffset', '0.5');
+        const mark = screen.getByRole('button', { name: '北区，1，0' });
+        await user.tab();
+        expect(mark).toHaveFocus();
+        await user.keyboard('{Enter}');
+        rerender(arcbar(140));
+        expect(north).toHaveAttribute('stroke-dashoffset', '0');
+        expect(north).toHaveAttribute('visibility', 'visible');
+        expect(mark).toHaveAccessibleName('北区，1，140');
+        expect(screen.getByRole('tooltip')).toHaveTextContent('140');
+        rerender(arcbar(40));
+        expect(north).toHaveAttribute('stroke-dashoffset', '0.75');
+        rerender(arcbar(20));
+        expect(north).toBeInTheDocument();
+        expect(north).toHaveAttribute('d', shape);
+        expect(north).toHaveAttribute('stroke-dashoffset', '1');
+        expect(north).toHaveAttribute('visibility', 'hidden');
+        expect(south).toBeInTheDocument();
+        expect(south).toHaveAttribute('stroke-dashoffset', '0.5');
+        expect(mark).toHaveFocus();
+    });
+
+    it('圆弧动画使用独立时长，支持关闭、全局禁用及无效时长回退', () => {
+        const chart = (props: Partial<ChartProps> = {}) => (
+            <Chart type="arcbar" series={[{ name: '水位', data: [60] }]} {...props} />
+        );
+        const { rerender } = render(chart());
+        const duration = () => screen.getByRole('figure').style.getPropertyValue('--arcbar-duration');
+        expect(duration()).toBe('350ms');
+        rerender(chart({ arcbarAnimation: { duration: 750 } }));
+        expect(duration()).toBe('750ms');
+        rerender(chart({ gaugeNeedleAnimation: false }));
+        expect(duration()).toBe('350ms');
+        rerender(chart({ arcbarAnimation: false }));
+        expect(duration()).toBe('0ms');
+        rerender(chart({ arcbarAnimation: { duration: 0 } }));
+        expect(duration()).toBe('0ms');
+        rerender(chart({ animated: false, arcbarAnimation: { duration: 750 } }));
+        expect(duration()).toBe('0ms');
+        for (const invalid of [-1, NaN, Infinity]) {
+            rerender(chart({ arcbarAnimation: { duration: invalid } }));
+            expect(duration()).toBe('350ms');
+        }
+        rerender(chart({ type: 'gauge', arcbarAnimation: false }));
+        expect(duration()).toBe('');
+        expect(screen.getByRole('figure').style.getPropertyValue('--gauge-needle-duration')).toBe('350ms');
+    });
+
+    it('仪表盘跨越量程时复用指针，反向更新后锁定提示读取最新数值', async () => {
+        const user = setup();
+        const gauge = (value: number) => <Chart type="gauge" series={[{ name: '转速', data: [value] }]} />;
+        const { container, rerender } = render(gauge(-10));
+        // 从低于下限跳到高于上限会新增进度弧；重建指针节点会让浏览器跳过旋转过渡。
+        const needle = container.querySelector<SVGLineElement>(`.${styles.gaugeNeedle}`)!;
+        expect(needle.style.getPropertyValue('--gauge-needle-angle')).toBe(`${-Math.PI * 0.75}rad`);
+        expect(needle.style.transformOrigin).toBe(`${needle.getAttribute('x1')}px ${needle.getAttribute('y1')}px`);
+        await user.click(screen.getByRole('button', { name: '转速，1，-10' }));
+        rerender(gauge(125));
+        expect(needle).toBeInTheDocument();
+        expect(needle.style.getPropertyValue('--gauge-needle-angle')).toBe(`${Math.PI * 0.75}rad`);
+        expect(screen.getByRole('tooltip')).toHaveTextContent('125');
+        rerender(gauge(50));
+        expect(needle.style.getPropertyValue('--gauge-needle-angle')).toBe('0rad');
+        expect(screen.getByRole('tooltip')).toHaveTextContent('50');
+    });
+
+    it.each([
+        [-25, 75, -Math.PI * 0.375, 0.75],
+        [-80, -20, Math.PI * 0.75, 0],
+        [10, 30, -Math.PI * 0.75, 1],
+    ])('仪表盘指针与弧线从数值零同步起步，量程 %s 至 %s', (min, max, startAngle, startOffset) => {
+        const { container } = render(
+            <Chart type="gauge" min={min} max={max} series={[{ name: '温度', data: [(min + max) / 2] }]} />
+        );
+        const needle = container.querySelector<SVGLineElement>(`.${styles.gaugeNeedle}`)!;
+        const progress = container.querySelector<SVGPathElement>(`.${styles.gaugeProgress}`)!;
+        expect(Number(progress.style.getPropertyValue('--arc-start-offset') || '1')).toBe(startOffset);
+        expect(progress).toHaveAttribute('stroke-dashoffset', '0.5');
+        const start = needle.style.getPropertyValue('--gauge-needle-start-angle');
+        expect(start).toMatch(/rad$/);
+        expect(Number.parseFloat(start)).toBeCloseTo(startAngle);
+        expect(needle.style.getPropertyValue('--gauge-needle-angle')).toBe('0rad');
+    });
+
+    it('仪表盘支持调整或关闭指针动画，仅在仪表盘上应用时长配置', () => {
+        const props: ChartProps = { type: 'gauge', series: [{ name: '转速', data: [50] }] };
+        const { container, rerender } = render(<Chart {...props} />);
+        const duration = () => screen.getByRole('figure').style.getPropertyValue('--gauge-needle-duration');
+        expect(duration()).toBe('350ms');
+        rerender(<Chart {...props} gaugeNeedleAnimation={{ duration: 1200 }} />);
+        expect(duration()).toBe('1200ms');
+        rerender(<Chart {...props} gaugeNeedleAnimation={{ duration: 0 }} />);
+        expect(duration()).toBe('0ms');
+        rerender(<Chart {...props} gaugeNeedleAnimation={false} />);
+        expect(duration()).toBe('0ms');
+        rerender(<Chart {...props} animated={false} gaugeNeedleAnimation={{ duration: 900 }} />);
+        expect(duration()).toBe('0ms');
+        for (const invalid of [-1, NaN, Infinity]) {
+            rerender(<Chart {...props} gaugeNeedleAnimation={{ duration: invalid }} />);
+            expect(duration()).toBe('350ms');
+        }
+        rerender(<Chart {...props} type="arcbar" gaugeNeedleAnimation={{ duration: 1200 }} />);
+        expect(duration()).toBe('');
+        expect(container.querySelector(`.${styles.gaugeNeedle}`)).toBeNull();
     });
 
     it('K 线提示包含四个值，非法价格区间不绘制', async () => {

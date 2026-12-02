@@ -1,4 +1,6 @@
 import React from 'react';
+import styles from './chart.module.less';
+import entryStyles from './polar-entry.module.less';
 import {
     arc,
     CHART_REFERENCE_WIDTH,
@@ -11,7 +13,7 @@ import {
 } from './geometry';
 
 /** 饼、环形、玫瑰图采用同一扇区模型，零值不生成虚假的面积。 */
-export function pieScene({ props, points, width, height, format }: SceneContext): ChartScene {
+export function pieScene({ props, points, width, height, format, entryId }: SceneContext): ChartScene {
     const { type = 'pie', showLabels = false } = props;
     const data = points.filter((p) => p.value > 0);
     const total = data.reduce((sum, p) => sum + p.value, 0);
@@ -23,6 +25,10 @@ export function pieScene({ props, points, width, height, format }: SceneContext)
         labelMaxChars = Math.min(7, Math.floor(labelRoom / LABEL_FONT_SIZE) - 1);
     const cx = width / 2,
         cy = height / 2;
+    const maskId = entryId && `${entryId}-sweep`;
+    const maskStyle = maskId ? ({ '--chart-sector-mask': `url("#${maskId}")` } as React.CSSProperties) : undefined;
+    // 扫过整个画布，才能同时显现外圈之外的标签。
+    const sweepRadius = Math.hypot(cx, cy) / 2;
     let angle = 0;
     const max = data.reduce((largest, point) => Math.max(largest, point.value), 0) || 1;
     const marks = data.map((p) => {
@@ -34,7 +40,7 @@ export function pieScene({ props, points, width, height, format }: SceneContext)
         const [x, y] = polar(cx, cy, (inner + outer) / 2, center);
         const label = polar(cx, cy, outer + 15, center);
         const node = (
-            <>
+            <g className={entryStyles.sector} style={maskStyle}>
                 <path
                     d={sector(cx, cy, outer, Math.min(inner, outer * 0.9), angle, end)}
                     fill={p.color}
@@ -52,30 +58,51 @@ export function pieScene({ props, points, width, height, format }: SceneContext)
                         {shortLabel(p.name, labelMaxChars)}
                     </text>
                 )}
-            </>
+            </g>
         );
         angle = end;
         return { key: `slice-${p.dataIndex}`, point: p, x, y, node };
     });
     return {
         marks,
-        background:
-            type === 'ring' && total > 0 ? (
-                <g className="chart-center">
-                    <text
-                        x={cx}
-                        y={cy - 8}
-                        textAnchor="middle"
-                        dominantBaseline="central"
-                        className="chart-center-value"
-                    >
-                        {shortLabel(format(total), 12)}
-                    </text>
-                    <text x={cx} y={cy + 16} textAnchor="middle" dominantBaseline="central">
-                        合计
-                    </text>
-                </g>
-            ) : null,
+        background: (
+            <>
+                {maskId && (
+                    <defs>
+                        <mask id={maskId} maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height}>
+                            <circle
+                                className={entryStyles.sweep}
+                                cx={cx}
+                                cy={cy}
+                                r={sweepRadius}
+                                transform={`rotate(-90 ${cx} ${cy})`}
+                                fill="none"
+                                stroke="white"
+                                strokeWidth={2 * sweepRadius}
+                                pathLength={1}
+                                strokeDasharray="1 2"
+                            />
+                        </mask>
+                    </defs>
+                )}
+                {type === 'ring' && total > 0 && (
+                    <g className="chart-center">
+                        <text
+                            x={cx}
+                            y={cy - 8}
+                            textAnchor="middle"
+                            dominantBaseline="central"
+                            className="chart-center-value"
+                        >
+                            {shortLabel(format(total), 12)}
+                        </text>
+                        <text x={cx} y={cy + 16} textAnchor="middle" dominantBaseline="central">
+                            合计
+                        </text>
+                    </g>
+                )}
+            </>
+        ),
     };
 }
 
@@ -101,6 +128,7 @@ export function radarScene({ props, points, width, height }: SceneContext): Char
     /** 在共同雷达值域上定位每个指标。 */
     const at = (index: number, value: number) =>
         polar(cx, cy, radius * Math.max(0, Math.min(1, (value - low) / (high - low))), (Math.PI * 2 * index) / count);
+    const radarOrigin: React.CSSProperties = { transformOrigin: `${cx}px ${cy}px` };
     const background: React.ReactNode[] = [];
     const layers: NonNullable<ChartScene['layers']> = [];
     for (let level = 1; level <= 4; level++)
@@ -138,6 +166,8 @@ export function radarScene({ props, points, width, height }: SceneContext): Char
                 seriesIndex,
                 node: (
                     <polygon
+                        className={entryStyles.radar}
+                        style={radarOrigin}
                         points={data.map((p) => at(p.dataIndex, p.value).join(',')).join(' ')}
                         fill={data[0].color}
                         fillOpacity={0.16}
@@ -158,7 +188,18 @@ export function radarScene({ props, points, width, height }: SceneContext): Char
                 point: p,
                 x,
                 y,
-                node: <circle cx={x} cy={y} r={5} fill={p.color} stroke="#fffdf7" strokeWidth={2} />,
+                node: (
+                    <circle
+                        className={entryStyles.radar}
+                        style={radarOrigin}
+                        cx={x}
+                        cy={y}
+                        r={5}
+                        fill={p.color}
+                        stroke="#fffdf7"
+                        strokeWidth={2}
+                    />
+                ),
             };
         }),
     };
@@ -172,6 +213,8 @@ export function gaugeScene({ props, points, width, height, format }: SceneContex
         .filter((p, i) => points.findIndex((item) => item.seriesIndex === p.seriesIndex) === i)
         .slice(0, gauge ? 1 : undefined);
     const [low, high] = extent([], props.min ?? 0, props.max ?? 100);
+    const progressAt = (value: number) => Math.max(0, Math.min(1, (value - low) / (high - low)));
+    const initialProgress = gauge ? progressAt(0) : 0;
     const background: React.ReactNode[] = [];
     const marks = data.map((p, i) => {
         const space = width / Math.max(1, data.length);
@@ -180,11 +223,12 @@ export function gaugeScene({ props, points, width, height, format }: SceneContex
         const radius = Math.max(20, Math.min(space / 2 - 22, height / 2 - 38));
         const start = -Math.PI * 0.75,
             end = Math.PI * 0.75;
-        const fraction = Math.max(0, Math.min(1, (p.value - low) / (high - low)));
+        const fraction = progressAt(p.value);
+        const trackPath = arc(cx, cy, radius, start, end);
         background.push(
             <path
                 key={`track-${i}`}
-                d={arc(cx, cy, radius, start, end)}
+                d={trackPath}
                 fill="none"
                 stroke="#eae2ce"
                 strokeWidth={gauge ? 18 : 14}
@@ -221,7 +265,6 @@ export function gaugeScene({ props, points, width, height, format }: SceneContex
                 );
             });
         }
-        const needle = polar(cx, cy, Math.max(6, radius - 34), start + fraction * (end - start));
         return {
             key: `gauge-${p.seriesIndex}`,
             point: p,
@@ -229,22 +272,41 @@ export function gaugeScene({ props, points, width, height, format }: SceneContex
             y: cy,
             node: (
                 <g>
-                    {fraction > 0 && (
-                        <path
-                            d={arc(cx, cy, radius, start, start + fraction * (end - start))}
-                            fill="none"
-                            stroke={p.color}
-                            strokeWidth={gauge ? 18 : 14}
-                            strokeLinecap="round"
-                        />
-                    )}
+                    <path
+                        className={gauge ? styles.gaugeProgress : styles.arcbarProgress}
+                        d={trackPath}
+                        fill="none"
+                        stroke={p.color}
+                        strokeWidth={gauge ? 18 : 14}
+                        strokeLinecap="round"
+                        pathLength={1}
+                        strokeDasharray="1 2"
+                        strokeDashoffset={1 - fraction}
+                        visibility={fraction > 0 ? 'visible' : 'hidden'}
+                        style={
+                            initialProgress > 0
+                                ? ({
+                                      '--arc-start-offset': 1 - initialProgress,
+                                      '--arc-start-visibility': 'visible',
+                                  } as React.CSSProperties)
+                                : undefined
+                        }
+                    />
                     {gauge && (
                         <>
                             <line
+                                className={styles.gaugeNeedle}
                                 x1={cx}
                                 y1={cy}
-                                x2={needle[0]}
-                                y2={needle[1]}
+                                x2={cx}
+                                y2={cy - Math.max(6, radius - 34)}
+                                style={
+                                    {
+                                        transformOrigin: `${cx}px ${cy}px`,
+                                        '--gauge-needle-start-angle': `${start + initialProgress * (end - start)}rad`,
+                                        '--gauge-needle-angle': `${start + fraction * (end - start)}rad`,
+                                    } as React.CSSProperties
+                                }
                                 stroke="#725d42"
                                 strokeWidth={4}
                                 strokeLinecap="round"

@@ -1,5 +1,5 @@
 import React from 'react';
-import { NoDataIcon, SearchIcon } from 'naive-icons';
+import * as Icons from 'naive-icons';
 import styles from './no-data.module.less';
 
 /** 空态尺寸，适用于表格单元、卡片与整块内容区。 */
@@ -27,14 +27,12 @@ export interface NoDataProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 
     bordered?: boolean;
 }
 
-/** 空纸箱与搜索图标直接采用 naive-icons 的原生造型和配色。 */
+// 旧安装缺少 NoDataIcon，具名导入会在 Vite 加载整个演示页时中断 ESM 链接。
+const EmptyBoxIcon = (Icons as { NoDataIcon?: typeof Icons.InboxIcon }).NoDataIcon ?? Icons.InboxIcon;
+
 const NoDataArtwork: React.FC<{ variant: NoDataVariant }> = ({ variant }) => {
-    // 保留图标库内部的粗描边与实色填充，不覆盖 SVG 子节点或额外叠加底托。
-    return variant === 'search' ? (
-        <SearchIcon className={styles.sceneIcon} />
-    ) : (
-        <NoDataIcon className={styles.sceneIcon} />
-    );
+    const Artwork = variant === 'search' ? Icons.SearchIcon : EmptyBoxIcon;
+    return <Artwork className={styles.sceneIcon} />;
 };
 
 NoDataArtwork.displayName = 'NoDataArtwork';

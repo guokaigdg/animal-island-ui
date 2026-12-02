@@ -6,7 +6,7 @@
 2. **圆角**：最小 12px；按钮、输入框必须 50px pill 形。
 3. **立体感**：3D 厚阴影（`0 Npx 0 0 [暗色]` + hover 上浮 / active 下压）**仅**用于 primary 按钮、danger-primary 按钮、Input、Switch。`default` / `dashed` / `text` / `link` 按钮用柔和 elevation 阴影（`0 2px 4px` / `0 3px 10px rgba(61,52,40,...)`）。
 4. **字体**：Nunito（Google Fonts）圆体，按钮/标题 weight 600+，从不使用细体。
-5. **动效**：过渡 0.15–0.35s，缓动 `cubic-bezier(0.4, 0, 0.2, 1)`，平滑不生硬。
+5. **动效**：交互反馈过渡 0.15–0.35s，缓动 `cubic-bezier(0.4, 0, 0.2, 1)`，平滑不生硬。
 6. **焦点**：输入框用黄色 `#ffcc00`，按钮用青绿 `#19c8b9`，绝不用蓝色。
 7. **禁止**：直角矩形交互元素、纯黑文字 `#000`、冷蓝色调、扁平无阴影设计。
 
@@ -26,7 +26,7 @@
 10. Title 是 swallowtail 飘带（clip-path + 折角三角阴影 + 3deg 透视），不是 blob / pill / 矩形。`<Card type="title">` 已移除，统一用 `<Title>`。
 11. 字体：`Nunito, 'Noto Sans SC'`（@fontsource 自带 woff2，构建时剥掉 woff 备份）。禁止系统等宽字体用于 UI 文字（CodeBlock 除外）。
 12. 字重：正文 500，按钮/标题 600–700，Countdown 数字 / Title 飘带 900，placeholder 400。任何位置不得低于 400。
-13. 动效缓动统一 `cubic-bezier(0.4, 0, 0.2, 1)`，时长 0.15–0.35s。
+13. 动效缓动统一 `cubic-bezier(0.4, 0, 0.2, 1)`。交互反馈时长为 0.15–0.35s，图表数据的首次绘制遵循[图表入场规范](components/charts.md#入场动画)。
 14. Radio 是高圆化方形（border-radius 12/14/16px），不是正圆；内含 SVG 对勾，不是圆点。
 
 ## 反例速查

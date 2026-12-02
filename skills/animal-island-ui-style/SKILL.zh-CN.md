@@ -24,7 +24,7 @@ animal-island-ui 是采用原创治愈系海岛风格设计的 React + TypeScrip
 
 ### 一段话说清风格
 
-温暖羊皮纸底色（`--animal-bg`）、大地棕文字（绝不用纯黑）、薄荷青绿主色、大圆角 pill 形（按钮和输入框是 50px pill；交互元素圆角最小 12px）、3D「游戏按键」堆叠阴影仅用于 primary 按钮、圆体 Nunito + Noto Sans SC 字体（正文字重 500，标题 600–900）、`cubic-bezier(0.4, 0, 0.2, 1)` 柔和动效（0.15–0.35s），几何形（燕尾飘带 Title、数字块 Countdown）与有机形（SVG blob 裁切的 Modal）并存
+温暖羊皮纸底色（`--animal-bg`）、大地棕文字（绝不用纯黑）、薄荷青绿主色、大圆角 pill 形（按钮和输入框是 50px pill；交互元素圆角最小 12px）、3D「游戏按键」堆叠阴影仅用于 primary 按钮、圆体 Nunito + Noto Sans SC 字体（正文字重 500，标题 600–900）、`cubic-bezier(0.4, 0, 0.2, 1)` 柔和动效（交互反馈时长 0.15–0.35s），几何形（燕尾飘带 Title、数字块 Countdown）与有机形（SVG blob 裁切的 Modal）并存。图表数据入场动效有独立时长（默认 800 ms）。
 
 ### Design Tokens
 
@@ -77,7 +77,7 @@ props 参考按大类分组在 `references/components/` 下（props、合法取�
 6. 3D 堆叠阴影仅属于 primary / danger-primary 按钮。Card 无 box-shadow，Switch 无外阴影，Input 阴影是 opt-in（`shadow={true}`）
 7. Modal 必须保留 SVG blob clip-path，不可换圆角矩形；Title 是燕尾飘带，不是 blob/pill/普通块（`Card type="title"` 已不存在）。**Title 默认用 `variant="ribbon"`**（燕尾横幅），不用缺省的 `layer`
 8. 字体 Nunito + Noto Sans SC；字重不低于 400；UI 文字不用等宽字体（CodeBlock 除外）
-9. 动效统一 `cubic-bezier(0.4, 0, 0.2, 1)`，时长 0.15–0.35s
+9. 动效统一采用 `cubic-bezier(0.4, 0, 0.2, 1)` 缓动。交互反馈时长为 0.15–0.35s。图表数据入场动效有独立时长（默认 800 ms）。
 10. 图标一律使用外部 `naive-icons` 包（如 `import { FlowerIcon } from 'naive-icons'`）—— 不用 emoji、Unicode 符号（✓ ✕ →）、手写 SVG 或第三方图标库。能用到图标的地方优先用 `naive-icons` 图标组件，而非 emoji。唯一例外是 `Cursor`：它的图形必须手写内联 SVG，因为 CSS `cursor` 只接受图片 URL —— 别去动它
 11. Select 仅受控（`options` + `value` + `onChange` 都必填）；受控的 `Input`/`Switch`/`Checkbox`/`Radio`/`Rate` 也要配 `onChange`
 12. 优先用库组件而非裸 HTML：可见 UI 不允许原生 `<button>`、`<input>`、`<select>`、原生 checkbox/radio

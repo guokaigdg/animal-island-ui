@@ -1,5 +1,7 @@
 import type { ChartMark, ChartScene } from './geometry';
-import type { ChartType } from './types';
+import type { ChartCandleFeature, ChartType } from './types';
+
+export const CANDLE_FEATURES: readonly ChartCandleFeature[] = ['volume', 'movingAverage', 'drawing'];
 
 /** 支持同分类对比的图表；散点与气泡的横坐标相同不代表同一分类。 */
 export const SHARED_TYPES = new Set<ChartType>([

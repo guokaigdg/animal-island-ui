@@ -16,7 +16,17 @@ Props copied verbatim from source. See [data declarations](chart-data.md) for in
 
 ```ts
 import type React from 'react';
-import type { ChartType, ChartSeries, ChartMapRegion, ChartDataEvent, ChartTooltipOptions } from 'animal-island-ui';
+import type { ChartType, ChartSeries, ChartMapRegion, ChartDataEvent, ChartTooltipOptions, ChartCandleFeature, ChartCandleFeatures } from 'animal-island-ui';
+
+export interface ChartGaugeNeedleAnimationOptions {
+    /** 指针更新时长（毫秒），默认 350；显式设置时也作为未指定 entryDuration 的入场时长 */
+    duration?: number;
+}
+
+export interface ChartArcbarAnimationOptions {
+    /** 进度更新时长（毫秒），默认 350；显式设置时也作为未指定 entryDuration 的入场时长 */
+    duration?: number;
+}
 
 /** 海岛风统计图，共用图例、数据提示、键盘访问与空态。 */
 export interface ChartProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title' | 'children'> {
@@ -50,6 +60,12 @@ export interface ChartProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
     showAxes?: boolean;
     /** 显示扇区、漏斗或数据点标签，默认 false */
     showLabels?: boolean;
+    /** 受控 K 线工具，可独立选择；advanced 开启全部工具 */
+    candleFeatures?: ChartCandleFeatures;
+    /** K 线初始工具，默认空数组 */
+    defaultCandleFeatures?: ChartCandleFeatures;
+    /** 用户切换工具后请求的功能列表 */
+    onCandleFeaturesChange?: (features: ChartCandleFeature[]) => void;
     /** 数值轴/雷达/仪表盘最小值；圆弧与仪表盘默认 0 */
     min?: number;
     /** 数值轴/雷达/仪表盘最大值；圆弧与仪表盘默认 100 */
@@ -64,8 +80,14 @@ export interface ChartProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
     loading?: boolean;
     /** 空态内容 */
     emptyText?: React.ReactNode;
-    /** 入场淡入，默认 true；遵循减少动态效果设置 */
+    /** arcbar 从空轨道过渡到当前进度，默认 true */
+    arcbarAnimation?: boolean | ChartArcbarAnimationOptions;
+    /** gauge 指针首次从零刻度转到目标，之后随读数平滑转动，默认 true */
+    gaugeNeedleAnimation?: boolean | ChartGaugeNeedleAnimationOptions;
+    /** 全部图表首次进入视口时播放绘制动画，并控制圆弧与指针过渡；默认 true，遵循减少动态效果设置 */
     animated?: boolean;
+    /** 首次绘制的时长（毫秒），默认 800；0 跳过入场动画，优先于指针和圆弧的时长配置 */
+    entryDuration?: number;
     /** 数据点击/Enter/Space 回调 */
     onDataClick?: (event: ChartDataEvent) => void;
 }
@@ -89,12 +111,43 @@ export interface ChartProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
 - `mix`: series `type` selects column/line/area on the same axis. `scatter`/`bubble`: pass `{ x, y, size? }`; `time`: x is a millisecond timestamp, y is required.
 - `pie`/`ring`/`rose`/`funnel`/`word`/`map` read the first series; use `{ name, value }`. Proportion charts omit negative values. Zero values never create positive sector areas.
 - `radar`: at least three categories with a comparable common scale. `arcbar`/`gauge`: first valid point per series; gauge uses only the first visible series; default range 0–100.
-- `candle`: pass `{ open, close, low, high }`. Open/close must be inside low–high. Rising candles are coral and falling ones mint; an explicit series or point colour overrides both.
+- `candle`: supply `{ open, close, low, high, volume? }` per period. Open and close must lie inside the low–high range. Use finite, nonnegative volume in consistent units across series. Omit it for a missing reading.
 - Value axes include zero and pick readable steps. Set both `min` and `max` to divide that range evenly, or only one to pin that end while the other stays on readable steps.
 - `map`: provide planar `regions`; names match point names. No bundled map boundaries, projection or remote requests. Nested outlines use evenodd fill.
 - Use unique series names and replace array references when data changes. `null`, non-finite values and incomplete coordinates are missing data, not zeros.
 - Legend hover/focus highlights the matching series or item; click toggles visibility. Tab enters the plot, arrows/Home/End browse marks; Enter/Space locks or unlocks a reading and calls onDataClick; Escape dismisses it. A restore-all action remains available when legends are hidden. The data table retains hidden points and omitted words.
 - Height is plot height; the canvas follows the measured container width, so narrow layouts never introduce horizontal scrolling. Narrow canvases shrink margins, radii and label budgets instead of overflowing: pie/ring/rose labels and axis ticks are truncated to the available width and dropped when even one character plus the ellipsis does not fit, and map outlines keep their original orientation. `loading` and empty/hidden states are built in. String emptyText uses NoData; a React element is rendered as the complete custom empty content.
-- Intended for dashboard-sized datasets; preprocess large datasets. No zoom/pan, dual axes or automatic data aggregation. Shared tooltips compare existing points without aggregating their values.
+- Intended for dashboard-sized datasets; preprocess large datasets. No zoom/pan, arbitrary secondary value axes or automatic data aggregation. Shared tooltips compare existing points without aggregating their values.
+
+# Entry animation
+
+All 19 chart types animate by default. Entry plays once the plot is in view and has drawable data. Hovering, scrolling back, resizing and updating a series keep the plot in its current state. Entry takes 800 ms by default. Set `entryDuration={1200}` for a 1.2-second reveal, or `entryDuration={0}` to skip entry. Use `animated={false}` to disable both entry and reading transitions. The system’s reduced-motion preference also disables entry and reading transitions.
+
+# Gauge and arc progress
+
+Use `gaugeNeedleAnimation` to configure the gauge needle and `arcbarAnimation` to configure the progress arcs. On first display, the gauge needle and its colored arc animate from numeric zero clamped to the configured scale, and each `arcbar` series fills from 0% of its track. Later readings move each indicator from its displayed position, including when a value reverses during a transition.
+
+Both options default to `true`. Reading updates take 350 ms by default. A finite, nonnegative `duration` overrides both entry and update timing. Set `entryDuration` to override only entry. A zero duration skips the corresponding transition. Setting the indicator animation prop to `false` disables both entry and updates.
+
+```tsx
+<Chart type="gauge" series={[{ name: 'Humidity', data: [humidity] }]} gaugeNeedleAnimation={{ duration: 200 }} />
+<Chart type="arcbar" series={[{ name: 'Uploads', data: [percentComplete] }]} arcbarAnimation={{ duration: 200 }} />
+```
+
+# Candlestick tools
+
+The toolbar starts with all three tools off. Use `defaultCandleFeatures="advanced"` for the complete preset or `defaultCandleFeatures={['volume']}` to start with the volume pane alone. MA5 uses five consecutive closes from one series. Enabling drawing makes the trendline tool available. Activate it to place two endpoints in the price pane.
+
+To keep the selection in application state, pass `candleFeatures` and handle `onCandleFeaturesChange`. The callback receives the next list of enabled features, including when the user switches the whole preset.
+
+```tsx
+import { useState } from 'react';
+import { Chart, type ChartCandleFeature, type ChartSeries } from 'animal-island-ui';
+
+function MarketChart({ series }: { series: ChartSeries[] }) {
+    const [features, setFeatures] = useState<ChartCandleFeature[]>(['volume']);
+    return <Chart type="candle" series={series} candleFeatures={features} onCandleFeaturesChange={setFeatures} />;
+}
+```
 
 Canonical visual specifications: [Chart design system](https://github.com/guokaigdg/animal-island-ui/blob/main/docs/design-system/components/charts.md).

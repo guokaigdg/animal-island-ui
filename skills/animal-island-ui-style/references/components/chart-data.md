@@ -53,7 +53,12 @@ export interface ChartCandle {
     low: number;
     /** 最高值 */
     high: number;
+    /** 成交量，有限非负数；缺省表示未提供 */
+    volume?: number;
 }
+
+export type ChartCandleFeature = 'volume' | 'movingAverage' | 'drawing';
+export type ChartCandleFeatures = 'advanced' | readonly ChartCandleFeature[];
 
 /** null 表示缺测；非有限数和不完整坐标也按缺测处理。 */
 export type ChartDatum = number | null | ChartPoint | ChartCandle;

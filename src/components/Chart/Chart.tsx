@@ -3,7 +3,10 @@ import dayjs from 'dayjs';
 import { NoData } from '../NoData';
 import { Button } from '../Button';
 import { ChartTooltip } from './ChartTooltip';
-import { interactionKey, nearestMark, relatedMarks, SHARED_TYPES } from './interaction';
+import { ChartCanvas } from './ChartCanvas';
+import { CandleToolbar } from './CandleToolbar';
+import { useCandleDrawing } from './useCandleDrawing';
+import { CANDLE_FEATURES, interactionKey, nearestMark, relatedMarks, SHARED_TYPES } from './interaction';
 import { cartesianScene } from './Cartesian';
 import { gaugeScene, pieScene, radarScene } from './Polar';
 import { funnelScene, mapScene, wordScene } from './Specialty';
@@ -15,19 +18,24 @@ import {
     CHART_COLORS,
     finite,
     normalize,
+    isChartVolume,
+    formatChartVolume,
+    type DataPoint,
     type ChartMark,
     type SceneContext,
 } from './geometry';
-import type { ChartProps, ChartTooltipContext, ChartTooltipOptions } from './types';
+import type { ChartCandleFeatures, ChartProps, ChartTooltipContext, ChartTooltipOptions } from './types';
 import styles from './chart.module.less';
 
-/** 默认数值格式化，保留小数信息并压缩过长坐标刻度。 */
+const standardNumber = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
+const compactNumber = new Intl.NumberFormat('zh-CN', { notation: 'compact', maximumFractionDigits: 2 });
+
 function defaultFormat(value: number): string {
-    // Intl 避免浮点尾数直接污染轴标签。
-    return new Intl.NumberFormat('zh-CN', {
-        maximumFractionDigits: 2,
-        notation: Math.abs(value) >= 10000 ? 'compact' : 'standard',
-    }).format(value);
+    return (Math.abs(value) >= 10000 ? compactNumber : standardNumber).format(value);
+}
+
+function validDuration(value: number | undefined): number | undefined {
+    return finite(value) && value >= 0 ? value : undefined;
 }
 
 /** 统一图表外壳：尺寸测量、图例、可聚焦数据点、提示、数据明细与空态。 */
@@ -47,6 +55,9 @@ export const Chart: React.FC<ChartProps> = ({
     smooth = false,
     showAxes = true,
     showLabels = false,
+    candleFeatures,
+    defaultCandleFeatures,
+    onCandleFeaturesChange,
     min,
     max,
     valueFormatter = defaultFormat,
@@ -54,7 +65,10 @@ export const Chart: React.FC<ChartProps> = ({
     regions,
     loading = false,
     emptyText = '暂无数据',
+    arcbarAnimation = true,
+    gaugeNeedleAnimation = true,
     animated = true,
+    entryDuration,
     onDataClick,
     className,
     style,
@@ -63,6 +77,10 @@ export const Chart: React.FC<ChartProps> = ({
 }) => {
     const viewport = useRef<HTMLDivElement>(null);
     const [width, setWidth] = useState(640);
+    const [localFeatures, setLocalFeatures] = useState<ChartCandleFeatures>(defaultCandleFeatures ?? []);
+    const requestedFeatures = candleFeatures ?? localFeatures;
+    const features = requestedFeatures === 'advanced' ? CANDLE_FEATURES : requestedFeatures;
+    const visibleCandleFeatures = type === 'candle' ? features : undefined;
     const [hidden, setHidden] = useState<string[]>([]);
     const [activeKey, setActiveKey] = useState<string | null>(null);
     const [focusedKey, setFocusedKey] = useState<string | null>(null);
@@ -84,6 +102,7 @@ export const Chart: React.FC<ChartProps> = ({
         pendingPointer.current = null;
     }, []);
     const tooltipId = useId();
+    const entryId = useId();
     const tooltipOptions: ChartTooltipOptions = tooltip && typeof tooltip === 'object' ? tooltip : {};
     const shared = tooltipOptions.trigger !== 'item' && SHARED_TYPES.has(type);
     const itemLegend = ITEM_TYPES.has(type);
@@ -158,6 +177,8 @@ export const Chart: React.FC<ChartProps> = ({
             width,
             height: chartHeight,
             format: valueFormatter,
+            candleFeatures: visibleCandleFeatures,
+            entryId,
         };
         return AXIS_TYPES.has(type)
             ? cartesianScene(context)
@@ -172,15 +193,25 @@ export const Chart: React.FC<ChartProps> = ({
                     : type === 'word'
                       ? wordScene(context)
                       : mapScene(context);
-    }, [options, visiblePoints, width, chartHeight, valueFormatter, type]);
-    const selected = selectable ? scene.marks.find((mark) => interactionKey(mark) === selectedKey) : undefined;
-    const active = selected ?? scene.marks.find((mark) => interactionKey(mark) === (activeKey ?? focusedKey));
+    }, [options, visiblePoints, width, chartHeight, valueFormatter, type, visibleCandleFeatures, entryId]);
+    const drawing = useCandleDrawing({
+        enabled: Boolean(visibleCandleFeatures?.includes('drawing')),
+        plot: !loading && scene.marks.length ? scene.candlePlot : undefined,
+        format: valueFormatter,
+        series,
+        categories,
+    });
+    const selected =
+        selectable && !drawing.active ? scene.marks.find((mark) => interactionKey(mark) === selectedKey) : undefined;
+    const active = drawing.active
+        ? undefined
+        : (selected ?? scene.marks.find((mark) => interactionKey(mark) === (activeKey ?? focusedKey)));
     const related = useMemo(() => (active ? relatedMarks(scene.marks, active, shared) : []), [scene, active, shared]);
     const relatedKeys = useMemo(() => new Set(related.map((mark) => mark.key)), [related]);
-    useEffect(() => cancelPointer, [scene, loading, selectedKey, shared, cancelPointer]);
+    useEffect(() => cancelPointer, [scene, loading, selectedKey, shared, drawing.active, cancelPointer]);
     /** 同一绘制帧只处理最后一次指针位置，命中及布局测量也随帧合并。 */
     const movePointer = (event: React.PointerEvent<SVGSVGElement>) => {
-        if (event.pointerType === 'touch' || selected) return;
+        if (event.pointerType === 'touch' || selected || drawing.active) return;
         const target = (event.target as Element).closest('[data-chart-mark]');
         pendingPointer.current = {
             node: event.currentTarget,
@@ -229,15 +260,21 @@ export const Chart: React.FC<ChartProps> = ({
     const allHidden = allPoints.length > 0 && !visiblePoints.length;
     const missingMap = type === 'map' && !regions?.length;
     const label = ariaLabel ?? (typeof title === 'string' ? title : '统计图表');
-    /** 提示与屏幕阅读器使用同一份数值描述，保留二维坐标和 OHLC 信息。 */
-    const describe = (mark: ChartMark) => {
-        const p = mark.point;
-        // K 线不能仅报收盘价，否则用户无法读取蜡烛的上下影线含义。
+    const showVolume = visibleCandleFeatures?.includes('volume');
+    const showAverage = visibleCandleFeatures?.includes('movingAverage');
+    const describeValue = (p: DataPoint) => {
         if (p.candle)
             return `开 ${valueFormatter(p.candle.open)} / 收 ${valueFormatter(p.candle.close)} / 低 ${valueFormatter(p.candle.low)} / 高 ${valueFormatter(p.candle.high)}`;
         if (['scatter', 'bubble', 'time'].includes(type))
             return `${xFormatter?.(p.x) ?? (type === 'time' ? dayjs(p.x).format('YYYY-MM-DD HH:mm:ss') : valueFormatter(p.x))} · ${valueFormatter(p.value)}${type === 'bubble' ? ` · 权重 ${valueFormatter(p.size)}` : ''}`;
         return valueFormatter(p.value);
+    };
+    const describe = (p: DataPoint) => {
+        const values = [describeValue(p)];
+        if (showVolume)
+            values.push(`成交量 ${isChartVolume(p.candle?.volume) ? formatChartVolume(p.candle.volume) : '—'}`);
+        if (showAverage) values.push(`MA5 ${p.candleAverage === undefined ? '—' : valueFormatter(p.candleAverage)}`);
+        return values.join(' · ');
     };
     /** 清理临时和锁定状态，Escape、恢复图例与关闭按钮保持一致。 */
     const clearActive = () => {
@@ -280,7 +317,7 @@ export const Chart: React.FC<ChartProps> = ({
                   const denominator = type === 'funnel' ? first : total;
                   return {
                       ...mark.point,
-                      formattedValue: describe(mark),
+                      formattedValue: describe(mark.point),
                       percentage:
                           ['pie', 'ring', 'rose', 'funnel'].includes(type) && denominator > 0
                               ? (mark.point.value / denominator) * 100
@@ -325,17 +362,44 @@ export const Chart: React.FC<ChartProps> = ({
     const hasTooltip = Boolean(
         tooltip && tooltipContent !== null && tooltipContent !== undefined && tooltipContent !== false
     );
+    const animation = type === 'gauge' ? gaugeNeedleAnimation : type === 'arcbar' ? arcbarAnimation : true;
+    const motionEnabled = animated && animation !== false;
+    const indicatorDuration = typeof animation === 'object' ? validDuration(animation?.duration) : undefined;
+    const entryMs = motionEnabled ? (validDuration(entryDuration) ?? indicatorDuration ?? 800) : 0;
+    const updateMs = motionEnabled ? (indicatorDuration ?? 350) : 0;
+    const durationProperty =
+        type === 'gauge' ? '--gauge-needle-duration' : type === 'arcbar' ? '--arcbar-duration' : undefined;
+    const chartStyle = durationProperty ? { ...style, [durationProperty]: `${updateMs}ms` } : style;
+    const wipe = ['line', 'area', 'mix', 'time', 'candle'].includes(type);
+    const wipeId = `${entryId}-wipe`;
+    const layers = scene.layers?.map((layer) => (
+        <g
+            key={layer.seriesIndex}
+            aria-hidden="true"
+            className={[
+                styles.layer,
+                highlight && focusedLegend && legendKey(layer.seriesIndex, '') !== focusedLegend.key && styles.muted,
+            ]
+                .filter(Boolean)
+                .join(' ')}
+        >
+            {layer.node}
+        </g>
+    ));
     return (
         <div
             role="figure"
             {...rest}
-            className={[styles.chart, animated && styles.animated, className].filter(Boolean).join(' ')}
-            style={style}
+            className={[styles.chart, className].filter(Boolean).join(' ')}
+            style={chartStyle}
             aria-label={label}
             aria-busy={loading || undefined}
             onKeyDown={(event) => {
                 rest.onKeyDown?.(event);
-                if (!event.defaultPrevented && event.key === 'Escape') clearActive();
+                if (!event.defaultPrevented && event.key === 'Escape') {
+                    if (drawing.active) drawing.cancel();
+                    else clearActive();
+                }
             }}
         >
             {(title || description) && (
@@ -343,6 +407,17 @@ export const Chart: React.FC<ChartProps> = ({
                     {title && <div className={styles.title}>{title}</div>}
                     {description && <div className={styles.description}>{description}</div>}
                 </div>
+            )}
+            {visibleCandleFeatures && (
+                <CandleToolbar
+                    features={visibleCandleFeatures}
+                    onChange={(next) => {
+                        if (candleFeatures === undefined) setLocalFeatures(next);
+                        onCandleFeaturesChange?.([...next]);
+                    }}
+                >
+                    {drawing.controls}
+                </CandleToolbar>
             )}
             <div
                 ref={viewport}
@@ -359,7 +434,11 @@ export const Chart: React.FC<ChartProps> = ({
                     </div>
                 ) : (
                     <>
-                        <svg
+                        <ChartCanvas
+                            key={type}
+                            ready={!empty}
+                            duration={entryMs}
+                            indicatorReading={durationProperty && scene.marks.map((mark) => mark.point.value).join(',')}
                             width={width}
                             height={chartHeight}
                             viewBox={`0 0 ${width} ${chartHeight}`}
@@ -368,147 +447,158 @@ export const Chart: React.FC<ChartProps> = ({
                             aria-label={label}
                             onPointerMove={movePointer}
                             onClick={(event) => {
-                                if (!(event.target as Element).closest('[data-chart-mark]')) clearActive();
+                                if (!drawing.active && !(event.target as Element).closest('[data-chart-mark]'))
+                                    clearActive();
                             }}
                         >
                             <g aria-hidden="true">{!empty && scene.background}</g>
-                            {scene.layers?.map((layer) => (
-                                <g
-                                    key={layer.seriesIndex}
-                                    aria-hidden="true"
-                                    className={[
-                                        styles.layer,
-                                        highlight &&
-                                            focusedLegend &&
-                                            legendKey(layer.seriesIndex, '') !== focusedLegend.key &&
-                                            styles.muted,
-                                    ]
-                                        .filter(Boolean)
-                                        .join(' ')}
-                                >
-                                    {layer.node}
-                                </g>
-                            ))}
-                            {tooltip && tooltipOptions.crosshair !== false && active && scene.plot && (
-                                <g className={styles.crosshair} aria-hidden="true">
-                                    {scene.plot.horizontal ? (
-                                        <line
-                                            x1={scene.plot.left}
-                                            x2={scene.plot.right}
-                                            y1={active.axisPosition ?? active.y}
-                                            y2={active.axisPosition ?? active.y}
-                                        />
-                                    ) : (
-                                        <line
-                                            x1={active.axisPosition ?? active.x}
-                                            x2={active.axisPosition ?? active.x}
-                                            y1={scene.plot.top}
-                                            y2={scene.plot.bottom}
-                                        />
-                                    )}
-                                    {!shared && !scene.plot.horizontal && (
-                                        <line x1={scene.plot.left} x2={scene.plot.right} y1={active.y} y2={active.y} />
-                                    )}
-                                </g>
+                            {wipe && (
+                                <defs>
+                                    <clipPath id={wipeId}>
+                                        <rect className={styles.entryWipe} width={width} height={chartHeight} />
+                                    </clipPath>
+                                </defs>
                             )}
-                            {scene.marks.map((mark, index) => (
-                                <g
-                                    key={mark.key}
-                                    ref={(node) => {
-                                        if (node) marksRef.current.set(mark.key, node);
-                                        else marksRef.current.delete(mark.key);
-                                    }}
-                                    className={[
-                                        styles.mark,
-                                        muted(mark) && styles.muted,
-                                        highlight && active && relatedKeys.has(mark.key) && styles.markActive,
-                                    ]
-                                        .filter(Boolean)
-                                        .join(' ')}
-                                    data-chart-mark={interactionKey(mark)}
-                                    role="button"
-                                    tabIndex={
-                                        validFocus
-                                            ? focusedKey === interactionKey(mark)
+                            <g clipPath={wipe ? `url(#${wipeId})` : undefined}>
+                                {type !== 'candle' && layers}
+                                {tooltip && tooltipOptions.crosshair !== false && active && scene.plot && (
+                                    <g className={styles.crosshair} aria-hidden="true">
+                                        {scene.plot.horizontal ? (
+                                            <line
+                                                x1={scene.plot.left}
+                                                x2={scene.plot.right}
+                                                y1={active.axisPosition ?? active.y}
+                                                y2={active.axisPosition ?? active.y}
+                                            />
+                                        ) : (
+                                            <line
+                                                x1={active.axisPosition ?? active.x}
+                                                x2={active.axisPosition ?? active.x}
+                                                y1={scene.plot.top}
+                                                y2={scene.plot.bottom}
+                                            />
+                                        )}
+                                        {!shared && !scene.plot.horizontal && (
+                                            <line
+                                                x1={scene.plot.left}
+                                                x2={scene.plot.right}
+                                                y1={active.y}
+                                                y2={active.y}
+                                            />
+                                        )}
+                                    </g>
+                                )}
+                                {scene.marks.map((mark, index) => (
+                                    <g
+                                        key={mark.key}
+                                        ref={(node) => {
+                                            if (node) marksRef.current.set(mark.key, node);
+                                            else marksRef.current.delete(mark.key);
+                                        }}
+                                        className={[
+                                            styles.mark,
+                                            muted(mark) && styles.muted,
+                                            highlight && active && relatedKeys.has(mark.key) && styles.markActive,
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' ')}
+                                        data-chart-mark={interactionKey(mark)}
+                                        role="button"
+                                        pointerEvents={drawing.active ? 'none' : undefined}
+                                        aria-hidden={drawing.active || undefined}
+                                        tabIndex={
+                                            !drawing.active &&
+                                            (validFocus ? focusedKey === interactionKey(mark) : index === 0)
                                                 ? 0
                                                 : -1
-                                            : index === 0
-                                              ? 0
-                                              : -1
-                                    }
-                                    aria-pressed={selectable ? selected === mark : undefined}
-                                    aria-describedby={hasTooltip && active === mark ? tooltipId : undefined}
-                                    aria-label={`${mark.point.seriesName}，${mark.point.name}，${describe(mark)}`}
-                                    onPointerEnter={(event) => {
-                                        cancelPointer();
-                                        if (event.pointerType !== 'touch') setActiveKey(interactionKey(mark));
-                                    }}
-                                    onFocus={() => {
-                                        cancelPointer();
-                                        setActiveKey(null);
-                                        setFocusedKey(interactionKey(mark));
-                                    }}
-                                    onBlur={() => setFocusedKey(null)}
-                                    onClick={() => activate(mark)}
-                                    onKeyDown={(event) => {
-                                        if (event.key === 'Enter' || event.key === ' ') {
-                                            event.preventDefault();
-                                            activate(mark);
                                         }
-                                        if (
-                                            ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(
-                                                event.key
-                                            )
-                                        ) {
-                                            event.preventDefault();
-                                            clearActive();
-                                            const next =
-                                                event.key === 'Home'
-                                                    ? 0
-                                                    : event.key === 'End'
-                                                      ? scene.marks.length - 1
-                                                      : (index +
-                                                            (['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 1) +
-                                                            scene.marks.length) %
-                                                        scene.marks.length;
-                                            marksRef.current.get(scene.marks[next].key)?.focus();
-                                            // Home/End 可能仍停留在同一节点，此时浏览器不会再次触发 focus。
-                                            setFocusedKey(interactionKey(scene.marks[next]));
-                                        }
-                                    }}
-                                >
-                                    {(mark.point.value === 0 ||
-                                        ['line', 'area', 'mix', 'time', 'scatter', 'bubble', 'radar'].includes(
-                                            type
-                                        )) && (
-                                        <ellipse
-                                            cx={mark.x}
-                                            cy={mark.y}
-                                            rx={12}
-                                            ry={12}
-                                            fill="transparent"
-                                            aria-hidden="true"
-                                        />
-                                    )}
-                                    {mark.node}
-                                </g>
-                            ))}
-                            {highlight && active && (scene.plot || type === 'radar') && (
-                                <g className={styles.indicators} aria-hidden="true">
-                                    {related.map((mark) => (
-                                        <circle
-                                            key={mark.key}
-                                            cx={mark.x}
-                                            cy={mark.y}
-                                            r={7}
-                                            fill="var(--animal-bg-color, #f8f8f0)"
-                                            stroke={mark.point.color}
-                                            strokeWidth={2.5}
-                                        />
-                                    ))}
-                                </g>
-                            )}
-                        </svg>
+                                        aria-pressed={selectable ? selected === mark : undefined}
+                                        aria-describedby={hasTooltip && active === mark ? tooltipId : undefined}
+                                        aria-label={`${mark.point.seriesName}，${mark.point.name}，${describe(mark.point)}`}
+                                        onPointerEnter={(event) => {
+                                            cancelPointer();
+                                            if (!drawing.active && event.pointerType !== 'touch')
+                                                setActiveKey(interactionKey(mark));
+                                        }}
+                                        onFocus={() => {
+                                            cancelPointer();
+                                            setActiveKey(null);
+                                            setFocusedKey(interactionKey(mark));
+                                        }}
+                                        onBlur={() => setFocusedKey(null)}
+                                        onClick={() => {
+                                            if (!drawing.active) activate(mark);
+                                        }}
+                                        onKeyDown={(event) => {
+                                            if (drawing.active) return;
+                                            if (event.key === 'Enter' || event.key === ' ') {
+                                                event.preventDefault();
+                                                activate(mark);
+                                            }
+                                            if (
+                                                [
+                                                    'ArrowLeft',
+                                                    'ArrowRight',
+                                                    'ArrowUp',
+                                                    'ArrowDown',
+                                                    'Home',
+                                                    'End',
+                                                ].includes(event.key)
+                                            ) {
+                                                event.preventDefault();
+                                                clearActive();
+                                                const next =
+                                                    event.key === 'Home'
+                                                        ? 0
+                                                        : event.key === 'End'
+                                                          ? scene.marks.length - 1
+                                                          : (index +
+                                                                (['ArrowLeft', 'ArrowUp'].includes(event.key)
+                                                                    ? -1
+                                                                    : 1) +
+                                                                scene.marks.length) %
+                                                            scene.marks.length;
+                                                marksRef.current.get(scene.marks[next].key)?.focus();
+                                                // Home/End 可能仍停留在同一节点，此时浏览器不会再次触发 focus。
+                                                setFocusedKey(interactionKey(scene.marks[next]));
+                                            }
+                                        }}
+                                    >
+                                        {(mark.point.value === 0 ||
+                                            ['line', 'area', 'mix', 'time', 'scatter', 'bubble', 'radar'].includes(
+                                                type
+                                            )) && (
+                                            <ellipse
+                                                cx={mark.x}
+                                                cy={mark.y}
+                                                rx={12}
+                                                ry={12}
+                                                fill="transparent"
+                                                aria-hidden="true"
+                                            />
+                                        )}
+                                        {mark.node}
+                                    </g>
+                                ))}
+                                {type === 'candle' && layers}
+                                {highlight && active && (scene.plot || type === 'radar') && (
+                                    <g className={styles.indicators} aria-hidden="true">
+                                        {related.map((mark) => (
+                                            <circle
+                                                key={mark.key}
+                                                cx={mark.x}
+                                                cy={mark.y}
+                                                r={7}
+                                                fill="var(--animal-bg-color, #f8f8f0)"
+                                                stroke={mark.point.color}
+                                                strokeWidth={2.5}
+                                            />
+                                        ))}
+                                    </g>
+                                )}
+                            </g>
+                            {drawing.overlay}
+                        </ChartCanvas>
                         {empty && (
                             <div className={styles.empty} role="status">
                                 {!allHidden && !missingMap && React.isValidElement(emptyText) ? (
@@ -608,6 +698,8 @@ export const Chart: React.FC<ChartProps> = ({
                                     <th scope="col">系列</th>
                                     <th scope="col">项目</th>
                                     <th scope="col">数值</th>
+                                    {showVolume && <th scope="col">成交量</th>}
+                                    {showAverage && <th scope="col">MA5</th>}
                                 </tr>
                             </thead>
                             <tbody>
@@ -615,7 +707,15 @@ export const Chart: React.FC<ChartProps> = ({
                                     <tr key={`${p.seriesIndex}-${p.dataIndex}`}>
                                         <td>{p.seriesName}</td>
                                         <td>{p.name}</td>
-                                        <td>{describe({ key: '', point: p, node: null, x: 0, y: 0 })}</td>
+                                        <td>{describeValue(p)}</td>
+                                        {showVolume && (
+                                            <td>{isChartVolume(p.candle?.volume) ? p.candle.volume : '—'}</td>
+                                        )}
+                                        {showAverage && (
+                                            <td>
+                                                {p.candleAverage === undefined ? '—' : valueFormatter(p.candleAverage)}
+                                            </td>
+                                        )}
                                     </tr>
                                 ))}
                             </tbody>

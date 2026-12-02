@@ -1,5 +1,10 @@
 import React from 'react';
+import styles from './specialty-entry.module.less';
 import { CHART_REFERENCE_WIDTH, extent, finite, shortLabel, type ChartScene, type SceneContext } from './geometry';
+
+function entryStyle(index: number, count: number): React.CSSProperties {
+    return { '--entry-stagger': (0.3 * index) / Math.max(1, count - 1) } as React.CSSProperties;
+}
 
 /** 漏斗保留输入阶段顺序，宽度按数值比例计算，不强制重排成递减序列。 */
 export function funnelScene({ props, points, width, height, format }: SceneContext): ChartScene {
@@ -21,7 +26,7 @@ export function funnelScene({ props, points, width, height, format }: SceneConte
                 x: cx,
                 y: y + step / 2,
                 node: (
-                    <g>
+                    <g className={styles.funnelStage} style={entryStyle(i, points.length)}>
                         <path
                             d={`M${cx - upper / 2},${y} H${cx + upper / 2} L${cx + lower / 2},${y + step - 5} H${cx - lower / 2} Z`}
                             fill={p.color}
@@ -81,6 +86,8 @@ export function wordScene({ points, width, height }: SceneContext): ChartScene {
                 y,
                 node: (
                     <text
+                        className={styles.word}
+                        style={entryStyle(marks.length, points.length)}
                         x={x}
                         y={y}
                         textAnchor="middle"
@@ -145,7 +152,7 @@ export function mapScene({ props, points, width, height }: SceneContext): ChartS
         const y = vertices.reduce((sum, p) => sum + p[1], 0) / vertices.length;
         const point = points.find((p) => p.name === region.name);
         const node = (
-            <g>
+            <g className={point ? styles.region : undefined} style={point && entryStyle(i, regions.length)}>
                 <path
                     d={path}
                     fill={point?.color ?? '#eae2ce'}

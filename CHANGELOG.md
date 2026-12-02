@@ -9,9 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **全部 19 种 Chart 图表**默认在数据就绪、首次进入视口时播放 800 毫秒的入场动画。用 `entryDuration` 调整时长，设为 `0` 可跳过入场。系统开启减少动态效果时直接展示结果。
+
+- **Chart 仪表盘与圆弧进度图**首次显示时从零过渡到目标，更新读数时平滑转动或填充。可通过 `gaugeNeedleAnimation`、`arcbarAnimation` 分别关闭动画或调整时长。
+
+- **Chart K 线图支持高级模式**。成交量副图、五周期收盘均线（MA5）和趋势线绘制可一键开启，也可逐项切换。
+
 - **`Progress` 新增 `tone` 预设配色** —— `tone="yellow"` / `tone="green"` / `tone="brown"` / `tone="pink"` 分别使用精确纯色 `#fdca49` / `#87bf43` / `#9a835a` / `#f8a6b2`，各有 100% 提亮完成态；默认 `mint` 行为不变，显式 `color` / `variant` 仍优先
 
 ### Fixed
+
+- 修复旧版 `naive-icons` 缺少 `NoDataIcon` 时演示页白屏的问题。空态组件会回退到 `InboxIcon`。
 
 - **修复服务端渲染时 `useLayoutEffect` 告警**
     - 根因：`Avatar` / `Chart` 在 `useLayoutEffect` 里做首帧测量，React 在服务端执行时会打印 “useLayoutEffect does nothing on the server”，Next.js 等 SSR 框架下每次渲染都会出现

@@ -6,7 +6,7 @@
 2. **Radius**: 12px minimum; buttons and inputs must be 50px pills.
 3. **Depth**: the thick 3D shadow (`0 Npx 0 0 [dark color]` plus hover lift / active press) is **only** for primary buttons, danger-primary buttons, Input and Switch. `default` / `dashed` / `text` / `link` buttons use the soft elevation shadow (`0 2px 4px` / `0 3px 10px rgba(61,52,40,...)`).
 4. **Typography**: Nunito (Google Fonts) rounded type, weight 600+ for buttons and headings, never a light weight.
-5. **Motion**: transitions of 0.15–0.35s eased with `cubic-bezier(0.4, 0, 0.2, 1)` — smooth, never abrupt.
+5. **Motion**: interaction feedback uses transitions of 0.15–0.35s eased with `cubic-bezier(0.4, 0, 0.2, 1)` — smooth, never abrupt.
 6. **Focus**: yellow `#ffcc00` for inputs, teal `#19c8b9` for buttons. Never blue.
 7. **Forbidden**: right-angled interactive elements, pure black text `#000`, cold blue tints, flat shadowless design.
 
@@ -26,7 +26,7 @@ These fourteen contracts are the visual contract of the library. Violating any o
 10. Title is a swallowtail ribbon (clip-path + folded-corner triangle shadow + 3deg perspective), not a blob, pill, or rectangle. `<Card type="title">` has been removed; use `<Title>`.
 11. Fonts: `Nunito, 'Noto Sans SC'` (shipped as woff2 through @fontsource, with the woff fallbacks stripped at build time). System monospace fonts are forbidden for UI text (CodeBlock excepted).
 12. Font weight: body 500, buttons and headings 600–700, Countdown digits and Title ribbons 900, placeholder 400. Never below 400 anywhere.
-13. Motion easing is uniformly `cubic-bezier(0.4, 0, 0.2, 1)` with durations of 0.15–0.35s.
+13. Motion easing is uniformly `cubic-bezier(0.4, 0, 0.2, 1)`. Interaction feedback lasts 0.15–0.35s. Chart data has its own [entry timing](components/charts.md#entry-animation).
 14. Radio is a heavily rounded square (border-radius 12/14/16px), not a perfect circle, and contains an SVG checkmark rather than a dot.
 
 ## Anti-pattern quick reference

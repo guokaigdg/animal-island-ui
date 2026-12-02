@@ -146,9 +146,18 @@ const flushRaf = () =>
 // ---------------------------------------------------------------------------
 
 describe('a11y smoke / 全组件 axe-core 自动检查', () => {
-    it('Chart (可聚焦数据点、图例与数据明细)', async () => {
-        const r = render(<Chart title="到访统计" series={[{ name: '访客', data: [12, 25] }]} />);
+    it('Chart (K 线工具、可聚焦数据点、图例与数据明细)', async () => {
+        const r = render(
+            <Chart
+                type="candle"
+                title="集市行情"
+                defaultCandleFeatures="advanced"
+                series={[{ name: '果价', data: [{ open: 10, high: 14, low: 9, close: 12, volume: 80 }] }]}
+            />
+        );
         await expectNoA11yViolations(containerOf(r), 'Chart');
+        await userEvent.click(r.getByRole('button', { name: '绘制趋势线' }));
+        await expectNoA11yViolations(containerOf(r), 'Chart 划线');
     });
     // -------- 交互触发器 --------
 

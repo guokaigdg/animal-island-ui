@@ -1,5 +1,7 @@
 import React from 'react';
 import dayjs from 'dayjs';
+import { CANDLE_MA_COLOR, movingAverageLine, volumeAxes, volumeBar, volumePane } from './CandleStudies';
+import entryStyles from './cartesian-entry.module.less';
 import {
     axisTicks,
     CANDLE_FALLING,
@@ -14,7 +16,7 @@ import {
 } from './geometry';
 
 /** 绘制共用分类轴/数值轴的图表，保留零基线、缺测断点和正负堆叠。 */
-export function cartesianScene({ props, points, width, height, format }: SceneContext): ChartScene {
+export function cartesianScene({ props, points, width, height, format, candleFeatures }: SceneContext): ChartScene {
     const {
         type = 'column',
         categories = [],
@@ -31,7 +33,11 @@ export function cartesianScene({ props, points, width, height, format }: SceneCo
     const left = (horizontal ? 90 : 62) * marginScale,
         right = width - 24 * marginScale,
         top = 28,
-        bottom = height - 44;
+        axisBottom = height - 44;
+    const volume =
+        type === 'candle' && candleFeatures?.includes('volume') ? volumePane(points, top, axisBottom) : undefined;
+    const showMA = type === 'candle' && candleFeatures?.includes('movingAverage');
+    const bottom = volume?.priceBottom ?? axisBottom;
     const plotWidth = right - left,
         plotHeight = bottom - top;
     const groups = [...new Set(points.map((p) => p.seriesIndex))];
@@ -68,13 +74,35 @@ export function cartesianScene({ props, points, width, height, format }: SceneCo
     /** 横向条形图的数值映射。 */
     const barX = (value: number) => left + ratio(value) * plotWidth;
     const base = yAt(0);
+    const growsFromBaseline = type === 'column' || type === 'bar' || type === 'mount';
+    const growsFromCenter = type === 'scatter' || type === 'bubble';
+    const baselineEntry = growsFromBaseline
+        ? {
+              className: horizontal ? entryStyles.horizontal : entryStyles.vertical,
+              style: { transformOrigin: horizontal ? `${barX(0)}px 0` : `0 ${base}px` },
+          }
+        : undefined;
+    const labelClass =
+        growsFromBaseline || growsFromCenter ? `chart-value-label ${entryStyles.label}` : 'chart-value-label';
     const scene: ChartScene = {
         background: [],
         marks: [],
         layers: [],
-        plot: { left, right, top, bottom, horizontal },
+        plot: { left, right, top, bottom: axisBottom, horizontal },
+        candlePlot: type === 'candle' ? { left, right, top, bottom, min: low, max: high, count } : undefined,
     };
     const background: React.ReactNode[] = [];
+    if (volume) background.push(volumeAxes(volume, left, right, showAxes));
+    if (showMA) {
+        background.push(
+            <g key="moving-average-key">
+                <line x1={left} x2={left + 16} y1={top - 14} y2={top - 14} stroke={CANDLE_MA_COLOR} strokeWidth={2} />
+                <text x={left + 22} y={top - 10} className="chart-axis-label">
+                    MA5
+                </text>
+            </g>
+        );
+    }
     if (showAxes) {
         // 纵轴刻度右对齐画在 left-10，可用宽度就是 x 本身；按 11px 字号决定能放几个全角字符，
         // 放不下就截断并为省略号预留一个字符，连一个字符都放不下时不再画刻度文字。
@@ -154,7 +182,7 @@ export function cartesianScene({ props, points, width, height, format }: SceneCo
                         key={`category-${i}`}
                         className="chart-axis-label"
                         x={horizontal ? left - 12 : left + ((i + 0.5) * plotWidth) / count}
-                        y={horizontal ? top + ((i + 0.5) * plotHeight) / count + 4 : bottom + 24}
+                        y={horizontal ? top + ((i + 0.5) * plotHeight) / count + 4 : axisBottom + 24}
                         textAnchor={horizontal ? 'end' : 'middle'}
                     >
                         {shortLabel(label, categoryMaxChars)}
@@ -171,6 +199,9 @@ export function cartesianScene({ props, points, width, height, format }: SceneCo
         const data = points
             .filter((p) => p.seriesIndex === seriesIndex)
             .sort((a, b) => (numericX ? a.x - b.x : a.dataIndex - b.dataIndex));
+        const candleBreadth = Math.min(24, (plotWidth / count / groups.length) * 0.6);
+        const candleOffset = (groups.indexOf(seriesIndex) - (groups.length - 1) / 2) * candleBreadth;
+        if (showMA) layer.push(...movingAverageLine(data, (p) => xAt(p) + candleOffset, yAt));
         if (['line', 'area', 'time'].includes(mode)) {
             const segments: DataPoint[][] = [];
             data.forEach((p) => {
@@ -230,6 +261,7 @@ export function cartesianScene({ props, points, width, height, format }: SceneCo
                     anchorY = top + (p.dataIndex + 0.5) * slot + offset;
                     node = (
                         <rect
+                            {...baselineEntry}
                             x={Math.min(barX(start), anchorX)}
                             y={anchorY - breadth * 0.43}
                             width={Math.abs(anchorX - barX(start))}
@@ -243,6 +275,7 @@ export function cartesianScene({ props, points, width, height, format }: SceneCo
                     anchorY = yAt(end);
                     node = (
                         <rect
+                            {...baselineEntry}
                             x={anchorX - breadth * 0.43}
                             y={Math.min(yAt(start), anchorY)}
                             width={breadth * 0.86}
@@ -258,11 +291,19 @@ export function cartesianScene({ props, points, width, height, format }: SceneCo
                 const outline = smooth
                     ? `M${x - half},${base} C${x - half * 0.5},${base} ${x - half * 0.5},${y} ${x},${y} C${x + half * 0.5},${y} ${x + half * 0.5},${base} ${x + half},${base} Z`
                     : `M${x - half},${base} Q${x - half * 0.4},${base} ${x},${y} Q${x + half * 0.4},${base} ${x + half},${base} Z`;
-                node = <path d={outline} fill={p.color} fillOpacity={0.75} stroke={p.color} strokeWidth={2} />;
+                node = (
+                    <path
+                        {...baselineEntry}
+                        d={outline}
+                        fill={p.color}
+                        fillOpacity={0.75}
+                        stroke={p.color}
+                        strokeWidth={2}
+                    />
+                );
             } else if (mode === 'candle' && p.candle) {
-                const c = p.candle,
-                    breadth = Math.max(2, Math.min(24, (plotWidth / count / groups.length) * 0.6));
-                anchorX += (groups.indexOf(seriesIndex) - (groups.length - 1) / 2) * breadth;
+                const c = p.candle;
+                anchorX += candleOffset;
                 // 默认按涨跌配色；调用方显式指定系列色或单点色时覆盖，与图例色块保持一致。
                 const color = p.customColor ?? (c.close >= c.open ? CANDLE_RISING : CANDLE_FALLING);
                 node = (
@@ -276,19 +317,21 @@ export function cartesianScene({ props, points, width, height, format }: SceneCo
                             strokeWidth={2}
                         />
                         <rect
-                            x={anchorX - breadth / 2}
+                            x={anchorX - candleBreadth / 2}
                             y={Math.min(yAt(c.open), yAt(c.close))}
-                            width={breadth}
+                            width={candleBreadth}
                             height={Math.max(2, Math.abs(yAt(c.open) - yAt(c.close)))}
                             rx={2}
                             fill={color}
                         />
+                        {volume && volumeBar(volume, c.volume, anchorX, candleBreadth, color)}
                     </g>
                 );
             } else {
                 const radius = mode === 'bubble' ? Math.sqrt(p.size / maxBubbleSize) * 22 : mode === 'scatter' ? 6 : 4;
                 node = (
                     <circle
+                        className={growsFromCenter ? entryStyles.point : undefined}
                         cx={x}
                         cy={y}
                         r={radius}
@@ -309,7 +352,7 @@ export function cartesianScene({ props, points, width, height, format }: SceneCo
                     <>
                         {node}
                         {showLabels && (
-                            <text className="chart-value-label" x={anchorX} y={anchorY - 12} textAnchor="middle">
+                            <text className={labelClass} x={anchorX} y={anchorY - 12} textAnchor="middle">
                                 {shortLabel(format(p.value))}
                             </text>
                         )}

@@ -1,5 +1,5 @@
 import type React from 'react';
-import type { ChartDataEvent, ChartProps, ChartCandle, ChartDatum } from './types';
+import type { ChartDataEvent, ChartProps, ChartCandle, ChartCandleFeature, ChartDatum } from './types';
 
 /** 默认岛屿数据色，与 Card/Tag 的薄荷、蜜桃、草绿、紫、黄保持同色系。 */
 export const CHART_COLORS = ['#19b7a7', '#e59266', '#8ac68a', '#b38ad3', '#e4b84f', '#7e9fc4', '#dc8c9e', '#9a835a'];
@@ -8,6 +8,8 @@ export const CHART_REFERENCE_WIDTH = 280;
 /** K 线默认涨跌配色；调用方显式指定系列色或单点色时两者都被覆盖。 */
 export const CANDLE_RISING = '#dc7367';
 export const CANDLE_FALLING = '#3b9d85';
+const MA_PERIOD = 5;
+const volumeFormatter = new Intl.NumberFormat('zh-CN', { notation: 'compact', maximumSignificantDigits: 4 });
 /** 以数据项为图例的类型，其余类型以系列为图例。 */
 export const ITEM_TYPES = new Set(['pie', 'ring', 'rose', 'funnel', 'word', 'map']);
 /** 采用笛卡尔坐标轴的类型。 */
@@ -36,6 +38,8 @@ export interface DataPoint extends ChartDataEvent {
     size: number;
     /** K 线完整数据 */
     candle?: ChartCandle;
+    /** 连续五期收盘均价，缺测后重新累计 */
+    candleAverage?: number;
 }
 /** 可聚焦的数据图形及对应提示位置（SVG 坐标）。 */
 export interface ChartMark {
@@ -64,6 +68,17 @@ export interface SceneContext {
     height: number;
     /** 数值文本格式化 */
     format: (value: number) => string;
+    candleFeatures?: readonly ChartCandleFeature[];
+    entryId?: string;
+}
+export interface CandlePlot {
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+    count: number;
+    min: number;
+    max: number;
 }
 /** 图形场景，辅助线与数据点分离以保持正确的交互语义。 */
 export interface ChartScene {
@@ -75,6 +90,8 @@ export interface ChartScene {
     layers?: { seriesIndex: number; node: React.ReactNode }[];
     /** 坐标绘图区；辅助线与指针命中共用同一边界 */
     plot?: { left: number; right: number; top: number; bottom: number; horizontal: boolean };
+    /** 标注使用价格坐标，成交量副图不在此范围内 */
+    candlePlot?: CandlePlot;
     /** 雷达圆形命中边界与维度数量；独立于笛卡尔辅助线区域 */
     polarPlot?: { cx: number; cy: number; radius: number; count: number };
 }
@@ -83,6 +100,14 @@ export interface ChartScene {
 export function finite(value: unknown): value is number {
     // 所有几何计算在入口过滤 NaN/Infinity。
     return typeof value === 'number' && Number.isFinite(value);
+}
+
+export function isChartVolume(value: unknown): value is number {
+    return finite(value) && value >= 0;
+}
+
+export function formatChartVolume(value: number): string {
+    return volumeFormatter.format(value);
 }
 
 /** 将输入标准化；无效点保留原下标，但不参与绘制和数值范围计算。 */
@@ -133,6 +158,18 @@ export function normalize(props: ChartProps): DataPoint[] {
             });
         })
     );
+    if (type === 'candle') {
+        for (let i = MA_PERIOD - 1; i < points.length; i++) {
+            const first = points[i - MA_PERIOD + 1];
+            const point = points[i];
+            // 同一系列按源下标升序进入 points，首尾距离能同时排除跨系列与缺测窗口。
+            if (first.seriesIndex === point.seriesIndex && point.dataIndex - first.dataIndex === MA_PERIOD - 1) {
+                let average = 0;
+                for (let j = i - MA_PERIOD + 1; j <= i; j++) average += points[j].value / MA_PERIOD;
+                point.candleAverage = average;
+            }
+        }
+    }
     return ITEM_TYPES.has(type) ? points.filter((point) => point.seriesIndex === 0) : points;
 }
 

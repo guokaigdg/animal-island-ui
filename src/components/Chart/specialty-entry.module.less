@@ -1,0 +1,51 @@
+@media screen and (prefers-reduced-motion: no-preference) {
+    .funnel-stage > path {
+        transform-box: fill-box;
+        transform-origin: center top;
+    }
+    .word {
+        transform-box: fill-box;
+        transform-origin: center;
+    }
+    svg[data-entry='pending'] {
+        .funnel-stage > path {
+            transform: scaleY(0);
+        }
+        .word {
+            transform: scale(0.55);
+        }
+        .funnel-stage > text,
+        .word,
+        .region > text {
+            opacity: 0;
+        }
+        .region > path {
+            fill: var(--animal-border-color-light, #eae2ce);
+            fill-opacity: 1;
+        }
+    }
+    svg[data-entry='running'] {
+        .funnel-stage > path,
+        .funnel-stage > text,
+        .word,
+        .region > path,
+        .region > text {
+            transition-duration: calc(var(--chart-entry-duration) * 0.7);
+            transition-delay: calc(var(--chart-entry-duration) * var(--entry-stagger));
+            transition-timing-function: var(--animal-motion-ease, cubic-bezier(0.4, 0, 0.2, 1));
+        }
+        .funnel-stage > path {
+            transition-property: transform;
+        }
+        .funnel-stage > text,
+        .region > text {
+            transition-property: opacity;
+        }
+        .word {
+            transition-property: transform, opacity;
+        }
+        .region > path {
+            transition-property: fill, fill-opacity;
+        }
+    }
+}

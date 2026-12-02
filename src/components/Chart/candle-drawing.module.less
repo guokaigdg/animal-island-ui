@@ -1,0 +1,38 @@
+.tools {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    button {
+        border-radius: 50px;
+        padding-inline: 12px;
+    }
+}
+.hint {
+    color: var(--animal-text-color, #794f27);
+    font-size: 12px;
+}
+.line,
+.preview,
+.cursor {
+    pointer-events: none;
+    stroke: var(--animal-text-color, #794f27);
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+.preview line {
+    stroke-dasharray: 4 4;
+}
+.cursor,
+.preview circle {
+    fill: var(--animal-bg-color, #f8f8f0);
+}
+.surface {
+    fill: transparent;
+    cursor: crosshair;
+    touch-action: manipulation;
+    &:focus-visible {
+        outline: 2px dashed var(--animal-primary-color, #19c8b9);
+        outline-offset: -2px;
+    }
+}
