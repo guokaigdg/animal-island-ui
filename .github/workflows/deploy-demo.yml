@@ -1,0 +1,39 @@
+name: Deploy demo
+
+on:
+    push:
+        tags: ['v*']
+    workflow_dispatch:
+
+permissions:
+    contents: write
+
+concurrency:
+    group: deploy-demo
+    cancel-in-progress: false
+
+jobs:
+    deploy:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+
+            - run: npm ci
+
+            - run: npm run build:demo
+
+            # 站点继续由 gh-pages 分支提供，所以这里不需要改 Settings → Pages；
+            # gh-pages 本来就在 devDependencies 里，发版后不再依赖手工执行。
+            - name: Publish to gh-pages
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: |
+                  npx gh-pages -d demo-dist \
+                    -r "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+                    -u "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>" \
+                    -m "Updates"
