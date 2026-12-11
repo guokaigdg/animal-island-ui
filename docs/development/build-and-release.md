@@ -87,8 +87,8 @@ with an error if the coverage summary is missing.
 The site is served from the `gh-pages` branch. Pushing a `v*` tag runs `.github/workflows/deploy-demo.yml`, which
 builds the demo and publishes it to that branch with the `gh-pages` dependency already in `devDependencies` — a release
 reaches the site without a manual step and without changing the Pages settings. Run the same workflow manually
-(Actions → Deploy demo → Run workflow) to republish the current `main`. `npm run deploy` remains the local fallback;
-from a fork clone the `origin` remote is your own fork, which has no `gh-pages` branch, so name the upstream remote
-explicitly: `npx gh-pages -d demo-dist -r upstream`.
+(Actions → Deploy demo → Run workflow) to republish the current `main`. `npm run deploy` remains the local fallback when `origin` is
+the publishing remote; from a fork clone `origin` is your own fork, which has no `gh-pages` branch, so build and name
+the upstream remote explicitly: `npm run build:demo && npx gh-pages -d demo-dist -o upstream`.
 
 The demo is never part of the npm artifact.
