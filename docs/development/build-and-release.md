@@ -84,11 +84,10 @@ with an error if the coverage summary is missing.
 `npm run build:demo` builds the demo into `demo-dist/` using `vite.config.demo.ts`; the hero version badge reads
 `version` from `package.json` at build time, so a release bump reaches the site without editing the demo.
 
-The site is served from the `gh-pages` branch. Pushing a `v*` tag runs `.github/workflows/deploy-demo.yml`, which
-builds the demo and publishes it to that branch with the `gh-pages` dependency already in `devDependencies` — a release
-reaches the site without a manual step and without changing the Pages settings. Run the same workflow manually
-(Actions → Deploy demo → Run workflow) to republish the current `main`. `npm run deploy` remains the local fallback when `origin` is
-the publishing remote; from a fork clone `origin` is your own fork, which has no `gh-pages` branch, so build and name
-the upstream remote explicitly: `npm run build:demo && npx gh-pages -d demo-dist -o upstream`.
+`.github/workflows/deploy-demo.yml` publishes the demo: every `v*` tag builds `demo-dist/` and deploys it with
+`actions/deploy-pages`, and the same workflow can be run manually (Actions → Deploy demo → Run workflow) to republish
+the current `main`. The repository's Pages source must stay on **GitHub Actions** (Settings → Pages → Source); nothing
+is pushed to a branch, so publishing does not depend on a commit landing in `gh-pages` — pushing there does not update
+the site.
 
 The demo is never part of the npm artifact.

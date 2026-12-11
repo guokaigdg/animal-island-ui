@@ -36,6 +36,6 @@
 
 `npm run build:demo` 用 `vite.config.demo.ts` 把 demo 构建到 `demo-dist/`；首页版本号在构建时从 `package.json` 的 `version` 读取，发版后无需改动 demo 即可生效。
 
-站点由 `gh-pages` 分支提供。推送 `v*` tag 会触发 `.github/workflows/deploy-demo.yml`，用 `devDependencies` 里已有的 `gh-pages` 构建并发布到该分支 —— 发版后不需要手工部署，也不用改 Pages 设置。需要立即补发时可在 Actions 里手动运行该 workflow（Deploy demo → Run workflow）。`npm run deploy` 仍是 `origin` 就是发布仓库时的本地兜底方案；从 fork clone 时 `origin` 指向自己的仓库（没有 `gh-pages` 分支），手动发布要先构建并显式指定上游 remote：`npm run build:demo && npx gh-pages -d demo-dist -o upstream`。
+`.github/workflows/deploy-demo.yml` 负责发布：推送 `v*` tag 时构建 `demo-dist/` 并用 `actions/deploy-pages` 部署；也可以手动运行（Actions → Deploy demo → Run workflow）补发当前 `main`。仓库的 Pages Source 需要保持为 **GitHub Actions**（Settings → Pages → Source）；发布不经过任何分支，因此不依赖 `gh-pages` 的提交 —— 往那个分支推东西不会更新站点。
 
 demo 永远不进 npm 产物。
