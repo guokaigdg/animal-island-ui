@@ -1,0 +1,44 @@
+name: Deploy demo
+
+on:
+    push:
+        tags: ['v*']
+    workflow_dispatch:
+
+permissions:
+    contents: read
+    pages: write
+    id-token: write
+
+concurrency:
+    group: pages
+    cancel-in-progress: false
+
+jobs:
+    deploy:
+        runs-on: ubuntu-latest
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+
+            - run: npm ci
+
+            - run: npm run build:demo
+
+            - uses: actions/configure-pages@v5
+
+            # 不要改回「推 gh-pages 分支」：GITHUB_TOKEN 推送的提交不会触发 Pages 构建，
+            # 站点会静默停在旧版本。artifact 部署不经过分支，没有这个限制。
+            - uses: actions/upload-pages-artifact@v3
+              with:
+                  path: demo-dist
+
+            - id: deployment
+              uses: actions/deploy-pages@v5

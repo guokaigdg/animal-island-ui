@@ -43,7 +43,6 @@ npm run check:bundle # 校验构建产物：不打包 peer 依赖，且能被纯
 npm run check:types  # 校验产出的 .d.ts 带显式扩展名，且在 Node ESM 下可解析
 npm run badges       # 重新生成覆盖率徽章并同步进两份 README
 npm run ci           # format:check + check:docs + lint + typecheck + test:run + build + check:bundle + check:types
-npm run deploy       # build:demo + 发布 demo-dist 到 GitHub Pages
 npm run setup:hooks  # 把 git 指向 .githooks（由 prepare 自动执行）
 ```
 

@@ -47,7 +47,6 @@ npm run check:bundle # verify the built bundle: no bundled peers, importable fro
 npm run check:types  # verify the emitted .d.ts use explicit extensions and resolve under Node ESM
 npm run badges       # regenerate coverage badges and sync them into both READMEs
 npm run ci           # format:check + check:docs + lint + typecheck + test:run + build + check:bundle + check:types
-npm run deploy       # build:demo + publish demo-dist to GitHub Pages
 npm run setup:hooks  # point git at .githooks (runs automatically via prepare)
 ```
 

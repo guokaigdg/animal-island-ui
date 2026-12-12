@@ -83,4 +83,11 @@ with an error if the coverage summary is missing.
 
 `npm run build:demo` builds the demo into `demo-dist/` using `vite.config.demo.ts`; the hero version badge reads
 `version` from `package.json` at build time, so a release bump reaches the site without editing the demo.
-`npm run deploy` chains that with `gh-pages -d demo-dist` to publish it. The demo is never part of the npm artifact.
+
+`.github/workflows/deploy-demo.yml` publishes the demo: every `v*` tag builds `demo-dist/` and deploys it with
+`actions/deploy-pages`, and the same workflow can be run manually (Actions → Deploy demo → Run workflow) to republish
+the current `main`. The repository's Pages source must stay on **GitHub Actions** (Settings → Pages → Source); nothing
+is pushed to a branch, so publishing does not depend on a commit landing in `gh-pages` — pushing there does not update
+the site.
+
+The demo is never part of the npm artifact.

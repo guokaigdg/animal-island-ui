@@ -34,4 +34,8 @@
 
 ## Demo 站点
 
-`npm run build:demo` 用 `vite.config.demo.ts` 把 demo 构建到 `demo-dist/`；首页版本号在构建时从 `package.json` 的 `version` 读取，发版后无需改动 demo 即可生效。`npm run deploy` 在此之后接上 `gh-pages -d demo-dist` 发布。demo 永远不进 npm 产物。
+`npm run build:demo` 用 `vite.config.demo.ts` 把 demo 构建到 `demo-dist/`；首页版本号在构建时从 `package.json` 的 `version` 读取，发版后无需改动 demo 即可生效。
+
+`.github/workflows/deploy-demo.yml` 负责发布：推送 `v*` tag 时构建 `demo-dist/` 并用 `actions/deploy-pages` 部署；也可以手动运行（Actions → Deploy demo → Run workflow）补发当前 `main`。仓库的 Pages Source 需要保持为 **GitHub Actions**（Settings → Pages → Source）；发布不经过任何分支，因此不依赖 `gh-pages` 的提交 —— 往那个分支推东西不会更新站点。
+
+demo 永远不进 npm 产物。
