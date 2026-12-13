@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.1.1] - 2026-12-13
+
+### Fixed
+
+- **修复 `Image` 预览大图在移动端上下撑满屏幕**
+    - 根因：移动端浏览器的 `100vh` 等于地址栏收起时的大视口，比用户真正看得见的区域高。预览图、`Modal`、`Drawer`、`Upload` 的高度封顶改用 `svh`（浏览器栏全部展开时的可视高度），平板横屏下预览大图不再顶天立地，留白比例与桌面浏览器一致
+    - 每条声明都保留上一行的 `vh` 作为兜底 —— 不认 `svh` 的浏览器会忽略后一行，桌面端数值一个像素不变
+
+- **修复 `Image` 预览的关闭按钮压在图片上**
+    - 大图几乎铺满屏幕时（手机、平板、窄窗口），按钮会挡住画面、也难点中。现在测量大图的实际尺寸，占到视口宽 80% 时按钮改贴视口右上角 12px；图较小时仍留在图片右上角
+    - 测量用 `offsetWidth` 而非 `getBoundingClientRect()` —— 缩放入场动画的 `transform` 不影响布局尺寸，用后者会量到变形后的值
+
+- **收敛 `Image` 的圆角** —— 相框默认类型 12px → 8px，预览大图 20px → 12px
+
+### Changed
+
+- **升级 `naive-icons` 到 1.18.0** —— 新增 9 枚图标。本库实际用到的 26 枚图标内容零变化（逐字节比对），升级不影响现有界面
+
+- **demo 站点改为由 tag 触发部署** —— 推 `v*` tag 或手动运行 workflow 即发布，不再依赖 `gh-pages` 分支
+
+- **demo 的 Skill 页简介去掉「进入时会先盖一层圆形展开 Loading」** —— 该行为仍在，只是不再写在简介里
+
 ## [4.1.0] - 2026-12-03
 
 ### Added
