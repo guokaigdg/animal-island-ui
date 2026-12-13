@@ -550,8 +550,9 @@ stampYear?: string; // 发行年份，如「2026」 — 右上角照片上
 // 大图
 .previewImg {
     max-width: min(88vw, 1100px);
-    max-height: 86vh;
-    border-radius: 20px;
+    max-height: 86vh;  // 老浏览器回退
+    max-height: 86svh; // 按可视高度算，而不是地址栏收起时的大视口
+    border-radius: 12px;
     box-shadow: 0 12px 40px rgba(43, 33, 24, 0.55);
     object-fit: contain;
     animation: animal-image-zoom-in 0.25s cubic-bezier(0.4, 0, 0.2, 1);
@@ -573,6 +574,13 @@ stampYear?: string; // 发行年份，如「2026」 — 右上角照片上
 }
 .closeBtn:hover { background: rgba(196, 201, 208, 0.95); transform: scale(1.06); }
 .closeBtn:focus-visible { outline: 2px solid #ffcc00; outline-offset: 2px; }
+
+// 小屏 —— 关闭按钮离开图片，贴到视口右上角
+.closeBtnCorner {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+}
 ```
 
 > **关键设计决策**：
@@ -580,6 +588,8 @@ stampYear?: string; // 发行年份，如「2026」 — 右上角照片上
 > - 加载失败时渲染内置占位，占位以 `role="img"` + `aria-label` 暴露（优先用 `alt`，缺省为「图片加载失败」）。
 > - 未加载完成时图片 `opacity: 0`；`onLoad` 后淡入（`.loaded .img`）。
 > - **预览无障碍**：打开时聚焦关闭按钮；`Escape` 关闭；Tab 圈定在关闭按钮上（遮罩内唯一可聚焦元素）；关闭后焦点还给触发元素。弹层为 `role="dialog"` + `aria-modal`，名称取自 `alt`，关闭按钮带 `aria-label="关闭预览"`。触发按钮使用黄色 `#ffcc00` 焦点环（`:focus-visible`），取代浏览器默认样式。
+> - **关闭按钮跟着图片走，而不是跟着视口宽度走**。预览大图按 `min(88vw, 1100px)` 渲染，在手机、平板或窄窗口里会铺满屏幕 —— 按钮压在图角上既挡画面又难点中。组件会测量大图的实际尺寸（用 `offsetWidth` 而非 `getBoundingClientRect`：缩放动画的 `transform` 不能影响测量），当图宽达到视口宽的 80% 时加上 `.closeBtnCorner`，按钮改为 `position: fixed` 落到视口右上角 12px 处。视口宽度媒体查询做不到这件事：同一个 900px 窗口里可能是 700px 的大图（按钮要挪走），也可能是 200px 的小图（按钮应该留在图上）。未达阈值时按钮仍留在图片右上角。
+> - **高度用 `svh` 而不是 `vh` 封顶**。移动端浏览器的 `100vh` 是**大视口**（浏览器栏收起时的高度），而用户看到的是地址栏展开时的那块更小的区域。用 `vh` 封顶就等于允许图片把「真正看得见的区域」撑满甚至溢出 —— OPPO Pad mini 横屏下，图片会占到可见高度的 92%。改成 `86svh` 后按可视高度计算，留白比例和桌面浏览器一致。`Modal`、`Drawer`、`Upload` 用同一套 `svh` 封顶。每条声明都保留了上一行的 `vh` 作为兜底 —— 不认 `svh` 的浏览器会忽略第二行。
 
 ## Avatar（圆形 / 圆角方形贴纸头像）
 

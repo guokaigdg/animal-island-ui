@@ -31,7 +31,7 @@ interface ImageProps extends Omit<React.ImgHTMLAttributes<HTMLImageElement>, 'sr
 <Image src="/photo.png" alt="邮票（带年份）" width={240} height={176} variant="stamp" stampYear="2026" />
 ```
 
-> Renders a `<img>` in a fixed mat frame (12px padding, 8px radius, soft shadow, no border, `overflow: hidden`). The image stays `opacity: 0` until `onLoad` fades it in; on error a built-in placeholder renders (`role="img"` + `aria-label`). With `preview` the frame becomes a `<button>`; clicking opens a portaled lightbox (`role="dialog"` + `aria-modal`, name from `alt`) — close via ESC, mask, or close button; focus moves to the close button on open and is restored on close.
+> Renders a `<img>` in a fixed mat frame (12px padding, 8px radius, soft shadow, no border, `overflow: hidden`). The image stays `opacity: 0` until `onLoad` fades it in; on error a built-in placeholder renders (`role="img"` + `aria-label`). With `preview` the frame becomes a `<button>`; clicking opens a portaled lightbox (`role="dialog"` + `aria-modal`, name from `alt`) — close via ESC, mask, or close button; focus moves to the close button on open and is restored on close. The close button follows the image, not the viewport: the component measures the lightbox image and, once it reaches 80% of the viewport width (phone, tablet, narrow window), pins the button 12px from the viewport's top-right corner instead of letting it cover the picture; a smaller image keeps the button on its corner. The lightbox image is capped at `86svh` — `svh`, not `vh`, because on mobile browsers `vh` is the collapsed-toolbar viewport, which makes the image fill (and overflow) the area the user can actually see on a tablet.
 
 ## Avatar
 

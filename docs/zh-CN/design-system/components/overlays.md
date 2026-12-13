@@ -51,7 +51,8 @@ user-select: none; /* chrome — never hosts a selection */
 
 /* modal container */
 max-width: calc(100vw - 32px);
-max-height: calc(100vh - 64px);
+max-height: calc(100vh - 64px);  /* 老浏览器回退 */
+max-height: calc(100svh - 64px); /* 按可视高度算，而不是地址栏收起时的大视口 */
 animation: animal-zoom-in 0.3s ease;
 
 /* prefers-reduced-motion: reduce —— scale(0.92) → scale(1) 的缩放属于位移动效，
@@ -152,6 +153,7 @@ animation-fill-mode: both;
 /* panel direction (0 radius on the viewport edge, 20px on the content edge) */
 /* right */
 top: 0; right: 0; height: 100vh;
+height: 100svh; /* 抽屉铺满可视高度，而不是地址栏收起时的大视口 */
 max-width: calc(100vw - 32px);
 border-radius: 20px 0 0 20px;
 box-shadow: -12px 0 32px rgba(61, 52, 40, 0.18);

@@ -118,6 +118,55 @@ describe('Image', () => {
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
+    it('preview：大图占满屏幕时关闭按钮贴到视口右上角，不再压在图上', async () => {
+        const user = setup();
+        // jsdom 没有布局，offsetWidth 恒为 0 —— 用原型 getter 模拟「大图几乎铺满视口」
+        const originalWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
+        Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+            configurable: true,
+            get: () => 900,
+        });
+        const originalInner = window.innerWidth;
+        Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 1000 });
+        try {
+            render(<Image src="photo.png" alt="预览图" preview />);
+            await user.click(screen.getByRole('button', { name: /预览图/ }));
+            expect(screen.getByRole('button', { name: '关闭预览' })).toHaveClass(styles.closeBtnCorner);
+        } finally {
+            if (originalWidth) Object.defineProperty(HTMLElement.prototype, 'offsetWidth', originalWidth);
+            else Reflect.deleteProperty(HTMLElement.prototype, 'offsetWidth');
+            Object.defineProperty(window, 'innerWidth', {
+                configurable: true,
+                writable: true,
+                value: originalInner,
+            });
+        }
+    });
+
+    it('preview：大图没占满屏幕时关闭按钮仍留在图片上', async () => {
+        const user = setup();
+        const originalWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
+        Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+            configurable: true,
+            get: () => 300,
+        });
+        const originalInner = window.innerWidth;
+        Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 1000 });
+        try {
+            render(<Image src="photo.png" alt="预览图" preview />);
+            await user.click(screen.getByRole('button', { name: /预览图/ }));
+            expect(screen.getByRole('button', { name: '关闭预览' })).not.toHaveClass(styles.closeBtnCorner);
+        } finally {
+            if (originalWidth) Object.defineProperty(HTMLElement.prototype, 'offsetWidth', originalWidth);
+            else Reflect.deleteProperty(HTMLElement.prototype, 'offsetWidth');
+            Object.defineProperty(window, 'innerWidth', {
+                configurable: true,
+                writable: true,
+                value: originalInner,
+            });
+        }
+    });
+
     it('preview：点击遮罩空白处关闭预览', async () => {
         const user = setup();
         render(<Image src="photo.png" alt="预览图" preview />);

@@ -260,6 +260,7 @@
 .previewImg {
     max-width: min(88vw, 1100px);
     max-height: 86vh;
+    max-height: 86svh;
     border-radius: 12px;
     box-shadow: 0 12px 40px rgba(43, 33, 24, 0.55);
     object-fit: contain;
@@ -328,6 +329,13 @@
     &::after {
         transform: translate(-50%, -50%) rotate(-45deg);
     }
+}
+
+// 图几乎铺满屏幕时，关闭按钮改贴视口右上角，不再压在图上（由 JS 测量大图尺寸后加上该类）
+.closeBtnCorner {
+    position: fixed;
+    top: 12px;
+    right: 12px;
 }
 
 @keyframes animal-image-fade-in {

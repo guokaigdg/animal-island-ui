@@ -550,8 +550,9 @@ stampYear?: string; // 发行年份，如「2026」 — 右上角照片上
 // large image
 .previewImg {
     max-width: min(88vw, 1100px);
-    max-height: 86vh;
-    border-radius: 20px;
+    max-height: 86vh;  // fallback for browsers without svh
+    max-height: 86svh; // sized against the visible height, not the collapsed-toolbar viewport
+    border-radius: 12px;
     box-shadow: 0 12px 40px rgba(43, 33, 24, 0.55);
     object-fit: contain;
     animation: animal-image-zoom-in 0.25s cubic-bezier(0.4, 0, 0.2, 1);
@@ -573,6 +574,13 @@ stampYear?: string; // 发行年份，如「2026」 — 右上角照片上
 }
 .closeBtn:hover { background: rgba(196, 201, 208, 0.95); transform: scale(1.06); }
 .closeBtn:focus-visible { outline: 2px solid #ffcc00; outline-offset: 2px; }
+
+// small screens — the close button leaves the image and pins to the viewport corner
+.closeBtnCorner {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+}
 ```
 
 > **Key design decisions**:
@@ -580,6 +588,8 @@ stampYear?: string; // 发行年份，如「2026」 — 右上角照片上
 > - On load error the built-in placeholder is rendered, exposed as `role="img"` with `aria-label` (uses `alt`, else "图片加载失败").
 > - While unloaded, the image is `opacity: 0`; `onLoad` fades it in (`.loaded .img`).
 > - **Preview a11y**: opening focuses the close button; `Escape` closes; Tab stays trapped on the close button (the only focusable element); closing restores focus to the trigger. The overlay is `role="dialog"` + `aria-modal` with a name derived from `alt`, and the close button carries `aria-label="关闭预览"`. The trigger button shows the yellow `#ffcc00` focus ring (`:focus-visible`) instead of the browser default.
+> - **The close button follows the image, not the viewport width.** The lightbox image renders at `min(88vw, 1100px)`, so on a phone, a tablet or a narrow window it fills the screen and a button sitting on its corner would cover the picture and be hard to hit. The component measures the rendered image (`offsetWidth`, not `getBoundingClientRect` — the zoom-in `transform` must not distort the measurement) and adds `.closeBtnCorner` once the image reaches 80% of the viewport width; the button then switches to `position: fixed` and lands 12px from the viewport's top-right corner. A viewport-width media query cannot make this call: the same 900px window shows a 700px image (the button moves) or a 200px thumbnail (the button should stay on it). Below the threshold the button keeps sitting on the image corner.
+> - **Heights are capped in `svh`, not `vh`.** On mobile browsers `100vh` is the *large* viewport — the height with the browser chrome retracted — while the user sees the smaller area with the address bar expanded. Capping in `vh` therefore allows the image to fill (and on a 3:2 tablet, overflow) the visible screen: on an OPPO Pad mini in landscape the image ends up at 92% of what is actually visible. `86svh` sizes it against the visible height instead, which keeps the same 14% margin a desktop browser shows. `Modal`, `Drawer` and `Upload` use the same `svh` caps. Every declaration keeps its `vh` line above it as a fallback — browsers that do not parse `svh` ignore the second line.
 
 ## Avatar (circle/squircle sticker head)
 

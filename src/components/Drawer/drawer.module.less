@@ -43,6 +43,7 @@
     top: 0;
     right: 0;
     height: 100vh;
+    height: 100svh;
     max-width: calc(100vw - 32px);
     border-radius: 20px 0 0 20px;
     box-shadow: -12px 0 32px rgba(61, 52, 40, 0.18);
@@ -53,6 +54,7 @@
     top: 0;
     left: 0;
     height: 100vh;
+    height: 100svh;
     max-width: calc(100vw - 32px);
     border-radius: 0 20px 20px 0;
     box-shadow: 12px 0 32px rgba(61, 52, 40, 0.18);
@@ -63,7 +65,9 @@
     top: 0;
     left: 0;
     right: 0;
+    // 高度按 svh（浏览器栏展开时的可视高度）算，抽屉不会被移动端地址栏盖住底部
     max-height: calc(100vh - 32px);
+    max-height: calc(100svh - 32px);
     border-radius: 0 0 20px 20px;
     box-shadow: 0 12px 32px rgba(61, 52, 40, 0.18);
     transform: translateY(-100%);
@@ -73,7 +77,9 @@
     bottom: 0;
     left: 0;
     right: 0;
+    // 高度按 svh（浏览器栏展开时的可视高度）算，抽屉不会被移动端地址栏盖住底部
     max-height: calc(100vh - 32px);
+    max-height: calc(100svh - 32px);
     border-radius: 20px 20px 0 0;
     box-shadow: 0 -12px 32px rgba(61, 52, 40, 0.18);
     transform: translateY(100%);

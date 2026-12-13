@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import classNames from 'classnames';
 import { ImageIcon } from 'naive-icons';
 import { lockBodyScroll, unlockBodyScroll } from '../../internal/scrollLock';
+import { useIsomorphicLayoutEffect } from '../../internal/useIsomorphicLayoutEffect';
 import styles from './image.module.less';
 
 export type ImageColor =
@@ -70,7 +71,10 @@ export const Image: React.FC<ImageProps> = ({
     const [loaded, setLoaded] = useState(false);
     // 大图预览开关
     const [previewOpen, setPreviewOpen] = useState(false);
+    // 大图几乎铺满屏幕时，关闭按钮改贴视口右上角，不再压在画面上
+    const [previewFillsScreen, setPreviewFillsScreen] = useState(false);
     const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+    const previewImgRef = useRef<HTMLImageElement | null>(null);
     const lastFocusedRef = useRef<HTMLElement | null>(null);
 
     // src 变化时重置加载状态
@@ -124,6 +128,26 @@ export const Image: React.FC<ImageProps> = ({
             lastFocusedRef.current?.focus();
             lastFocusedRef.current = null;
         }
+    }, [previewOpen]);
+
+    useIsomorphicLayoutEffect(() => {
+        if (!previewOpen) {
+            setPreviewFillsScreen(false);
+            return;
+        }
+        const element = previewImgRef.current;
+        if (!element) return;
+        const measure = () => {
+            setPreviewFillsScreen(element.offsetWidth >= window.innerWidth * 0.8);
+        };
+        measure();
+        const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
+        observer?.observe(element);
+        window.addEventListener('resize', measure);
+        return () => {
+            observer?.disconnect();
+            window.removeEventListener('resize', measure);
+        };
     }, [previewOpen]);
 
     const openPreview = () => {
@@ -197,13 +221,13 @@ export const Image: React.FC<ImageProps> = ({
                                 <button
                                     type="button"
                                     ref={closeBtnRef}
-                                    className={styles.closeBtn}
+                                    className={classNames(styles.closeBtn, previewFillsScreen && styles.closeBtnCorner)}
                                     aria-label="关闭预览"
                                     onClick={() => setPreviewOpen(false)}
                                 >
                                     <span className={styles.closeMark} />
                                 </button>
-                                <img src={src} alt={alt} className={styles.previewImg} />
+                                <img ref={previewImgRef} src={src} alt={alt} className={styles.previewImg} />
                             </div>
                         </div>
                     ) : null,

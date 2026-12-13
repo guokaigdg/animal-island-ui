@@ -51,7 +51,8 @@ user-select: none; /* chrome — never hosts a selection */
 
 /* modal container */
 max-width: calc(100vw - 32px);
-max-height: calc(100vh - 64px);
+max-height: calc(100vh - 64px);  /* fallback for browsers without svh */
+max-height: calc(100svh - 64px); /* sized against the visible height, not the collapsed-toolbar viewport */
 animation: animal-zoom-in 0.3s ease;
 
 /* prefers-reduced-motion: reduce — the scale(0.92) → scale(1) zoom is motion, so
@@ -152,6 +153,7 @@ animation-fill-mode: both;
 /* panel direction (0 radius on the viewport edge, 20px on the content edge) */
 /* right */
 top: 0; right: 0; height: 100vh;
+height: 100svh; /* the drawer covers the visible height, not the collapsed-toolbar viewport */
 max-width: calc(100vw - 32px);
 border-radius: 20px 0 0 20px;
 box-shadow: -12px 0 32px rgba(61, 52, 40, 0.18);
