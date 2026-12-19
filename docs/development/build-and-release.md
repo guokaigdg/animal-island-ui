@@ -12,8 +12,8 @@ build logic without preserving the following breaks consumer tree-shaking:
 - **Dual output** — ES into `dist/es/` and CJS into `dist/cjs/`, both with `preserveModules: true` and
   `preserveModulesRoot: 'src'`, so consumers tree-shake per component and the fonts or images of unused components never
   reach their bundle. Do not turn `preserveModules` off.
-- **Externals** — `react`, `react-dom`, `react/jsx-runtime`, and `classnames` are never bundled; they are
-  peerDependencies.
+- **Externals** — Vite keeps both peer dependencies (`react`, `react-dom`) and runtime dependencies
+  (`classnames`, `dayjs`, `naive-icons`) external, including all subpaths such as `react/jsx-runtime`.
 - **`cssCodeSplit: true`, one stylesheet** — component CSS is split per module and aggregated by
   `emitGlobalStyleEntryPlugin` into `dist/index.css`, but the component JavaScript carries **no CSS import**. A
   published `import "./x.css"` is a file-style import: Node refuses to parse it, so the package fails to load in
@@ -57,19 +57,52 @@ build logic without preserving the following breaks consumer tree-shaking:
   modules with a `types` condition pointing at `dist/types/*`, so a deep import keeps its types under every
   `moduleResolution`.
 - `sideEffects: false` lets bundlers drop unused modules.
-- `files` limits the published tarball to the build output plus the README.
-- `dependencies` holds exactly two runtime dependencies, both pure and dependency-free:
-  `naive-icons` (the icon set) and `dayjs` (the date layer, per
-  [ADR 0005](../adr/0005-dayjs-as-the-date-layer.md)). Everything else third-party is a
-  peerDependency or a devDependency. `dayjs` stays **out** of the `external` list, so it is
-  emitted once under `dist/**/node_modules/dayjs/` and shared by the date and time
-  components of this package — consumers get it without a separate install, though a host
-  application importing its own `dayjs` can still end up with an independent instance that
-  shares neither locale nor plugins. `preserveModules` still drops it for consumers who
-  import none. Do not add further runtime dependencies.
+- `files` lists the build output, README, and CHANGELOG.
+- `dependencies` contains exactly three runtime dependencies. The package manager installs `classnames` (class name
+  composition), `naive-icons` (icons), and `dayjs` (dates, per [ADR 0005](../adr/0005-dayjs-as-the-date-layer.md)).
+  Do not add further runtime dependencies.
 
 `prepublishOnly` runs `npm run build && npm run check:types`, so a publish always ships a fresh artifact and never
 ships declarations the ESM module graph cannot resolve.
+
+## Publishing to npm
+
+Pushing a `v*` tag triggers `.github/workflows/publish.yml`. For a manual run, enter an existing tag name
+(e.g. `v4.1.2`) or run from that tag with the input blank. Before installing dependencies, the workflow checks
+that the selected tag exactly matches `v` followed by the version in `package.json`. It runs
+`npm publish --provenance` only after `npm run ci` passes.
+
+**Trusted Publishing (OIDC).** The workflow holds `id-token: write` and **no npm token at all** — npm exchanges the
+GitHub Actions OIDC identity for a short-lived credential, and the publish carries a provenance attestation. The
+package therefore needs a **Trusted Publisher** registered on npmjs.com (package → Settings → Trusted Publisher →
+GitHub Actions): organization/user `guokaigdg`, repository `animal-island-ui`, workflow `publish.yml`, and the
+**environment name left empty** — the workflow declares no environment, so a name there would never match the OIDC
+claim. Without that registration the workflow fails with `EOTP` — explicitly, not silently.
+
+Long-lived publish tokens are no longer a durable option: npm is deprecating 2FA-bypass granular tokens and will
+disable direct publishing for them around January 2027 (see the
+[July 2026 npm install-time security and GAT bypass2fa deprecation](https://blog.github.com/changelog/2026-07-08-npm-install-time-security-and-gat-bypass2fa-deprecation/)).
+Trusted Publishing is the replacement, and it removes the expired-token / missing-2FA / security-key failure modes
+that a manually held token runs into.
+
+**Release flow.** Bump `version` in `package.json` and `package-lock.json`, write the `CHANGELOG.md` section, commit,
+push `main`, then tag and push the tag. The tag drives both the npm publish and the demo deploy; create the GitHub
+Release afterwards.
+
+```bash
+npm version 4.1.2 --no-git-tag-version   # bump package.json + lock
+# …write CHANGELOG.md, commit, push main…
+git tag -a v4.1.2 -m "v4.1.2"
+git push origin main v4.1.2              # the tag triggers npm publish + demo deploy
+```
+
+**npm 12 install scripts.** npm 12 stops running dependency `preinstall` / `install` / `postinstall` scripts unless
+they are allow-listed, so `package.json` carries an `allowScripts` block for the two dependencies that declare
+install scripts: `esbuild` (links the platform binary) and `fsevents` (native file watching on macOS). npm owns
+that field — it rewrites the block itself, so the entries are allow-listed **by package name** and a dependency
+bump does not re-prompt. `npm approve-scripts --allow-scripts-pending` lists whatever a newer npm would ask
+about. Do not hand-write the `pkg@version` form: npm 11 appends a second `allowScripts` block instead of merging
+it, which leaves the file with a duplicate key.
 
 ## Badges
 
@@ -89,5 +122,10 @@ with an error if the coverage summary is missing.
 the current `main`. The repository's Pages source must stay on **GitHub Actions** (Settings → Pages → Source); nothing
 is pushed to a branch, so publishing does not depend on a commit landing in `gh-pages` — pushing there does not update
 the site.
+
+The `github-pages` environment protects the site with deployment rules (Settings → Environments → github-pages →
+Deployment branches and tags). Those rules gate _who_ may deploy, and the default set only allows the `main` branch —
+a tag-triggered run is then rejected with `Tag "vX" is not allowed to deploy to github-pages due to environment
+protection rules`. Add a **tag** rule (`v*`) there, otherwise the tag path never deploys.
 
 The demo is never part of the npm artifact.

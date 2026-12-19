@@ -1,0 +1,56 @@
+name: Publish to npm
+
+on:
+    push:
+        tags: ['v*']
+    workflow_dispatch:
+        inputs:
+            tag:
+                description: '要发布的版本 tag（形如 v4.1.2），留空时必须从 tag 运行'
+                required: false
+
+permissions:
+    contents: read
+    # Trusted Publishing：用 Actions 的 OIDC 身份换 npm token，不需要任何长期凭据。
+    id-token: write
+
+concurrency:
+    group: publish
+    cancel-in-progress: false
+
+jobs:
+    publish:
+        runs-on: ubuntu-latest
+        env:
+            RELEASE_REF: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  # 未指定 tag 时保留 checkout 默认行为，固定到触发事件的提交。
+                  ref: ${{ inputs.tag && env.RELEASE_REF || '' }}
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  registry-url: 'https://registry.npmjs.org'
+                  cache: npm
+
+            - name: 校验 tag 与 package.json 版本一致
+              run: |
+                  pkg_version="$(node -p "require('./package.json').version")"
+                  if [ "$RELEASE_REF" != "refs/tags/v$pkg_version" ]; then
+                      echo "::error::只能从 tag v$pkg_version 发布"
+                      exit 1
+                  fi
+
+            # Trusted Publishing 需要 npm ≥ 11.5.1 才会读 Actions 的 OIDC 凭据，
+            # Node 22 自带的 npm 10.x 还不认这套流程，这里升到 npm 11。
+            # 锁在 11 而不是 latest：npm 12 会把依赖的安装脚本默认关掉，发布 job 里
+            # 不必再引入一层行为变化（仓库的 allowScripts 白名单按 npm 12 语义维护）。
+            - run: npm install -g npm@11
+
+            - run: npm ci
+            - run: npm run ci
+
+            # 不传任何 token：npm 用 OIDC 身份向 registry 换一次性凭据，并自动带上 provenance
+            - run: npm publish --provenance --access public
