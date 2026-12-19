@@ -1,9 +1,9 @@
 # AGENTS.md — working in this repository
 
-animal-island-ui is a React 18 + TypeScript 5.7 component library (43 components, Less
+animal-island-ui is a React 18 / 19 + TypeScript 5.7 component library (43 components, Less
 Modules, Vite 7 library build, Vitest 4) inspired by a cozy island-style UI.
-Two runtime dependencies: `naive-icons` (the icon set) and `dayjs` (the date layer);
-everything else is a peerDependency or devDependency. MIT License.
+Runtime dependencies are `classnames`, `naive-icons` (icons), and `dayjs` (dates).
+Everything else is a peerDependency or devDependency. MIT License.
 
 This file is the entry point for coding agents. It routes; the referenced docs hold the
 detail. Keep it lean — add new rules to the docs below, not here.
@@ -111,8 +111,9 @@ if a file you touched is noticeably denser, most of what was added is restatemen
 
 - Never invent component APIs — read the source or declarations first.
 - Visual changes must satisfy [docs/design-system/design-rules.md](docs/design-system/design-rules.md).
-- Keep runtime dependencies to a minimum — the only ones are `naive-icons` and `dayjs`
+- Keep runtime dependencies to a minimum — the only ones are `classnames`, `naive-icons`, and `dayjs`
   (rationale in [docs/adr/](docs/adr/README.md)); never disable `preserveModules` / `cssCodeSplit`.
+- Never create or amend a commit without the user's explicit permission for that commit.
 - Conventional Commits, message in English (a commit-msg hook rejects non-ASCII); branch from `main`.
 - Docs are English-primary with Chinese mirrors under `docs/zh-CN/`.
 - **UI copy:** avoid unnecessary secondary labels and descriptions — let the layout do the
