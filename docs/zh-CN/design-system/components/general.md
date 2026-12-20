@@ -60,23 +60,17 @@ box-shadow: var(--animal-shadow-sm); /* 回落到静止态 */
 
 > 不要把 primary 那套 `0 5px / 6px / 1px #bdaea0` 套到 default / dashed 上 —— 整体会显得过重过 cartoon。
 
-**loading 斜纹动画（精确值）：**
+**Loading 按钮**使用原生 disabled 状态阻止点击和键盘提交。按钮保持原有亮度，图标替换为顺时针旋转的 28px DonutIcon。
 
 ```css
 background: #0ec4b6;
 border: 4px solid #4de2da;
 color: #fff;
-background-image: repeating-linear-gradient(-45deg, #0ec4b6, #0ec4b6 10px, #01b0a7 10px, #01b0a7 20px);
-background-size: 28.28px 28.28px;
-animation: animal-btn-loading 1s linear infinite;
+box-shadow: none;
+pointer-events: none;
 
-@keyframes animal-btn-loading {
-    0% {
-        background-position: 0 0;
-    }
-    100% {
-        background-position: -28.28px 0;
-    }
+.btn-loading-icon {
+    animation: animal-btn-spin 2.5s linear infinite;
 }
 ```
 

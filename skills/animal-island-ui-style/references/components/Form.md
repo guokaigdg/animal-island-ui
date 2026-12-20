@@ -68,7 +68,9 @@ const [form] = useForm();
 </Form>;
 ```
 
-- **The API mirrors the conventional React form pattern** — `useForm`, `FormItem`, `initialValues`, `rules`, `onFinish`, `validateFields` all behave as expected.
+- **Initial values** come from `Form.initialValues`, then `useForm({ initialValues })`, then the mounted field's `initialValue`. On render, changes to the contents of `Form.initialValues` update the supplied fields and their reset values, even when a nested object is reused.
+- **Resetting fields** clears errors, touched state and pending validation for the selected fields. Neither `setFieldValue` nor `setFieldsValue` changes the reset values. Passing `value: undefined` to `setFields` clears the field. Omitting `value` preserves it. Custom controls may remount when cleared to `undefined`, when the form instance changes or when the field name changes.
+- **Nested values** use dot paths for plain objects. Arrays and `Date` instances stay intact. Each `pattern` check starts at the beginning of the string and preserves the caller's `lastIndex`.
 - **Status colors intentionally diverge from the parchment palette.** Form uses conventional neutral status colors (`rgba(0,0,0,0.85)` text, `#ff4d4f` error, `#faad14` warning, `#52c41a` success, `#1677ff` validating). Do NOT recolor Form internals to `#725d42` etc.
 - **`size` only scales the label font-size** (12 / 14 / 16 px). It does not resize the inner input — pass `size` to the inner `<Input size="large">` separately, or let it propagate from Form via cloneElement if the child supports it.
 - **`disabled` propagates to children** via cloneElement when the child has no explicit `disabled` prop. Same for `size` and `status="error"`.
@@ -114,8 +116,11 @@ interface FormItemProps {
 ## useForm
 
 ```ts
-// Hook: factory for form instances
-declare function useForm<T = Record<string, unknown>>(): [FormInstance<T>];
+type FormCallbacks<T = Record<string, unknown>> = Pick<FormProps<T>, 'onValuesChange' | 'onFinish' | 'onFinishFailed'>;
+interface FormOptions extends FormCallbacks {
+    initialValues?: Record<string, unknown>;
+}
+declare function useForm<T = Record<string, unknown>>(options?: FormOptions): [FormInstance<T>];
 
 interface FormInstance<T = Record<string, unknown>> {
     getFieldValue: (name: NamePath) => unknown;
@@ -175,7 +180,7 @@ interface ValidateError {
 interface ValidateInfo {
     values: Record<string, unknown>;
     errorFields: ValidateError[];
-    outOfDate: boolean;
+    outOfDate: boolean; // true if values, rule constraints or registered fields change, the form resets or a newer validation supersedes this one
 }
 
 interface FieldData {
@@ -186,3 +191,9 @@ interface FieldData {
     validating?: boolean;
 }
 ```
+
+Fields temporarily hidden by Suspense keep their validation rules until unmounted.
+Keep rule factories pure and use stable validator references for expensive checks. The form rereads constraints before accepting a result. If a validator changes during validation, the form checks that rule once more. A different outcome or another replacement during the recheck marks the result as `outOfDate`.
+When `outOfDate` is true, `validateFields` rejects with the original values and an empty `errorFields` array. Validation copies dates, arrays and plain objects. Files and other class instances retain their identity.
+Native submission and `form.submit()` call `onFinishFailed` in this case. Submit again to validate the latest values.
+Unmounting the form or switching its instance discards pending submission callbacks. Updating callbacks on the same form takes effect immediately.

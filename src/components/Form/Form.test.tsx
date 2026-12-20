@@ -1,11 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
-import { useEffect } from 'react';
+import { render, renderHook, screen, fireEvent, act } from '@testing-library/react';
+import { Suspense, useEffect } from 'react';
 import { Form, type FormInstance } from './index';
 import type { RuleObject } from './types';
 import { Input } from '../Input';
 import styles from './Form.module.less';
-import { setup } from '@test/utils';
+import { deferred, setup } from '@test/utils';
 
 describe('Form', () => {
     describe('基础渲染', () => {
@@ -117,41 +117,217 @@ describe('Form', () => {
     });
 
     describe('Form.useForm + 表单实例', () => {
-        it('form.getFieldValue 返回 initialValues 中的值', () => {
-            let captured: FormInstance | null = null;
-            function Capturer() {
-                const [form] = Form.useForm();
-                captured = form;
-                return null;
-            }
-            render(
-                <Form initialValues={{ username: 'tom' }}>
-                    <Capturer />
-                </Form>
-            );
-            // useForm 在 Capturer 内创建实例，与 Form 内的实例不同 —— 这是预期
-            // 真正测的是：Form 用 props 传 form 时，能访问 initialValues
-            void captured;
-        });
-
-        it('受控 form 实例：getFieldValue / setFieldValue 正常', () => {
-            let formRef: FormInstance | null = null;
-            function Bind() {
-                const [form] = Form.useForm();
-                formRef = form;
-                return null;
-            }
-            render(
-                <Form form={undefined as never}>
-                    <Bind />
-                    <Form.Item name="username" initialValue="init">
+        it('切换表单实例或字段名时清空控件缓存，切回后仍能读到原值', async () => {
+            const user = setup();
+            const { result } = renderHook(() => [Form.useForm()[0], Form.useForm()[0]]);
+            const [first, second] = result.current;
+            const view = (form: FormInstance, name: string) => (
+                <Form form={form}>
+                    <Form.Item name={name}>
                         <Input />
                     </Form.Item>
                 </Form>
             );
-            // Bind 中创建的 form 与 Form 内 createForm 是两个独立实例
-            // 这里仅做冒烟：getFieldValue 不抛错
-            expect(() => formRef?.getFieldValue('username')).not.toThrow();
+            const { rerender } = render(view(first, 'name'));
+            await user.type(screen.getByRole('textbox'), 'Tom');
+            rerender(view(second, 'name'));
+            expect(second.getFieldValue('name')).toBeUndefined();
+            expect(screen.getByRole('textbox')).toHaveValue('');
+            await user.type(screen.getByRole('textbox'), 'Tim');
+            rerender(view(second, 'other'));
+            expect(screen.getByRole('textbox')).toHaveValue('');
+            rerender(view(first, 'name'));
+            expect(screen.getByRole('textbox')).toHaveValue('Tom');
+        });
+
+        it('按字段名应用一次 initialValue，表单初始值优先且不会触发变更', () => {
+            const { result } = renderHook(() => Form.useForm()[0]);
+            const form = result.current;
+            const onValuesChange = vi.fn();
+            const view = (initialValue: string) => (
+                <Form form={form} initialValues={{ level: 0 }} onValuesChange={onValuesChange}>
+                    <Form.Item name={['user', 'name']} initialValue={initialValue}>
+                        <Input />
+                    </Form.Item>
+                    <Form.Item name="level" initialValue={1} hidden />
+                    <Form.Item name="agree" initialValue={false} hidden />
+                </Form>
+            );
+            const { rerender } = render(view('Tom'));
+            expect(screen.getByRole('textbox')).toHaveValue('Tom');
+            expect(form.getFieldsValue()).toEqual({ 'user.name': 'Tom', level: 0, agree: false });
+            expect(form.isFieldTouched('user.name')).toBe(false);
+            expect(onValuesChange).not.toHaveBeenCalled();
+
+            act(() => form.setFieldsValue({ user: { name: 'Tim' }, level: 2, agree: true }));
+            rerender(view('Jerry'));
+            expect(screen.getByRole('textbox')).toHaveValue('Tim');
+            act(() => form.resetFields());
+            expect(form.getFieldsValue()).toEqual({ 'user.name': 'Tom', level: 0, agree: false });
+            expect(screen.getByRole('textbox')).toHaveValue('Tom');
+            expect(onValuesChange).not.toHaveBeenCalled();
+        });
+
+        it('挂载前的赋值优先显示，重置时使用字段初始值', () => {
+            const { result } = renderHook(() => Form.useForm()[0]);
+            const form = result.current;
+            form.setFieldsValue({ name: 'Tim' });
+            render(
+                <Form.Provider form={form}>
+                    <Form.Item name="name" initialValue="Tom">
+                        <Input />
+                    </Form.Item>
+                </Form.Provider>
+            );
+            expect(screen.getByRole('textbox')).toHaveValue('Tim');
+            act(() => form.resetFields());
+            expect(screen.getByRole('textbox')).toHaveValue('Tom');
+        });
+
+        it('批量赋值不建立初始值，局部重置保留其他字段的值和状态', () => {
+            const { result } = renderHook(() => Form.useForm()[0]);
+            const form = result.current;
+            form.setFieldsValue({ user: { name: 'Tom' } });
+            form.setFields([{ name: 'other', value: 'keep', touched: true, errors: ['错误'] }]);
+            form.resetFields([['user', 'name']]);
+            expect(form.getFieldValue('user.name')).toBeUndefined();
+            expect(form.getFieldValue('other')).toBe('keep');
+            expect(form.isFieldTouched('other')).toBe(true);
+            expect(form.getFieldError('other')).toEqual(['错误']);
+        });
+
+        it('重置无初始值的输入时同时清空控件和表单值', async () => {
+            const user = setup();
+            const { result } = renderHook(() => Form.useForm()[0]);
+            const form = result.current;
+            render(
+                <Form form={form}>
+                    <Form.Item name="name">
+                        <Input />
+                    </Form.Item>
+                    <button type="reset">重置</button>
+                </Form>
+            );
+            await user.type(screen.getByRole('textbox'), 'Tom');
+            expect(form.getFieldValue('name')).toBe('Tom');
+            await user.click(screen.getByRole('button'));
+            expect(form.getFieldValue('name')).toBeUndefined();
+            expect(screen.getByRole('textbox')).toHaveValue('');
+        });
+
+        it.each(['setFieldValue', 'setFieldsValue', 'setFields'])(
+            '%s 显式清空字段时不会显示首次输入的缓存',
+            async (method) => {
+                const user = setup();
+                const { result } = renderHook(() => Form.useForm()[0]);
+                const form = result.current;
+                render(
+                    <Form form={form}>
+                        <Form.Item name="name">
+                            <Input />
+                        </Form.Item>
+                        <Form.Item name="note">
+                            <Input />
+                        </Form.Item>
+                    </Form>
+                );
+                const [name, note] = screen.getAllByRole('textbox');
+                await user.type(name, 'Tom');
+                expect(name).toHaveValue('Tom');
+                await user.type(note, '保留');
+                act(() => {
+                    if (method === 'setFieldValue') form.setFieldValue('name', undefined);
+                    else if (method === 'setFieldsValue') form.setFieldsValue({ name: undefined });
+                    else form.setFields([{ name: 'name', value: undefined }]);
+                });
+                expect(form.getFieldValue('name')).toBeUndefined();
+                expect(screen.getAllByRole('textbox')[0]).toHaveValue('');
+                expect(note).toHaveFocus();
+                expect(note).toHaveValue('保留');
+            }
+        );
+
+        it('局部重置原生输入和 checked 字段时保留其他控件', async () => {
+            const user = setup();
+            const { result } = renderHook(() => Form.useForm()[0]);
+            const form = result.current;
+            render(
+                <Form form={form}>
+                    <Form.Item name="name">
+                        <input />
+                    </Form.Item>
+                    <Form.Item name="agree" valuePropName="checked">
+                        <input type="checkbox" />
+                    </Form.Item>
+                    <Form.Item name="note">
+                        <Input />
+                    </Form.Item>
+                </Form>
+            );
+            const [name, note] = screen.getAllByRole('textbox');
+            const agree = screen.getByRole('checkbox');
+            await user.type(name, 'Tom');
+            await user.click(agree);
+            await user.type(note, '保留');
+            expect(agree).toBeChecked();
+            act(() => form.resetFields(['name', 'agree']));
+            expect(name).toHaveValue('');
+            expect(agree).not.toBeChecked();
+            expect(note).toHaveFocus();
+            expect(note).toHaveValue('保留');
+            expect(form.getFieldsValue()).toStrictEqual({ note: '保留' });
+        });
+
+        it('整体重置也清除未赋值字段的校验错误、触碰和校验中状态', async () => {
+            const { result } = renderHook(() => Form.useForm()[0]);
+            const form = result.current;
+            render(
+                <Form form={form}>
+                    <Form.Item name="name" rules={[{ required: true, message: '请输入姓名' }]}>
+                        <Input />
+                    </Form.Item>
+                </Form>
+            );
+            await act(async () => {
+                await expect(form.validateFields()).rejects.toMatchObject({ outOfDate: false });
+            });
+            expect(screen.getByText('请输入姓名')).toBeInTheDocument();
+            act(() => form.setFields([{ name: 'other', validating: true }]));
+            act(() => form.resetFields());
+            expect(form.isFieldValidating('other')).toBe(false);
+            expect(form.isFieldTouched('name')).toBe(false);
+            expect(form.getFieldError('name')).toBeUndefined();
+            expect(screen.queryByText('请输入姓名')).not.toBeInTheDocument();
+        });
+
+        it('setFields 显式传 touched: false 清除触碰状态，省略则保留', () => {
+            const { result } = renderHook(() => Form.useForm()[0]);
+            const form = result.current;
+            form.setFieldValue('name', 'Tom');
+            form.setFields([{ name: 'name', errors: ['错误'] }]);
+            expect(form.isFieldTouched('name')).toBe(true);
+            form.setFields([{ name: 'name', touched: false }]);
+            expect(form.isFieldTouched('name')).toBe(false);
+            expect(form.getFieldError('name')).toEqual(['错误']);
+        });
+
+        it('嵌套 Date 在初始化、批量赋值、校验和重置时保留原类型', async () => {
+            const { result } = renderHook(() => Form.useForm()[0]);
+            const form = result.current;
+            const date = new Date('2026-01-01');
+            render(
+                <Form form={form} initialValues={{ event: { date } }}>
+                    <Form.Item name={['event', 'date']} rules={[{ type: 'date', required: true }]} hidden />
+                </Form>
+            );
+            expect(form.getFieldValue('event.date')).toBe(date);
+            await act(async () => {
+                await expect(form.validateFields()).resolves.toEqual({ 'event.date': date });
+                form.setFieldsValue({ event: { date: new Date(NaN) } });
+                await expect(form.validateFields()).rejects.toMatchObject({ outOfDate: false });
+            });
+            act(() => form.resetFields());
+            expect(form.getFieldValue('event.date')).toBe(date);
         });
 
         // 回归：嵌套 initialValues / setFieldsValue 必须展平为 dot-path，
@@ -376,6 +552,26 @@ describe('Form', () => {
             });
             expect(onFinish).toHaveBeenCalledTimes(1);
             expect(container.querySelector('.' + styles['island-form-item-explain-error'])).toBeTruthy();
+        });
+
+        it.each([/ok/g, /ok/y])('重复校验 %s 不受 lastIndex 影响，也不会改写它', async (pattern) => {
+            const { result } = renderHook(() => Form.useForm()[0]);
+            const form = result.current;
+            pattern.lastIndex = 1;
+            render(
+                <Form form={form} initialValues={{ code: 'ok' }}>
+                    <Form.Item name="code" rules={[{ pattern, message: '格式错误' }]} hidden />
+                </Form>
+            );
+            await act(async () => {
+                await expect(form.validateFields()).resolves.toEqual({ code: 'ok' });
+                await expect(form.validateFields()).resolves.toEqual({ code: 'ok' });
+                form.setFieldValue('code', 'bad');
+                await expect(form.validateFields()).rejects.toMatchObject({
+                    errorFields: [{ name: 'code', errors: ['格式错误'] }],
+                });
+            });
+            expect(pattern.lastIndex).toBe(1);
         });
 
         it('pattern 规则：正则校验', async () => {
@@ -1016,6 +1212,419 @@ describe('Form', () => {
         });
     });
 
+    describe('异步校验期间的修改与并发', () => {
+        it('Suspense 暂时隐藏字段时仍校验必填项，真正卸载后才移除规则', async () => {
+            const user = setup();
+            const loading = deferred<void>();
+            const onFinish = vi.fn();
+            const onFinishFailed = vi.fn();
+            function Pause(): never {
+                throw loading.promise;
+            }
+            const view = (state: 'visible' | 'suspended' | 'removed') => (
+                <Form onFinish={onFinish} onFinishFailed={onFinishFailed}>
+                    {state !== 'removed' && (
+                        <Suspense fallback="加载中">
+                            <Form.Item name="address" rules={[{ required: true, message: '请填写地址' }]}>
+                                <input />
+                            </Form.Item>
+                            {state === 'suspended' && <Pause />}
+                        </Suspense>
+                    )}
+                    <button type="submit">提交</button>
+                </Form>
+            );
+            const { rerender } = render(view('visible'));
+            rerender(view('suspended'));
+            expect(screen.getByText('加载中')).toBeInTheDocument();
+            await user.click(screen.getByRole('button'));
+            expect(onFinish).not.toHaveBeenCalled();
+            expect(onFinishFailed).toHaveBeenCalledWith({
+                values: {},
+                errorFields: [{ name: 'address', errors: ['请填写地址'] }],
+                outOfDate: false,
+            });
+            rerender(view('visible'));
+            expect(screen.getByText('请填写地址')).toBeInTheDocument();
+            rerender(view('removed'));
+            await user.click(screen.getByRole('button'));
+            expect(onFinish).toHaveBeenCalledWith({});
+        });
+
+        it('异步校验期间替换 validator 后，旧结果不能绕过新规则', async () => {
+            const check = deferred<void>();
+            const { result } = renderHook(() => Form.useForm()[0]);
+            const form = result.current;
+            const onFinish = vi.fn();
+            const onFinishFailed = vi.fn();
+            const view = (validator: RuleObject['validator']) => (
+                <Form form={form} initialValues={{ name: 'Tom' }} onFinish={onFinish} onFinishFailed={onFinishFailed}>
+                    <Form.Item name="name" rules={[{ validator }]} hidden />
+                </Form>
+            );
+            const { rerender } = render(view(() => check.promise));
+            act(() => form.submit());
+            rerender(view(() => '姓名不可用'));
+            await act(async () => check.resolve());
+            expect(onFinish).not.toHaveBeenCalled();
+            expect(onFinishFailed).toHaveBeenCalledWith({ values: { name: 'Tom' }, outOfDate: true, errorFields: [] });
+            expect(form.isFieldValidating('name')).toBe(false);
+            await act(async () => form.submit());
+            expect(form.getFieldError('name')).toEqual(['姓名不可用']);
+        });
+
+        it('只复核变化的 validator，复核期间再次替换时本轮校验过期', async () => {
+            const first = deferred<void>();
+            const second = deferred<void>();
+            const stable = vi.fn();
+            const replacement = vi.fn(() => second.promise);
+            const { result } = renderHook(() => Form.useForm()[0]);
+            const form = result.current;
+            const failed = vi.fn();
+            const view = (validator: RuleObject['validator']) => (
+                <Form form={form} initialValues={{ name: 'Tom' }} onFinishFailed={failed}>
+                    <Form.Item name="name" rules={[{ validator }, { validator: stable }]} hidden />
+                </Form>
+            );
+            const { rerender } = render(view(() => first.promise));
+            act(() => form.submit());
+            rerender(view(replacement));
+            await act(async () => first.resolve());
+            expect(replacement).toHaveBeenCalledTimes(1);
+            expect(form.isFieldValidating('name')).toBe(true);
+            rerender(view(() => '姓名不可用'));
+            await act(async () => second.resolve());
+            expect(stable).toHaveBeenCalledTimes(1);
+            expect(failed).toHaveBeenCalledWith(expect.objectContaining({ outOfDate: true, errorFields: [] }));
+        });
+
+        it('命令式提交等待期间复用实例挂载新表单，旧结果不进入新表单', async () => {
+            const check = deferred<void>();
+            const { result } = renderHook(() => Form.useForm()[0]);
+            const form = result.current;
+            const original = vi.fn();
+            const next = vi.fn();
+            const failed = vi.fn();
+            const { rerender } = render(
+                <Form key="first" form={form} initialValues={{ name: 'Tom' }} onFinish={original}>
+                    <Form.Item name="name" rules={[{ validator: () => check.promise }]} hidden />
+                </Form>
+            );
+            act(() => form.submit());
+            expect(form.isFieldValidating('name')).toBe(true);
+            rerender(
+                <Form key="next" form={form} onFinish={next} onFinishFailed={failed}>
+                    <Form.Item name="name" rules={[{ pattern: /^Bob$/, message: '姓名不符' }]} hidden />
+                </Form>
+            );
+            await act(async () => check.resolve());
+            expect(original).not.toHaveBeenCalled();
+            expect(next).not.toHaveBeenCalled();
+            expect(failed).not.toHaveBeenCalled();
+            await act(async () => form.submit());
+            expect(failed).toHaveBeenCalledWith(expect.objectContaining({ outOfDate: false }));
+        });
+
+        it('同一表单更新回调不打断进行中的校验', async () => {
+            const check = deferred<void>();
+            const { result } = renderHook(() => Form.useForm()[0]);
+            const form = result.current;
+            const original = vi.fn();
+            const next = vi.fn();
+            const view = (onFinish: () => void) => (
+                <Form form={form} initialValues={{ name: 'Tom' }} onFinish={onFinish}>
+                    <Form.Item name="name" rules={[{ validator: () => check.promise }]} hidden />
+                    <Form.Item name="address" rules={[() => ({ required: false, pattern: /ok/i })]} hidden />
+                </Form>
+            );
+            const { rerender } = render(view(original));
+            act(() => form.submit());
+            rerender(view(next));
+            await act(async () => check.resolve());
+            expect(original).not.toHaveBeenCalled();
+            expect(next).toHaveBeenCalledWith({ name: 'Tom' });
+        });
+
+        it.each(['原生提交', 'form.submit()'])('%s 校验期间新增未赋值的必填项，旧结果过期', async (entry) => {
+            const check = deferred<void>();
+            const user = setup();
+            const { result } = renderHook(() => Form.useForm()[0]);
+            const form = result.current;
+            const onFinish = vi.fn();
+            const onFinishFailed = vi.fn();
+            const view = (extra: boolean) => (
+                <Form form={form} initialValues={{ name: 'Tom' }} onFinish={onFinish} onFinishFailed={onFinishFailed}>
+                    <Form.Item name="name" rules={[{ validator: () => check.promise }]} hidden />
+                    {extra && <Form.Item name="address" rules={[{ required: true, message: '请填写地址' }]} hidden />}
+                    <button type="submit">提交</button>
+                </Form>
+            );
+            const { rerender } = render(view(false));
+            if (entry === '原生提交') await user.click(screen.getByRole('button'));
+            else act(() => form.submit());
+            rerender(view(true));
+            await act(async () => check.resolve());
+            expect(onFinish).not.toHaveBeenCalled();
+            expect(onFinishFailed).toHaveBeenCalledWith({ outOfDate: true, values: { name: 'Tom' }, errorFields: [] });
+            expect(form.isFieldValidating('name')).toBe(false);
+            await act(async () => form.submit());
+            expect(form.getFieldError('address')).toEqual(['请填写地址']);
+        });
+
+        it.each(['原生提交', 'form.submit()'])('%s 校验期间已有字段改为必填，旧结果过期', async (entry) => {
+            const user = setup();
+            const check = deferred<void>();
+            const { result } = renderHook(() => Form.useForm()[0]);
+            const form = result.current;
+            const onFinish = vi.fn();
+            const onFinishFailed = vi.fn();
+            const validate = () => check.promise;
+            const view = (required: boolean) => (
+                <Form form={form} initialValues={{ name: 'Tom' }} onFinish={onFinish} onFinishFailed={onFinishFailed}>
+                    <Form.Item name="name" rules={[{ validator: validate }]} hidden />
+                    <Form.Item name="address" rules={[{ required, message: '请填写地址' }]} hidden />
+                    <button type="submit">提交</button>
+                </Form>
+            );
+            const { rerender } = render(view(false));
+            if (entry === '原生提交') await user.click(screen.getByRole('button'));
+            else act(() => form.submit());
+            rerender(view(true));
+            await act(async () => check.resolve());
+            expect(onFinish).not.toHaveBeenCalled();
+            expect(onFinishFailed).toHaveBeenCalledWith({ outOfDate: true, values: { name: 'Tom' }, errorFields: [] });
+            expect(form.isFieldValidating('name')).toBe(false);
+            expect(form.isFieldValidating('address')).toBe(false);
+            await act(async () => form.submit());
+            expect(form.getFieldError('address')).toEqual(['请填写地址']);
+        });
+
+        it('规则工厂引用不变时也会检查最新的必填条件', async () => {
+            const check = deferred<void>();
+            const { result } = renderHook(() => Form.useForm()[0]);
+            const form = result.current;
+            let required = false;
+            const rule = () => ({ required });
+            render(
+                <Form form={form} initialValues={{ name: 'Tom' }}>
+                    <Form.Item name="name" rules={[{ validator: () => check.promise }]} hidden />
+                    <Form.Item name="address" rules={[rule]} hidden />
+                </Form>
+            );
+            await act(async () => {
+                const pending = form.validateFields();
+                required = true;
+                check.resolve();
+                await expect(pending).rejects.toMatchObject({ outOfDate: true, errorFields: [] });
+            });
+        });
+
+        it('规则工厂抛出的错误归到对应字段', async () => {
+            const { result } = renderHook(() => Form.useForm()[0]);
+            const form = result.current;
+            const rule = () => {
+                throw new Error('规则不可用');
+            };
+            render(
+                <Form form={form}>
+                    <Form.Item name="address" rules={[rule]} hidden />
+                </Form>
+            );
+            await act(async () => {
+                await expect(form.validateFields()).rejects.toMatchObject({
+                    outOfDate: false,
+                    errorFields: [{ name: 'address', errors: ['规则不可用'] }],
+                });
+            });
+            expect(form.isFieldValidating('address')).toBe(false);
+        });
+
+        it('移除字段并重新注册同名字段时，旧校验错误不会写入新字段', async () => {
+            const check = deferred<string>();
+            const { result } = renderHook(() => Form.useForm()[0]);
+            const form = result.current;
+            const { rerender } = render(
+                <Form form={form} initialValues={{ name: 'Tom' }}>
+                    <Form.Item name="name" rules={[{ validator: () => check.promise }]} hidden />
+                </Form>
+            );
+            let pending!: Promise<unknown>;
+            act(() => {
+                pending = form.validateFields();
+            });
+            rerender(<Form form={form} />);
+            expect(form.isFieldValidating('name')).toBe(false);
+            rerender(
+                <Form form={form}>
+                    <Form.Item name="name" hidden />
+                </Form>
+            );
+            await act(async () => {
+                check.resolve('旧错误');
+                await expect(pending).rejects.toMatchObject({ outOfDate: true, errorFields: [] });
+            });
+            expect(form.getFieldError('name')).toBeUndefined();
+        });
+
+        it('数组内的对象也使用校验开始时的值，文件保留原引用', async () => {
+            const check = deferred<void>();
+            const file = new File(['abc'], 'a.txt');
+            const files = [{ file, label: '原文件' }];
+            const { result } = renderHook(() => Form.useForm()[0]);
+            const form = result.current;
+            render(
+                <Form form={form} initialValues={{ files }}>
+                    <Form.Item name="files" rules={[{ validator: () => check.promise }]} hidden />
+                </Form>
+            );
+            await act(async () => {
+                const pending = form.validateFields();
+                files[0].label = '新文件';
+                check.resolve();
+                await expect(pending).rejects.toMatchObject({
+                    outOfDate: true,
+                    values: { files: [{ label: '原文件' }] },
+                });
+                const values = await form.validateFields();
+                expect((values.files as typeof files)[0].file).toBe(file);
+            });
+        });
+
+        it('校验期间原地修改 Date 并写回同一引用，拒绝提交并保留校验开始时的快照', async () => {
+            const check = deferred<void>();
+            const date = new Date('2025-01-04');
+            const onFinish = vi.fn();
+            const onFinishFailed = vi.fn();
+            const { result } = renderHook(() => Form.useForm()[0]);
+            const form = result.current;
+            const validate = vi.fn(() => check.promise);
+            render(
+                <Form form={form} initialValues={{ date }} onFinish={onFinish} onFinishFailed={onFinishFailed}>
+                    <Form.Item name="date" rules={[{ validator: validate }]} hidden />
+                </Form>
+            );
+            act(() => form.submit());
+            expect(validate).toHaveBeenCalledWith(expect.anything(), new Date('2025-01-04'));
+            date.setUTCFullYear(2030);
+            act(() => form.setFieldValue('date', date));
+            await act(async () => check.resolve());
+            expect(onFinish).not.toHaveBeenCalled();
+            expect(onFinishFailed).toHaveBeenCalledWith({
+                values: { date: new Date('2025-01-04') },
+                errorFields: [],
+                outOfDate: true,
+            });
+            await act(async () => form.submit());
+            expect(onFinish).toHaveBeenCalledWith({ date: new Date('2030-01-04') });
+        });
+
+        function renderAsyncForm(validator: RuleObject['validator']) {
+            const { result } = renderHook(() => Form.useForm()[0]);
+            const form = result.current;
+            render(
+                <Form form={form} initialValues={{ name: 'Tom' }}>
+                    <Form.Item name="name" rules={[{ validator }]}>
+                        <Input />
+                    </Form.Item>
+                    <Form.Item name="other">
+                        <Input />
+                    </Form.Item>
+                </Form>
+            );
+            return form;
+        }
+
+        it.each(['原生提交', 'form.submit()'])('%s 时修改必填值，旧校验结果不能提交新值', async (entry) => {
+            const user = setup();
+            const check = deferred<void>();
+            const onFinish = vi.fn();
+            const onFinishFailed = vi.fn();
+            const { result } = renderHook(() => Form.useForm()[0]);
+            const form = result.current;
+            render(
+                <Form form={form} initialValues={{ name: 'Tom' }} onFinish={onFinish} onFinishFailed={onFinishFailed}>
+                    <Form.Item name="name" rules={[{ required: true }, { validator: () => check.promise }]}>
+                        <Input />
+                    </Form.Item>
+                    <button type="submit">提交</button>
+                </Form>
+            );
+
+            if (entry === '原生提交') await user.click(screen.getByRole('button'));
+            else act(() => form.submit());
+            expect(form.isFieldValidating('name')).toBe(true);
+            await user.clear(screen.getByRole('textbox'));
+            await act(async () => check.resolve());
+
+            expect(onFinish).not.toHaveBeenCalled();
+            expect(onFinishFailed).toHaveBeenCalledWith({ values: { name: 'Tom' }, errorFields: [], outOfDate: true });
+            expect(form.getFieldValue('name')).toBe('');
+            expect(form.isFieldValidating('name')).toBe(false);
+        });
+
+        it('同值重复校验，先结束的旧校验不能清除新校验的进行中状态', async () => {
+            const first = deferred<string>();
+            const second = deferred<void>();
+            const validator = vi.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+            const form = renderAsyncForm(validator);
+            let current!: Promise<unknown>;
+            await act(async () => {
+                const stale = form.validateFields();
+                current = form.validateFields();
+                first.resolve('旧错误');
+                await expect(stale).rejects.toMatchObject({ outOfDate: true });
+            });
+            expect(form.isFieldValidating('name')).toBe(true);
+            expect(form.getFieldError('name')).toBeUndefined();
+            await act(async () => {
+                second.resolve();
+                await expect(current).resolves.toEqual({ name: 'Tom' });
+            });
+            expect(form.isFieldValidating('name')).toBe(false);
+        });
+
+        it('旧校验晚到时不能覆盖新值的错误', async () => {
+            const check = deferred<void>();
+            const validator = vi.fn().mockReturnValueOnce(check.promise).mockReturnValueOnce('新错误');
+            const form = renderAsyncForm(validator);
+            await act(async () => {
+                const stale = form.validateFields();
+                form.setFieldsValue({ name: 'Tim' });
+                await expect(form.validateFields()).rejects.toMatchObject({ outOfDate: false });
+                check.resolve();
+                await expect(stale).rejects.toMatchObject({ outOfDate: true });
+            });
+            expect(form.getFieldError('name')).toEqual(['新错误']);
+        });
+
+        it.each(['resetFields', 'setFields', 'setFieldsValue'])('%s 后忽略旧校验返回的错误', async (method) => {
+            const check = deferred<string>();
+            const form = renderAsyncForm(() => check.promise);
+            await act(async () => {
+                const pending = form.validateFields();
+                if (method === 'resetFields') form.resetFields();
+                if (method === 'setFields') form.setFields([{ name: 'name', value: 'Tim' }]);
+                if (method === 'setFieldsValue') form.setFieldsValue({ unregistered: 'new' });
+                check.resolve('过期错误');
+                await expect(pending).rejects.toMatchObject({ outOfDate: true, errorFields: [] });
+            });
+            expect(form.getFieldError('name')).toBeUndefined();
+            expect(form.isFieldValidating('name')).toBe(false);
+        });
+
+        it('不重叠的字段可以同时校验', async () => {
+            const check = deferred<void>();
+            const form = renderAsyncForm(() => check.promise);
+            await act(async () => {
+                const pending = form.validateFields(['name']);
+                await form.validateFields(['other']);
+                expect(form.isFieldValidating('name')).toBe(true);
+                check.resolve();
+                await expect(pending).resolves.toEqual({ name: 'Tom' });
+            });
+        });
+    });
+
     describe('命令式 API', () => {
         it('validateFields 返回通过时的 values', async () => {
             let resolved: Record<string, unknown> | null = null;
@@ -1188,80 +1797,133 @@ describe('Form', () => {
         });
     });
 
+    it('移除 Form 回调后，命令式更新和提交不再调用旧回调', async () => {
+        const { result } = renderHook(() => Form.useForm()[0]);
+        const form = result.current;
+        const onFinish = vi.fn();
+        const onFinishFailed = vi.fn();
+        const onValuesChange = vi.fn();
+        const item = <Form.Item name="name" rules={[{ required: true }]} hidden />;
+        const { rerender } = render(
+            <Form form={form} onFinish={onFinish} onFinishFailed={onFinishFailed} onValuesChange={onValuesChange}>
+                {item}
+            </Form>
+        );
+        rerender(<Form form={form}>{item}</Form>);
+        await act(async () => form.submit());
+        await act(async () => {
+            form.setFieldValue('name', 'Tom');
+            form.submit();
+        });
+        expect(onFinishFailed).not.toHaveBeenCalled();
+        expect(onValuesChange).not.toHaveBeenCalled();
+        expect(onFinish).not.toHaveBeenCalled();
+    });
+
+    it('卸载 Form 后恢复 useForm 的最新回调，保留创建时的初始值', async () => {
+        const original = vi.fn();
+        const latest = vi.fn();
+        const override = vi.fn();
+        const { result, rerender } = renderHook(
+            ({ name, onFinish }) => Form.useForm({ initialValues: { name }, onFinish })[0],
+            { initialProps: { name: 'Tom', onFinish: original } }
+        );
+        const form = result.current;
+        const { unmount } = render(<Form form={form} onFinish={override} />);
+        rerender({ name: 'Tim', onFinish: latest });
+        await act(async () => form.submit());
+        expect(override).toHaveBeenCalledWith({ name: 'Tom' });
+        unmount();
+        form.setFieldValue('name', '编辑中');
+        form.resetFields();
+        await act(async () => form.submit());
+        expect(original).not.toHaveBeenCalled();
+        expect(override).toHaveBeenCalledTimes(1);
+        expect(latest).toHaveBeenCalledWith({ name: 'Tom' });
+    });
+
+    it.each([
+        ['原生提交', '卸载'],
+        ['form.submit()', '卸载'],
+        ['原生提交', '切换实例'],
+        ['form.submit()', '切换实例'],
+        ['原生提交', '切走再切回'],
+        ['form.submit()', '切走再切回'],
+    ])('%s 校验期间%s，旧结果不能触发提交回调', async (entry, action) => {
+        const check = deferred<void>();
+        const user = setup();
+        const onFinish = vi.fn();
+        const { result } = renderHook(() => [Form.useForm()[0], Form.useForm()[0]]);
+        const [form, nextForm] = result.current;
+        const { unmount, rerender } = render(
+            <Form form={form} initialValues={{ name: 'Tom' }} onFinish={onFinish}>
+                <Form.Item name="name" rules={[{ validator: () => check.promise }]} hidden />
+                <button type="submit">提交</button>
+            </Form>
+        );
+        if (entry === '原生提交') await user.click(screen.getByRole('button'));
+        else act(() => form.submit());
+        expect(form.isFieldValidating('name')).toBe(true);
+        if (action === '卸载') unmount();
+        else rerender(<Form form={nextForm} onFinish={onFinish} />);
+        if (action === '切走再切回') rerender(<Form form={form} onFinish={onFinish} onFinishFailed={onFinish} />);
+        await act(async () => check.resolve());
+        expect(onFinish).not.toHaveBeenCalled();
+    });
+
     describe('initialValues 同步', () => {
-        // 回归：之前用 [JSON.stringify(initialValues)] 作为 deps，
-        // 验证同内容新引用时 setFieldsValue 不会重复执行
-        it('同内容新引用 initialValues，re-render 不会重复 setFieldsValue', () => {
-            let setFieldsValueSpy: ReturnType<typeof vi.fn> | null = null;
-            function Spy({ form }: { form: FormInstance }) {
-                if (!setFieldsValueSpy) {
-                    const orig = form.setFieldsValue.bind(form);
-                    setFieldsValueSpy = vi.fn((v: Record<string, unknown>) => orig(v));
-                    (form as { setFieldsValue: typeof orig }).setFieldsValue = setFieldsValueSpy as never;
-                }
-                return null;
-            }
-
-            function Parent({ tick }: { tick: number }) {
-                const [form] = Form.useForm();
-                return (
-                    <>
-                        <Spy form={form} />
-                        <Form form={form} initialValues={{ a: 1, b: 2 }}>
-                            <Form.Item name="a">
-                                <Input />
-                            </Form.Item>
-                        </Form>
-                        <div>{tick}</div>
-                    </>
-                );
-            }
-
-            const { rerender } = render(<Parent tick={0} />);
-            rerender(<Parent tick={1} />);
-            rerender(<Parent tick={2} />);
-
-            // mount 1 次，后续 re-render 不应再调
-            expect(setFieldsValueSpy).toHaveBeenCalledTimes(1);
+        it.each(['复用外层', '重建外层'])('%s initialValues 时识别嵌套对象的原地修改', (mode) => {
+            const { result } = renderHook(() => Form.useForm()[0]);
+            const form = result.current;
+            const initial = { profile: { name: 'Tom' } };
+            const view = () => (
+                <Form form={form} initialValues={mode === '复用外层' ? initial : { ...initial }}>
+                    <Form.Item name="profile.name">
+                        <Input />
+                    </Form.Item>
+                </Form>
+            );
+            const { rerender } = render(view());
+            initial.profile.name = 'Jim';
+            rerender(view());
+            expect(screen.getByRole('textbox')).toHaveValue('Jim');
+            act(() => form.setFieldValue('profile.name', '编辑中'));
+            rerender(view());
+            expect(screen.getByRole('textbox')).toHaveValue('编辑中');
+            act(() => form.resetFields());
+            expect(form.getFieldValue('profile.name')).toBe('Jim');
         });
 
-        it('initialValues 内容变化时 setFieldsValue 会再调', () => {
-            let setFieldsValueSpy: ReturnType<typeof vi.fn> | null = null;
-            function Spy({ form }: { form: FormInstance }) {
-                if (!setFieldsValueSpy) {
-                    const orig = form.setFieldsValue.bind(form);
-                    setFieldsValueSpy = vi.fn((v: Record<string, unknown>) => orig(v));
-                    (form as { setFieldsValue: typeof orig }).setFieldsValue = setFieldsValueSpy as never;
-                }
-                return null;
-            }
+        it('内容相同的初始值保留输入，内容变化后更新重置目标', () => {
+            const { result } = renderHook(() => Form.useForm()[0]);
+            const form = result.current;
+            const view = (name: string) => (
+                <Form form={form} initialValues={{ name, dates: [new Date('2026-01-01')] }}>
+                    <Form.Item name="name">
+                        <Input />
+                    </Form.Item>
+                </Form>
+            );
+            const { rerender } = render(view('Tom'));
+            act(() => form.setFieldValue('name', '编辑中'));
+            rerender(view('Tom'));
+            expect(screen.getByRole('textbox')).toHaveValue('编辑中');
+            rerender(view('Tim'));
+            expect(screen.getByRole('textbox')).toHaveValue('Tim');
+            act(() => form.setFieldValue('name', '编辑中'));
+            act(() => form.resetFields());
+            expect(screen.getByRole('textbox')).toHaveValue('Tim');
+        });
 
-            function Parent({ tick, iv }: { tick: number; iv: Record<string, unknown> }) {
-                const [form] = Form.useForm();
-                return (
-                    <>
-                        <Spy form={form} />
-                        <Form form={form} initialValues={iv}>
-                            <Form.Item name="a">
-                                <Input />
-                            </Form.Item>
-                        </Form>
-                        <div>{tick}</div>
-                    </>
-                );
-            }
-
-            const { rerender } = render(<Parent tick={0} iv={{ a: 1 }} />);
-            // 内容变 → 再调
-            rerender(<Parent tick={1} iv={{ a: 2 }} />);
-            // 同内容新引用 → 不调
-            rerender(<Parent tick={2} iv={{ a: 2 }} />);
-            rerender(<Parent tick={3} iv={{ a: 2 }} />);
-            // 内容再变 → 再调
-            rerender(<Parent tick={4} iv={{ a: 3 }} />);
-
-            // 1 (mount) + 2 (变 a:1→a:2, 变 a:2→a:3) = 3
-            expect(setFieldsValueSpy).toHaveBeenCalledTimes(3);
+        it('切换实例时应用相同的初始值，区分 Date 和同内容的 ISO 字符串', () => {
+            const { result } = renderHook(() => [Form.useForm()[0], Form.useForm()[0]]);
+            const [first, second] = result.current;
+            const date = new Date('2026-01-01');
+            const { rerender } = render(<Form form={first} initialValues={{ date: date.toISOString() }} />);
+            rerender(<Form form={second} initialValues={{ date: date.toISOString() }} />);
+            expect(second.getFieldValue('date')).toBe(date.toISOString());
+            rerender(<Form form={second} initialValues={{ date }} />);
+            expect(second.getFieldValue('date')).toBe(date);
         });
     });
 
@@ -1286,9 +1948,7 @@ describe('Form', () => {
                 await user.click(screen.getByText('reset'));
             });
             expect(onReset).toHaveBeenCalledTimes(1);
-            // 原生 form reset 会还原 input 到 defaultValue（如果设置了），
-            // 而 Form 的 resetFields 还原到 initialValues。
-            // 这里仅验证 onReset 被调用。
+            expect(input).toHaveValue('init');
         });
     });
 });

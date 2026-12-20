@@ -130,7 +130,9 @@ export async function runRule(rule: RuleObject, value: unknown): Promise<void> {
 
     // pattern
     if (rule.pattern instanceof RegExp) {
-        if (typeof value !== 'string' || !rule.pattern.test(value)) {
+        // 带 g 或 y 的正则会读写 lastIndex，不能与调用方或下一次校验共享游标。
+        const pattern = rule.pattern.global || rule.pattern.sticky ? new RegExp(rule.pattern) : rule.pattern;
+        if (typeof value !== 'string' || !pattern.test(value)) {
             throw new Error(rule.message ?? '格式不正确');
         }
     }

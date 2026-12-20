@@ -1,20 +1,19 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import classNames from 'classnames';
 import styles from './Form.module.less';
 import { FormContext, type FormContextValue } from './context';
-import { useForm } from './useForm';
+import { useIsomorphicLayoutEffect } from '../../internal/useIsomorphicLayoutEffect';
+import { type FormCallbacks, getFormStore, sameFormValues, snapshotValue, useForm } from './useForm';
 import { FormItem } from './FormItem';
-import type { FormInstance, FormProps } from './types';
+import type { FormInstance, FormProps, ValidateInfo } from './types';
 
 const prefixCls = 'island-form';
 
 /**
  * 表单容器组件。
  *
- * - 监听原生 onSubmit：阻止默认提交后调用 form.submit()（先校验，触发 onFinish / onFinishFailed）
+ * - 监听原生 onSubmit：阻止默认提交后校验，触发 onFinish / onFinishFailed
  * - 通过 FormContext 向 Form.Item 注入 form 实例、布局配置
- * - form 实例的 onValuesChange / onFinish / onFinishFailed 通过 ref 绑定，
- *   避免每次 props 变化重建实例
  */
 function FormInner<T extends Record<string, unknown>>(
     props: FormProps<T>,
@@ -40,39 +39,34 @@ function FormInner<T extends Record<string, unknown>>(
         ...rest
     } = props;
 
-    // 是否用户传入 form 实例
-    const isControlledForm = formProp !== undefined;
-    // 总是用 useForm 兜底创建，传入则复用
     const [defaultForm] = useForm<T>();
-    const formInstance = (isControlledForm ? formProp : defaultForm) as FormInstance<T>;
-
-    // 用 ref 锁定最新回调，避免 form 实例重新创建
-    const callbacksRef = useRef({ onFinish, onFinishFailed, onValuesChange });
-    useEffect(() => {
-        callbacksRef.current = { onFinish, onFinishFailed, onValuesChange };
-    }, [onFinish, onFinishFailed, onValuesChange]);
-
-    // 把 ref 上的回调桥接到 form 实例的隐式订阅
-    useEffect(() => {
-        const formAny = formInstance as unknown as {
-            __bindCallbacks?: (c: typeof callbacksRef.current) => void;
+    const formInstance = formProp ?? defaultForm;
+    const store = getFormStore(formInstance);
+    // 每次绑定使用独立的回调对象，即使切回同一实例，之前的提交也不能再回调。
+    const callbacksRef = useRef<FormCallbacks<T>>({});
+    useIsomorphicLayoutEffect(() => {
+        const unbind = store?.bindCallbacks(callbacksRef.current);
+        return () => {
+            callbacksRef.current = {};
+            unbind?.();
         };
-        if (typeof formAny.__bindCallbacks === 'function') {
-            formAny.__bindCallbacks(callbacksRef.current);
-        }
-    }, [formInstance, onFinish, onFinishFailed, onValuesChange]);
+    }, [formInstance, store]);
+    useIsomorphicLayoutEffect(() => {
+        const callbacks = callbacksRef.current;
+        callbacks.onFinish = onFinish;
+        callbacks.onFinishFailed = onFinishFailed;
+        callbacks.onValuesChange = onValuesChange;
+    });
 
-    // 注入初始值：仅当 initialValues 内容（深比较）真正变化时同步给 form，
-    // 避免父组件因其它状态 re-render 时用新引用、同内容对象把用户输入清空。
-    // 用 ref 缓存上次的序列化结果，JSON.stringify 仅在 effect 实际触发时计算一次。
-    const lastInitialKeyRef = useRef<string | undefined>(undefined);
-    useEffect(() => {
-        if (!initialValues) return;
-        const key = JSON.stringify(initialValues);
-        if (key === lastInitialKeyRef.current) return;
-        lastInitialKeyRef.current = key;
-        formInstance.setFieldsValue(initialValues as T);
-    }, [initialValues, formInstance]);
+    // 父组件常内联传入 initialValues，同内容的新引用不能覆盖正在编辑的值。
+    const lastInitial = useRef<{ form: FormInstance<T>; values: unknown } | null>(null);
+    useIsomorphicLayoutEffect(() => {
+        if (lastInitial.current?.form === formInstance && sameFormValues(lastInitial.current.values, initialValues))
+            return;
+        lastInitial.current = { form: formInstance, values: snapshotValue(initialValues) };
+        if (store) store.setInitialValues(initialValues ?? {});
+        else if (initialValues) formInstance.setFieldsValue(initialValues);
+    });
 
     const ctxValue = useMemo<FormContextValue>(
         () => ({
@@ -93,17 +87,17 @@ function FormInner<T extends Record<string, unknown>>(
     const handleSubmit: React.FormEventHandler<HTMLFormElement> = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        // 实际提交逻辑：通过校验后调用 onFinish，否则 onFinishFailed
+        const callbacks = callbacksRef.current;
         formInstance.validateFields().then(
             (values) => {
-                callbacksRef.current.onFinish?.(values as T);
+                if (callbacksRef.current === callbacks) callbacks.onFinish?.(values);
             },
-            (err: Error & { errorFields?: unknown[]; values?: unknown }) => {
-                if (err && Array.isArray(err.errorFields)) {
-                    callbacksRef.current.onFinishFailed?.({
-                        values: (err.values ?? {}) as T,
-                        errorFields: err.errorFields as never,
-                        outOfDate: false,
+            (err: Partial<ValidateInfo>) => {
+                if (callbacksRef.current === callbacks && Array.isArray(err?.errorFields)) {
+                    callbacks.onFinishFailed?.({
+                        values: err.values ?? {},
+                        errorFields: err.errorFields,
+                        outOfDate: err.outOfDate ?? false,
                     });
                 }
             }

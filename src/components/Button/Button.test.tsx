@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { render, screen } from '@testing-library/react';
+import { setup } from '@test/utils';
 import { Button } from './Button';
 import styles from './button.module.less';
 
@@ -33,7 +33,7 @@ describe('Button', () => {
     });
 
     it('disabled 禁用且阻止点击回调', async () => {
-        const user = userEvent.setup();
+        const user = setup();
         const onClick = vi.fn();
         render(
             <Button disabled onClick={onClick}>
@@ -47,7 +47,7 @@ describe('Button', () => {
     });
 
     it('点击触发 onClick', async () => {
-        const user = userEvent.setup();
+        const user = setup();
         const onClick = vi.fn();
         render(<Button onClick={onClick}>x</Button>);
         await user.click(screen.getByRole('button'));
@@ -65,7 +65,7 @@ describe('Button', () => {
         expect(screen.queryByTestId('ic')).not.toBeInTheDocument();
     });
 
-    it('loading 时渲染逆时针旋转的 Refresh 图标', () => {
+    it('loading 时渲染旋转的 Donut 图标', () => {
         const { container, rerender } = render(<Button>x</Button>);
         expect(container.querySelector(`.${styles['btn-loading-icon']}`)).toBeNull();
         rerender(<Button loading>x</Button>);
@@ -138,7 +138,7 @@ describe('Button', () => {
     });
 
     it('键盘 Enter 触发 onClick', async () => {
-        const user = userEvent.setup();
+        const user = setup();
         const onClick = vi.fn();
         render(<Button onClick={onClick}>x</Button>);
         screen.getByRole('button').focus();
@@ -147,7 +147,7 @@ describe('Button', () => {
     });
 
     it('键盘 Space 触发 onClick', async () => {
-        const user = userEvent.setup();
+        const user = setup();
         const onClick = vi.fn();
         render(<Button onClick={onClick}>x</Button>);
         screen.getByRole('button').focus();
@@ -156,7 +156,7 @@ describe('Button', () => {
     });
 
     it('disabled 状态禁用键盘 Enter 触发', async () => {
-        const user = userEvent.setup();
+        const user = setup();
         const onClick = vi.fn();
         render(
             <Button disabled onClick={onClick}>
@@ -168,16 +168,29 @@ describe('Button', () => {
         expect(onClick).not.toHaveBeenCalled();
     });
 
-    it('loading 状态点击不触发 onClick（业务约定）', () => {
+    it('loading 期间阻止点击、键盘激活和提交，结束后可再次提交', async () => {
+        const user = setup();
         const onClick = vi.fn();
-        render(
-            <Button loading onClick={onClick}>
-                x
-            </Button>
+        const onSubmit = vi.fn((e) => e.preventDefault());
+        const view = (loading: boolean) => (
+            <form onSubmit={onSubmit}>
+                <Button loading={loading} htmlType="submit" onClick={onClick}>
+                    提交
+                </Button>
+            </form>
         );
-        // loading 时 CSS 设了 pointer-events:none，userEvent.click 会拒，所以用 fireEvent
-        fireEvent.click(screen.getByRole('button'));
-        expect(onClick).toHaveBeenCalledTimes(1); // 浏览器原生 button 在 disabled=false 时仍触发
+        const { rerender } = render(view(false));
+        const button = screen.getByRole('button');
+        button.focus();
+        rerender(view(true));
+        await user.keyboard('{Enter} ');
+        button.click();
+        expect(button).toBeDisabled();
+        expect(onClick).not.toHaveBeenCalled();
+        expect(onSubmit).not.toHaveBeenCalled();
+        rerender(view(false));
+        await user.click(button);
+        expect(onSubmit).toHaveBeenCalledTimes(1);
     });
 
     it('className / style / data-* 透传到原生 button', () => {
@@ -193,7 +206,7 @@ describe('Button', () => {
     });
 
     it('onClick 接收原生 MouseEvent 参数', async () => {
-        const user = userEvent.setup();
+        const user = setup();
         const onClick = vi.fn();
         render(<Button onClick={onClick}>x</Button>);
         await user.click(screen.getByRole('button'));
