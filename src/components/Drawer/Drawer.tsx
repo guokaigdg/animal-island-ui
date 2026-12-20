@@ -1,27 +1,8 @@
-import React, { useEffect, useCallback, useId, useRef } from 'react';
+import React, { useEffect, useCallback, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { Cursor } from '../Cursor';
-import { lockBodyScroll, unlockBodyScroll } from '../../internal/scrollLock';
+import { DialogContext, useDialog } from '../../internal/useDialog';
 import styles from './drawer.module.less';
-
-const FOCUSABLE_SELECTOR = [
-    'a[href]',
-    'area[href]',
-    'button:not([disabled])',
-    'input:not([disabled]):not([type="hidden"])',
-    'select:not([disabled])',
-    'textarea:not([disabled])',
-    '[tabindex]:not([tabindex="-1"])',
-    'audio[controls]',
-    'video[controls]',
-    '[contenteditable]:not([contenteditable="false"])',
-].join(',');
-
-const getFocusable = (root: HTMLElement): HTMLElement[] => {
-    return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-        (el) => !el.hasAttribute('disabled') && el.getAttribute('aria-hidden') !== 'true'
-    );
-};
 
 export type DrawerPlacement = 'left' | 'right' | 'top' | 'bottom';
 
@@ -51,6 +32,53 @@ export interface DrawerProps {
     maskStyle?: React.CSSProperties;
 }
 
+type BackgroundState = {
+    holders: number;
+    frame: number;
+    original: Pick<CSSStyleDeclaration, 'transform' | 'borderRadius' | 'overflow' | 'transition' | 'willChange'>;
+};
+
+// 抽屉可以按任意顺序关闭。还原 transition 后才释放快照，避免快速重开时记住临时过渡样式。
+const backgrounds = new WeakMap<HTMLElement, BackgroundState>();
+
+function pushElement(el: HTMLElement) {
+    const style = el.style;
+    let state = backgrounds.get(el);
+    if (!state) {
+        const { transform, borderRadius, overflow, transition, willChange } = style;
+        state = { holders: 0, frame: 0, original: { transform, borderRadius, overflow, transition, willChange } };
+        backgrounds.set(el, state);
+    } else if (state.holders === 0) {
+        cancelAnimationFrame(state.frame);
+    }
+    state.holders++;
+    if (state.holders > 1) return;
+
+    style.transition = 'transform 0.36s cubic-bezier(0.2, 0, 0.2, 1), border-radius 0.36s ease';
+    // 背景加 blur 会使大面积内容重新光栅化，首次打开时会卡顿。
+    style.willChange = 'transform';
+    state.frame = requestAnimationFrame(() => {
+        style.transform = 'scale(0.94)';
+        style.borderRadius = '14px';
+        style.overflow = 'hidden';
+    });
+}
+
+function releaseElement(el: HTMLElement) {
+    const state = backgrounds.get(el);
+    if (!state) return;
+    state.holders--;
+    if (state.holders > 0) return;
+    cancelAnimationFrame(state.frame);
+    const { transform, borderRadius, overflow, transition, willChange } = state.original;
+    Object.assign(el.style, { transform, borderRadius, overflow });
+    // 先让浏览器按下沉时的过渡恢复 transform，下一帧再交还原来的 transition。
+    state.frame = requestAnimationFrame(() => {
+        Object.assign(el.style, { transition, willChange });
+        backgrounds.delete(el);
+    });
+}
+
 /**
  * Drawer 下沉景深抽屉
  *
@@ -75,102 +103,11 @@ export const Drawer: React.FC<DrawerProps> = ({
     className,
     maskStyle,
 }) => {
-    const dialogRef = useRef<HTMLDivElement>(null);
-    const previouslyFocusedRef = useRef<HTMLElement | null>(null);
-    // 用于在退场时延迟一帧恢复元素的原始 transition（让 transform 恢复能套用我们设的过渡）
-    const restoreTransitionRafRef = useRef<number | null>(null);
+    const { scope, dialogRef, zIndex } = useDialog(open, onClose);
 
-    // 打开时记录触发元素 + 把焦点送进抽屉；关闭时归还焦点
-    useEffect(() => {
-        if (!open) return;
-        previouslyFocusedRef.current = (document.activeElement as HTMLElement) ?? null;
-        const id = window.setTimeout(() => {
-            const dialog = dialogRef.current;
-            if (!dialog) return;
-            const focusables = getFocusable(dialog);
-            (focusables[0] ?? dialog).focus();
-        }, 0);
-        return () => {
-            window.clearTimeout(id);
-            previouslyFocusedRef.current?.focus?.();
-        };
-    }, [open]);
-
-    // ESC 关闭 + Tab/Shift+Tab 焦点陷阱
-    useEffect(() => {
-        if (!open) return;
-        const handler = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') {
-                onClose?.();
-                return;
-            }
-            if (e.key !== 'Tab') return;
-            const dialog = dialogRef.current;
-            if (!dialog) return;
-            const focusables = getFocusable(dialog);
-            if (focusables.length === 0) {
-                e.preventDefault();
-                dialog.focus();
-                return;
-            }
-            const first = focusables[0];
-            const last = focusables[focusables.length - 1];
-            const active = document.activeElement as HTMLElement | null;
-            if (e.shiftKey) {
-                if (active === first || !dialog.contains(active)) {
-                    e.preventDefault();
-                    last.focus();
-                }
-            } else {
-                if (active === last || !dialog.contains(active)) {
-                    e.preventDefault();
-                    first.focus();
-                }
-            }
-        };
-        document.addEventListener('keydown', handler);
-        return () => document.removeEventListener('keydown', handler);
-    }, [open, onClose]);
-
-    // 禁止滚动：与 open 同步，关闭时立刻还原（参考中开关类即释放滚动）
-    useEffect(() => {
-        if (!open) return undefined;
-        lockBodyScroll();
-        return unlockBodyScroll;
-    }, [open]);
-
-    // 背景下沉景深效果：对 body 直接子元素中非 fixed 的内容施加 transform + borderRadius + overflow
-    // 数值与时序对齐 index.html "下沉景深抽屉" 参考：
-    //   transform: scale(0.94)
-    //   border-radius: 14px / overflow: hidden
-    //   transition: transform/border-radius 0.36s cubic-bezier(0.2, 0, 0.2, 1) / ease
-    //
-    // 性能：这里**不能**再用 `filter: blur(1px)`。filter 是非合成器属性，会给每个背景元素
-    // 新建合成层并对整屏面积做逐像素高斯模糊；首次打开时这些层还不存在，必须整棵子树重新
-    // 光栅化 —— 表现就是「第一次打开卡，之后顺」。景深读数由 scale + 圆角 + 遮罩压暗共同
-    // 承担，去掉 1px 模糊几乎看不出差别。
-    // 另外用 will-change 在动画开始前就完成分层，避开首帧的合成往返。
     useEffect(() => {
         if (!open || !pushBackground) return;
-
-        // 取消上次清理时可能未完成的恢复 transition 的 rAF（处理快速重新打开抽屉的场景）
-        if (restoreTransitionRafRef.current !== null) {
-            cancelAnimationFrame(restoreTransitionRafRef.current);
-            restoreTransitionRafRef.current = null;
-        }
-
-        if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            return;
-        }
-
-        const pushed: Array<{
-            el: HTMLElement;
-            transform: string;
-            borderRadius: string;
-            overflow: string;
-            transition: string;
-            willChange: string;
-        }> = [];
+        if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
 
         const candidates = Array.from(document.body.children).filter((el): el is HTMLElement => {
             if (!(el instanceof HTMLElement)) return false;
@@ -179,56 +116,15 @@ export const Drawer: React.FC<DrawerProps> = ({
             if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT') return false;
             // 跳过显式标记忽略的元素
             if (el.hasAttribute('data-animal-drawer-ignore')) return false;
-            // 跳过本组件 portal 输出（Cursor 包裹器非 fixed，但其内部的 mask/panel 是 fixed，
-            // 若对其施加 transform 会成为 fixed 后代的包含块，破坏视口定位）
-            if (el.hasAttribute('data-animal-drawer-portal')) return false;
+            // Cursor 包裹器本身不是 fixed，给它加 transform 会改变内部遮罩的定位基准。
+            if (el.hasAttribute('data-animal-drawer-portal') || el.querySelector(':scope > [data-animal-modal-mask]'))
+                return false;
             // 跳过 fixed 定位（遮罩、面板、其他 portal 均为 fixed，自动排除）
             return getComputedStyle(el).position !== 'fixed';
         });
 
-        candidates.forEach((el) => {
-            pushed.push({
-                el,
-                transform: el.style.transform,
-                borderRadius: el.style.borderRadius,
-                overflow: el.style.overflow,
-                transition: el.style.transition,
-                willChange: el.style.willChange,
-            });
-            el.style.transition = 'transform 0.36s cubic-bezier(0.2, 0, 0.2, 1), border-radius 0.36s ease';
-            el.style.willChange = 'transform';
-        });
-
-        const rafId = requestAnimationFrame(() => {
-            pushed.forEach(({ el }) => {
-                el.style.transform = 'scale(0.94)';
-                el.style.borderRadius = '14px';
-                el.style.overflow = 'hidden';
-            });
-        });
-
-        return () => {
-            cancelAnimationFrame(rafId);
-            // 取消可能未完成的恢复 transition 的 rAF（effect 重新打开抽屉时）
-            if (restoreTransitionRafRef.current !== null) {
-                cancelAnimationFrame(restoreTransitionRafRef.current);
-                restoreTransitionRafRef.current = null;
-            }
-            // 先恢复 transform/borderRadius/overflow，但保留我们设的 transition，让背景能平滑恢复
-            pushed.forEach(({ el, transform, borderRadius, overflow }) => {
-                el.style.transform = transform;
-                el.style.borderRadius = borderRadius;
-                el.style.overflow = overflow;
-            });
-            // 下一帧再恢复原始 transition，避免和上面的样式写入被合批导致 transition 失效
-            restoreTransitionRafRef.current = requestAnimationFrame(() => {
-                pushed.forEach(({ el, transition, willChange }) => {
-                    el.style.transition = transition;
-                    el.style.willChange = willChange;
-                });
-                restoreTransitionRafRef.current = null;
-            });
-        };
+        candidates.forEach(pushElement);
+        return () => candidates.forEach(releaseElement);
     }, [open, pushBackground]);
 
     const handleMaskClick = useCallback(() => {
@@ -274,8 +170,9 @@ export const Drawer: React.FC<DrawerProps> = ({
         <div data-animal-drawer-portal>
             <Cursor>
                 <div
+                    data-animal-drawer-mask
                     className={[styles.mask, open && styles.maskOpen].filter(Boolean).join(' ')}
-                    style={maskStyle}
+                    style={{ zIndex, ...maskStyle }}
                     onClick={handleMaskClick}
                     aria-hidden={!open}
                     {...inertProps}
@@ -311,7 +208,7 @@ export const Drawer: React.FC<DrawerProps> = ({
 
     // SSR 阶段没有 document，不能创建 portal；客户端首次渲染会正常挂载。
     if (typeof document === 'undefined') return null;
-    return createPortal(drawerContent, document.body);
+    return createPortal(<DialogContext.Provider value={scope}>{drawerContent}</DialogContext.Provider>, document.body);
 };
 
 Drawer.displayName = 'Drawer';

@@ -146,6 +146,44 @@ describe('Drawer', () => {
         document.body.removeChild(content);
     });
 
+    it.each(['下层先关', '上层先关'])('多个抽屉共用下沉背景，%s时由最后一个抽屉恢复原始样式', async (order) => {
+        const view = (first: boolean, second: boolean) => (
+            <>
+                <Drawer open={first}>第一层</Drawer>
+                <Drawer open={second}>第二层</Drawer>
+            </>
+        );
+        const { container, rerender } = render(view(false, false));
+        const original = {
+            transform: 'translateY(2px)',
+            overflow: 'auto',
+            borderRadius: '8px',
+            transition: 'opacity 1s',
+            willChange: 'opacity',
+        };
+        Object.assign(container.style, original);
+        rerender(view(true, false));
+        await waitFor(() => expect(container.style.transform).toBe('scale(0.94)'));
+        rerender(view(true, true));
+        rerender(view(order === '上层先关', order === '下层先关'));
+        expect(container.style.transform).toBe('scale(0.94)');
+        expect(container.style.overflow).toBe('hidden');
+        rerender(view(false, false));
+        await waitFor(() => expect(container).toHaveStyle(original));
+    });
+
+    it('恢复过渡样式前重新打开抽屉，最后仍能恢复原值', async () => {
+        const { container, rerender } = render(<Drawer open={false} />);
+        container.style.transition = 'opacity 1s';
+        rerender(<Drawer open />);
+        rerender(<Drawer open={false} />);
+        rerender(<Drawer open />);
+        await waitFor(() => expect(container.style.transform).toBe('scale(0.94)'));
+        rerender(<Drawer open={false} />);
+        await waitFor(() => expect(container.style.transition).toBe('opacity 1s'));
+        expect(container.style.willChange).toBe('');
+    });
+
     it('pushBackground=false 不下沉背景', () => {
         const content = document.createElement('div');
         content.textContent = 'page content';

@@ -1,4 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useIsomorphicLayoutEffect } from '../../internal/useIsomorphicLayoutEffect';
 import styles from './pagination.module.less';
 
 export type PaginationVariant = 'orange' | 'teal';
@@ -83,73 +85,162 @@ const CaretDown = () => (
     </svg>
 );
 
-/** 每页条数切换器：胶囊触发器 + 上弹选项列表 */
+const MENU_GAP = 8;
+
 const SizeChanger: React.FC<{
     value: number;
     options: number[];
     disabled?: boolean;
     onChange: (size: number) => void;
 }> = ({ value, options, disabled, onChange }) => {
-    const [open, setOpen] = useState(false);
+    const [container, setContainer] = useState<HTMLElement | null>(null);
+    const open = container !== null;
+    const listId = useId();
     const ref = useRef<HTMLDivElement>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const listRef = useRef<HTMLUListElement>(null);
+    const [placement, setPlacement] = useState<React.CSSProperties>({});
+
+    useIsomorphicLayoutEffect(() => {
+        const trigger = triggerRef.current;
+        const list = listRef.current;
+        if (!open || !trigger || !list) return;
+
+        const viewport = window.visualViewport;
+        const update = () => {
+            const rect = trigger.getBoundingClientRect();
+            const top = viewport?.offsetTop ?? 0;
+            const bottom = top + (viewport?.height ?? window.innerHeight);
+            const aboveSpace = Math.floor(rect.top - top - MENU_GAP);
+            const belowSpace = Math.floor(bottom - rect.bottom - MENU_GAP);
+            // 限高后仍要按完整列表判断能否放下，否则滚动时会误用裁剪后的高度。
+            const height = list.scrollHeight;
+            const below = height > aboveSpace && belowSpace > aboveSpace;
+            const available = below ? belowSpace : aboveSpace;
+            const maxHeight = height > available ? Math.max(0, available) : undefined;
+            const left = viewport?.offsetLeft ?? 0;
+            const right = left + (viewport?.width ?? window.innerWidth);
+            const x = Math.max(left, Math.min(rect.left, right - list.offsetWidth));
+            const y = below ? rect.bottom + MENU_GAP : rect.top - MENU_GAP;
+            const transform = below ? undefined : 'translateY(-100%)';
+            setPlacement((prev) =>
+                prev.left === x && prev.top === y && prev.transform === transform && prev.maxHeight === maxHeight
+                    ? prev
+                    : { left: x, top: y, transform, maxHeight, overflowY: maxHeight === undefined ? undefined : 'auto' }
+            );
+        };
+        update();
+        const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(update);
+        observer?.observe(list);
+        observer?.observe(trigger);
+        // Portal 不随触发器一起被滚动区裁掉，按钮完全移出可见区域后不能留下悬空菜单。
+        const visibility =
+            typeof IntersectionObserver === 'undefined'
+                ? undefined
+                : new IntersectionObserver(([entry]) => {
+                      if (!entry.isIntersecting) setContainer(null);
+                  });
+        visibility?.observe(trigger);
+        window.addEventListener('resize', update);
+        window.addEventListener('scroll', update, true);
+        viewport?.addEventListener('resize', update);
+        viewport?.addEventListener('scroll', update);
+        return () => {
+            observer?.disconnect();
+            visibility?.disconnect();
+            window.removeEventListener('resize', update);
+            window.removeEventListener('scroll', update, true);
+            viewport?.removeEventListener('resize', update);
+            viewport?.removeEventListener('scroll', update);
+        };
+    }, [open, options.length]);
 
     useEffect(() => {
         if (!open) return undefined;
         const handleMouseDown = (e: MouseEvent) => {
-            if (ref.current && !ref.current.contains(e.target as Node)) {
-                setOpen(false);
+            if (!ref.current?.contains(e.target as Node) && !listRef.current?.contains(e.target as Node)) {
+                setContainer(null);
             }
         };
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') setOpen(false);
-        };
         document.addEventListener('mousedown', handleMouseDown);
-        document.addEventListener('keydown', handleKeyDown);
         return () => {
             document.removeEventListener('mousedown', handleMouseDown);
-            document.removeEventListener('keydown', handleKeyDown);
         };
     }, [open]);
 
     return (
-        <div className={styles.sizeChanger} ref={ref}>
+        <div
+            className={styles.sizeChanger}
+            ref={ref}
+            onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget) && !listRef.current?.contains(e.relatedTarget))
+                    setContainer(null);
+            }}
+            onKeyDown={(e) => {
+                if (open && e.key === 'Escape') {
+                    e.preventDefault();
+                    setContainer(null);
+                    triggerRef.current?.focus();
+                }
+            }}
+        >
             <button
                 type="button"
+                ref={triggerRef}
                 className={[styles.sizeTrigger, open && styles.sizeTriggerOpen].filter(Boolean).join(' ')}
                 disabled={disabled}
                 aria-haspopup="listbox"
                 aria-expanded={open}
+                aria-controls={open ? listId : undefined}
                 // 可访问名称必须包含可见文本「N 条/页」，否则读屏会听到与屏幕不一致的文案。
                 // 用逗号分隔而不是括号：axe 的 label-content-name-mismatch 规则会把括号
                 // 后的可见文本判为不匹配（误报），逗号形式可同时满足规则与 WCAG 2.5.3。
                 aria-label={`每页 ${value} 条，${value} 条/页`}
-                onClick={() => setOpen((v) => !v)}
+                onClick={(e) => {
+                    // 菜单要跳出滚动区和异形裁剪，同时留在所属遮罩的层级内。
+                    const mask = e.currentTarget.closest<HTMLElement>(
+                        '[data-animal-modal-mask], [data-animal-drawer-mask], dialog'
+                    );
+                    setContainer(open ? null : (mask ?? document.body));
+                }}
             >
                 <span>{value} 条/页</span>
                 <span className={styles.caret}>
                     <CaretDown />
                 </span>
             </button>
-            {open && (
-                <ul className={styles.sizeList} role="listbox" aria-label="选择每页条数">
-                    {options.map((opt) => (
-                        <li
-                            key={opt}
-                            role="option"
-                            aria-selected={opt === value}
-                            className={[styles.sizeOption, opt === value && styles.sizeOptionActive]
-                                .filter(Boolean)
-                                .join(' ')}
-                            onClick={() => {
-                                setOpen(false);
-                                if (opt !== value) onChange(opt);
-                            }}
-                        >
-                            {opt} 条/页
-                        </li>
-                    ))}
-                </ul>
-            )}
+            {container &&
+                createPortal(
+                    // 选项不接收焦点，默认的 mousedown 会让触发器先失焦，在 click 前卸载菜单。
+                    <ul
+                        id={listId}
+                        ref={listRef}
+                        className={styles.sizeList}
+                        style={placement}
+                        role="listbox"
+                        tabIndex={-1}
+                        aria-label="选择每页条数"
+                        onMouseDown={(e) => e.preventDefault()}
+                    >
+                        {options.map((opt) => (
+                            <li
+                                key={opt}
+                                role="option"
+                                aria-selected={opt === value}
+                                className={[styles.sizeOption, opt === value && styles.sizeOptionActive]
+                                    .filter(Boolean)
+                                    .join(' ')}
+                                onClick={() => {
+                                    setContainer(null);
+                                    if (opt !== value) onChange(opt);
+                                }}
+                            >
+                                {opt} 条/页
+                            </li>
+                        ))}
+                    </ul>,
+                    container
+                )}
         </div>
     );
 };

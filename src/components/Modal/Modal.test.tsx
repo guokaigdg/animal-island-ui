@@ -1,9 +1,13 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { deferred, setup } from '@test/utils';
+import { Suspense, useState } from 'react';
 import { Modal } from './Modal';
 import { Drawer } from '../Drawer/Drawer';
+import { Select } from '../Select';
+import { Image } from '../Image';
+import { Upload } from '../Upload';
+import { Pagination } from '../Pagination';
 import styles from './modal.module.less';
 
 describe('Modal', () => {
@@ -69,7 +73,7 @@ describe('Modal', () => {
     });
 
     it('点击遮罩触发 onClose（默认 maskClosable）', async () => {
-        const user = userEvent.setup();
+        const user = setup();
         const onClose = vi.fn();
         const { container: _container } = render(
             <Modal open onClose={onClose} typewriter={false}>
@@ -84,7 +88,7 @@ describe('Modal', () => {
     });
 
     it('maskClosable=false 时点击遮罩不触发 onClose', async () => {
-        const user = userEvent.setup();
+        const user = setup();
         const onClose = vi.fn();
         render(
             <Modal open maskClosable={false} onClose={onClose} typewriter={false}>
@@ -97,7 +101,7 @@ describe('Modal', () => {
     });
 
     it('点击对话框内容不冒泡触发 onClose', async () => {
-        const user = userEvent.setup();
+        const user = setup();
         const onClose = vi.fn();
         render(
             <Modal open onClose={onClose} typewriter={false}>
@@ -109,7 +113,7 @@ describe('Modal', () => {
     });
 
     it('Esc 触发 onClose', async () => {
-        const user = userEvent.setup();
+        const user = setup();
         const onClose = vi.fn();
         render(
             <Modal open onClose={onClose} typewriter={false}>
@@ -121,7 +125,7 @@ describe('Modal', () => {
     });
 
     it('默认 footer 渲染取消/确定，回调正确', async () => {
-        const user = userEvent.setup();
+        const user = setup();
         const onClose = vi.fn();
         const onOk = vi.fn();
         render(
@@ -196,10 +200,9 @@ describe('Modal', () => {
                     </>
                 );
             };
-            const user = userEvent.setup();
+            const user = setup();
             render(<Host />);
             await user.click(screen.getByTestId('trigger'));
-            // 等待 setTimeout(0) 把焦点搬进对话框
             await waitFor(() => {
                 expect(screen.getByTestId('inside')).toHaveFocus();
             });
@@ -219,7 +222,7 @@ describe('Modal', () => {
                     </>
                 );
             };
-            const user = userEvent.setup();
+            const user = setup();
             render(<Host />);
             const trigger = screen.getByTestId('trigger');
             await user.click(trigger);
@@ -233,7 +236,7 @@ describe('Modal', () => {
         });
 
         it('Tab 焦点陷阱：末尾元素 Tab 回到第一个', async () => {
-            const user = userEvent.setup();
+            const user = setup();
             render(
                 <Modal open typewriter={false} footer={null}>
                     <button data-testid="b1">b1</button>
@@ -251,7 +254,7 @@ describe('Modal', () => {
         });
 
         it('Shift+Tab 焦点陷阱：首项 Shift+Tab 回到末尾', async () => {
-            const user = userEvent.setup();
+            const user = setup();
             render(
                 <Modal open typewriter={false} footer={null}>
                     <button data-testid="b1">b1</button>
@@ -292,6 +295,204 @@ describe('Modal', () => {
             const body = screen.getByRole('dialog').querySelector(`.${styles.body}`)!;
             expect(getComputedStyle(body).userSelect).toBe('text');
         });
+    });
+
+    it('同时挂载的嵌套弹层只有内层接管 Tab 和 Escape', async () => {
+        const user = setup();
+        const onClose = vi.fn();
+        const Host = () => {
+            const [open, setOpen] = useState(true);
+            return (
+                <Modal open typewriter={false} onClose={onClose}>
+                    <button>外层按钮</button>
+                    <Drawer open={open} onClose={() => setOpen(false)}>
+                        <button>首项</button>
+                        <button>末项</button>
+                    </Drawer>
+                </Modal>
+            );
+        };
+        render(<Host />);
+        const first = screen.getByRole('button', { name: '首项' });
+        await waitFor(() => expect(first).toHaveFocus());
+        await user.tab({ shift: true });
+        expect(screen.getByRole('button', { name: '末项' })).toHaveFocus();
+        await user.tab();
+        expect(first).toHaveFocus();
+        await user.keyboard('{Escape}');
+        expect(onClose).not.toHaveBeenCalled();
+        expect(screen.getByRole('button', { name: '外层按钮' })).toHaveFocus();
+        expect(document.body.style.overflow).toBe('hidden');
+        await user.keyboard('{Escape}');
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('Suspense 隐藏内层弹窗期间，Tab 和 Escape 交给外层，恢复后由内层接管', async () => {
+        const user = setup();
+        const loading = deferred<void>();
+        const outer = vi.fn();
+        const inner = vi.fn();
+        function Pause(): never {
+            throw loading.promise;
+        }
+        const view = (suspended: boolean) => (
+            <Modal open typewriter={false} onClose={outer} footer={null}>
+                <button>外层首项</button>
+                <button>外层末项</button>
+                <Suspense fallback="加载中">
+                    <Modal open typewriter={false} onClose={inner}>
+                        <button>内层按钮</button>
+                    </Modal>
+                    {suspended && <Pause />}
+                </Suspense>
+            </Modal>
+        );
+        const { rerender } = render(view(false));
+        rerender(view(true));
+        expect(screen.getAllByRole('dialog')).toHaveLength(1);
+        await user.click(screen.getByRole('button', { name: '外层末项' }));
+        await user.tab();
+        expect(screen.getByRole('button', { name: '外层首项' })).toHaveFocus();
+        await user.keyboard('{Escape}');
+        expect(outer).toHaveBeenCalledTimes(1);
+        expect(inner).not.toHaveBeenCalled();
+        rerender(view(false));
+        await user.keyboard('{Escape}');
+        expect(inner).toHaveBeenCalledTimes(1);
+        expect(outer).toHaveBeenCalledTimes(1);
+    });
+
+    it('Suspense 隐藏唯一弹窗时释放滚动锁和键盘，恢复时重新加锁', async () => {
+        const user = setup();
+        const loading = deferred<void>();
+        const onClose = vi.fn();
+        function Pause(): never {
+            throw loading.promise;
+        }
+        const fallback = (
+            <>
+                <button>重试</button>
+                <button>返回</button>
+            </>
+        );
+        const view = (suspended: boolean) => (
+            <Suspense fallback={fallback}>
+                <Modal open typewriter={false} onClose={onClose} />
+                {suspended && <Pause />}
+            </Suspense>
+        );
+        document.body.style.overflow = 'auto';
+        const { rerender, unmount } = render(view(false));
+        rerender(view(true));
+        expect(document.body.style.overflow).toBe('auto');
+        await user.click(screen.getByRole('button', { name: '重试' }));
+        await user.tab();
+        expect(screen.getByRole('button', { name: '返回' })).toHaveFocus();
+        await user.keyboard('{Escape}');
+        expect(onClose).not.toHaveBeenCalled();
+        rerender(view(false));
+        expect(document.body.style.overflow).toBe('hidden');
+        unmount();
+        expect(document.body.style.overflow).toBe('auto');
+    });
+
+    it('内层弹窗关闭后焦点回到抽屉内的触发器，重渲染不会改变层级', async () => {
+        const user = setup();
+        const closeDrawer = vi.fn();
+        const Host = () => {
+            const [open, setOpen] = useState(false);
+            return (
+                <Drawer open onClose={() => closeDrawer()}>
+                    <button onClick={() => setOpen(true)}>打开弹窗</button>
+                    <Modal open={open} typewriter={false} onClose={() => setOpen(false)}>
+                        <button>弹窗内容</button>
+                    </Modal>
+                </Drawer>
+            );
+        };
+        const { rerender } = render(<Host />);
+        const opener = screen.getByRole('button', { name: '打开弹窗' });
+        await user.click(opener);
+        rerender(<Host />);
+        await user.keyboard('{Escape}');
+        expect(closeDrawer).not.toHaveBeenCalled();
+        expect(opener).toHaveFocus();
+        expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    });
+
+    it('分页菜单避开弹窗内容裁剪，点击选项不会关闭弹窗', async () => {
+        const user = setup();
+        const onClose = vi.fn();
+        render(
+            <Modal open typewriter={false} onClose={onClose}>
+                <Pagination total={100} showSizeChanger />
+            </Modal>
+        );
+        await user.click(screen.getByRole('button', { name: /条\/页/ }));
+        const dialog = screen.getByRole('dialog');
+        expect(screen.getByRole('listbox').parentElement).toBe(dialog.parentElement);
+        await user.click(screen.getByRole('option', { name: '20 条/页' }));
+        expect(screen.getByRole('button', { name: /每页 20 条/ })).toBeInTheDocument();
+        expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('Select 和分页下拉框消费的 Escape 不关闭 Modal', async () => {
+        const user = setup();
+        const onClose = vi.fn();
+        render(
+            <Modal open typewriter={false} onClose={onClose}>
+                <Select options={[{ key: 'a', label: 'A' }]} />
+                <Pagination total={100} showSizeChanger />
+            </Modal>
+        );
+        for (const trigger of [screen.getByRole('combobox'), screen.getByRole('button', { name: /条\/页/ })]) {
+            await user.click(trigger);
+            expect(trigger).toHaveAttribute('aria-expanded', 'true');
+            await user.keyboard('{Escape}');
+            expect(onClose).not.toHaveBeenCalled();
+            await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
+        }
+        await user.keyboard('{Escape}');
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('首个控件为 Upload 时跳过隐藏输入框，Tab 双向循环只包含可见控件', async () => {
+        const user = setup();
+        render(
+            <Modal open typewriter={false} footer={null}>
+                <Upload aria-label="上传" />
+                <button>末项</button>
+                <div style={{ display: 'none' }}>
+                    <button>隐藏按钮</button>
+                </div>
+                <button style={{ visibility: 'hidden' }}>不可见按钮</button>
+            </Modal>
+        );
+        const first = screen.getByRole('button', { name: '上传' });
+        const last = screen.getByRole('button', { name: '末项' });
+        expect(first).toHaveFocus();
+        await user.tab({ shift: true });
+        expect(last).toHaveFocus();
+        await user.tab();
+        expect(first).toHaveFocus();
+    });
+
+    it('图片预览独占键盘，关闭后恢复弹窗内焦点和外层滚动锁', async () => {
+        const user = setup();
+        const onClose = vi.fn();
+        render(
+            <Modal open typewriter={false} onClose={onClose}>
+                <Image src="photo.png" alt="相册" />
+            </Modal>
+        );
+        const opener = screen.getByRole('button', { name: '相册' });
+        await user.click(opener);
+        await user.tab();
+        expect(screen.getByRole('button', { name: '关闭预览' })).toHaveFocus();
+        await user.keyboard('{Escape}');
+        expect(onClose).not.toHaveBeenCalled();
+        expect(opener).toHaveFocus();
+        expect(document.body.style.overflow).toBe('hidden');
     });
 
     it('关闭后恢复 body 原有的 overflow，而不是清空', () => {

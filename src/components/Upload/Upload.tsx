@@ -3,7 +3,7 @@ import { UploadIcon, FileIcon, CheckIcon, CloseIcon, EyeIcon } from 'naive-icons
 import { Progress } from '../Progress';
 import type { ProgressProps } from '../Progress';
 import { Wave } from '../../internal/Wave';
-import { lockBodyScroll, unlockBodyScroll } from '../../internal/scrollLock';
+import { useDialog } from '../../internal/useDialog';
 import styles from './upload.module.less';
 
 /** 单个文件的状态 */
@@ -236,16 +236,21 @@ export const Upload: React.FC<UploadProps> = ({
     listRef.current = list;
 
     const inputRef = useRef<HTMLInputElement>(null);
-    const closeBtnRef = useRef<HTMLButtonElement>(null);
-    const previewLayerRef = useRef<HTMLDivElement>(null);
     const [dragging, setDragging] = useState(false);
     const dragDepth = useRef(0);
     const [previewTarget, setPreviewTarget] = useState<UploadFile | null>(null);
+    const { dialogRef: previewLayerRef, zIndex } = useDialog(!!previewTarget, () => setPreviewTarget(null));
 
     // uid -> 模拟上传定时器 / 组件生成的 ObjectURL（卸载与删除时清理）
     const timersRef = useRef<Map<string, number>>(new Map());
     const blobUrlsRef = useRef<Map<string, string>>(new Map());
     const xhrRef = useRef<Map<string, XMLHttpRequest>>(new Map());
+    // Suspense 隐藏子树时会清理布局 effect，真正卸载时 DOM 则可能先于普通 effect 被移除。
+    const mountedInput = useRef<HTMLInputElement | null>(null);
+    const isMounted = useCallback(() => {
+        const input = mountedInput.current;
+        return input !== null && (input === inputRef.current || input.isConnected);
+    }, []);
 
     // 图片文件（有可预览地址）默认自带 onPreview：未传 onPreview 时组件内置大图预览弹层。
     // 缩略图优先取 thumbUrl，回退到 url（下载/服务端地址）。
@@ -272,49 +277,6 @@ export const Upload: React.FC<UploadProps> = ({
         if (!list.some((f) => f.uid === previewTarget.uid)) setPreviewTarget(null);
     }, [list, previewTarget]);
 
-    useEffect(() => {
-        if (!previewTarget) return;
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') {
-                setPreviewTarget(null);
-                return;
-            }
-            // 焦点陷阱：modal 打开时 Tab 不该跑到背景内容上，在弹层内循环
-            if (e.key !== 'Tab') return;
-            const focusables = Array.from(
-                previewLayerRef.current?.querySelectorAll<HTMLElement>(
-                    'button:not([disabled]), [href], input, [tabindex]:not([tabindex="-1"])'
-                ) ?? []
-            );
-            if (focusables.length === 0) {
-                e.preventDefault();
-                closeBtnRef.current?.focus();
-                return;
-            }
-            const first = focusables[0];
-            const last = focusables[focusables.length - 1];
-            const active = document.activeElement;
-            if (e.shiftKey && (active === first || active === previewLayerRef.current)) {
-                e.preventDefault();
-                last.focus();
-            } else if (!e.shiftKey && active === last) {
-                e.preventDefault();
-                first.focus();
-            }
-        };
-        document.addEventListener('keydown', onKey);
-        // 打开期间锁住背景滚动（计数式，可与其他浮层共存）
-        lockBodyScroll();
-        // 打开时把焦点移入弹层，关闭后归还给触发元素
-        const opener = document.activeElement as HTMLElement | null;
-        closeBtnRef.current?.focus();
-        return () => {
-            document.removeEventListener('keydown', onKey);
-            unlockBodyScroll();
-            opener?.focus?.();
-        };
-    }, [previewTarget]);
-
     // 统一提交入口：非受控更新内部 state，受控只通知（列表由外部回传）。
     // ref 必须在 commit 内同步更新：同一次事件里紧接着的 patchFile（如模拟进度首跳）
     // 才能读到包含新文件的列表，否则会读到旧列表把新文件「抹掉」。
@@ -322,11 +284,12 @@ export const Upload: React.FC<UploadProps> = ({
     // notify=false 时只更新列表不上报 onChange（maxCount 满员丢弃新文件的场景）。
     const commit = useCallback(
         (next: UploadFile[], changed?: UploadFile, event?: ProgressEvent, notify = true) => {
+            if (!isMounted()) return;
             listRef.current = next;
             if (!isControlled) setInnerList(next);
             if (notify) onChange?.({ file: changed ?? next[0], fileList: next, event });
         },
-        [isControlled, onChange]
+        [isControlled, isMounted, onChange]
     );
 
     // 停止单个文件的传输（模拟进度定时器 / 真实 XHR），但保留 ObjectURL。
@@ -359,16 +322,19 @@ export const Upload: React.FC<UploadProps> = ({
         [stopTransfer]
     );
 
+    const isActive = useCallback(
+        (uid: string) => isMounted() && listRef.current.some((f) => f.uid === uid),
+        [isMounted]
+    );
+
     const patchFile = useCallback(
         (uid: string, patch: Partial<UploadFile>, event?: ProgressEvent) => {
-            // 文件已不在列表（被删除、被丢弃、受控下被外部移除）时忽略迟到的回调：
-            // 否则会误报 onChange，且 file 会兜底成 undefined 让消费方崩溃。
-            if (!listRef.current.some((f) => f.uid === uid)) return;
+            if (!isActive(uid)) return;
             const next = listRef.current.map((f) => (f.uid === uid ? { ...f, ...patch } : f));
             const changed = next.find((f) => f.uid === uid);
             commit(next, changed, event);
         },
-        [commit]
+        [commit, isActive]
     );
 
     const clearTimers = useCallback(() => {
@@ -380,7 +346,13 @@ export const Upload: React.FC<UploadProps> = ({
         blobUrlsRef.current.clear();
     }, []);
 
-    useEffect(() => clearTimers, [clearTimers]);
+    useEffect(() => {
+        mountedInput.current = inputRef.current;
+        return () => {
+            mountedInput.current = null;
+            clearTimers();
+        };
+    }, [clearTimers]);
 
     // 受控模式下外部直接移除列表项时组件无从感知，这里 diff 一次补做资源清理，
     // 否则该文件的 ObjectURL 会一直泄漏到组件卸载（被移除图片的 blob 无法回收）。
@@ -401,7 +373,6 @@ export const Upload: React.FC<UploadProps> = ({
     // 默认上传实现：定时器模拟进度（每 220ms 增 12%–20%，走完后置 done）
     const simulateUpload = useCallback(
         (uid: string) => {
-            patchFile(uid, { percent: 6 });
             const timer = window.setInterval(() => {
                 const current = listRef.current.find((f) => f.uid === uid);
                 const next = (current?.percent ?? 0) + 12 + Math.round(Math.random() * 8);
@@ -414,6 +385,7 @@ export const Upload: React.FC<UploadProps> = ({
                 }
             }, 220);
             timersRef.current.set(uid, timer);
+            patchFile(uid, { percent: 6 });
         },
         [patchFile]
     );
@@ -428,13 +400,13 @@ export const Upload: React.FC<UploadProps> = ({
             let resolvedData: Record<string, unknown> | undefined;
             try {
                 resolvedAction = (typeof action === 'function' ? await action(file) : action) ?? '';
+                if (!isActive(uid)) return;
                 resolvedData = typeof data === 'function' ? await data(file) : data;
             } catch (err) {
                 patchFile(uid, { status: 'error', percent: 100, error: err });
                 return;
             }
-            // 解析期间文件可能已被删除 / 被丢弃，此时不该再发请求
-            if (!listRef.current.some((f) => f.uid === uid)) return;
+            if (!isActive(uid)) return;
             // 地址为空（如签名接口返回空）时标记失败，否则文件会永久停在 uploading 0%
             if (!resolvedAction) {
                 patchFile(uid, {
@@ -490,11 +462,12 @@ export const Upload: React.FC<UploadProps> = ({
             };
             xhr.send(form);
         },
-        [action, data, headers, method, name, withCredentials, patchFile]
+        [action, data, headers, method, name, withCredentials, patchFile, isActive]
     );
 
     const runRequest = useCallback(
         (file: File, uid: string) => {
+            if (!isMounted()) return;
             if (customRequest) {
                 try {
                     customRequest({
@@ -515,7 +488,7 @@ export const Upload: React.FC<UploadProps> = ({
                 simulateUpload(uid);
             }
         },
-        [customRequest, action, startRealUpload, patchFile, simulateUpload]
+        [customRequest, action, startRealUpload, patchFile, simulateUpload, isMounted]
     );
 
     const handleFiles = useCallback(
@@ -548,9 +521,11 @@ export const Upload: React.FC<UploadProps> = ({
                 if (beforeUpload) {
                     try {
                         const res = await beforeUpload(file, rawFilesIn);
+                        if (!isMounted()) return;
                         if (res === false) continue;
                         if (res instanceof File) uploadFile = res;
                     } catch (err) {
+                        if (!isMounted()) return;
                         // 钩子自身抛错时不静默吞掉：否则用户选了文件却毫无反应，无从排查
                         console.error('[Upload] beforeUpload threw, file skipped:', err);
                         continue;
@@ -618,7 +593,19 @@ export const Upload: React.FC<UploadProps> = ({
                 requests.filter(([, uid]) => keptUids.has(uid)).forEach(([file, uid]) => runRequest(file, uid));
             }
         },
-        [accept, beforeUpload, commit, directory, disabled, maxCount, multiple, onExceed, releaseFile, runRequest]
+        [
+            accept,
+            beforeUpload,
+            commit,
+            directory,
+            disabled,
+            isMounted,
+            maxCount,
+            multiple,
+            onExceed,
+            releaseFile,
+            runRequest,
+        ]
     );
 
     const handleRemove = useCallback(
@@ -632,7 +619,7 @@ export const Upload: React.FC<UploadProps> = ({
                     console.error('[Upload] onRemove threw, removal blocked:', err);
                     ok = false;
                 }
-                if (ok === false) return;
+                if (!isMounted() || ok === false) return;
             }
             // 受控模式下只停止传输，不在这里释放 ObjectURL：外部 fileList 可能异步才移除该项，
             // 提前 revoke 会让中间帧的 <img> 指向已失效地址（裂图）。释放交给受控 diff。
@@ -649,7 +636,7 @@ export const Upload: React.FC<UploadProps> = ({
                 removedFile
             );
         },
-        [commit, disabled, isControlled, onRemove, releaseFile, stopTransfer]
+        [commit, disabled, isControlled, isMounted, onRemove, releaseFile, stopTransfer]
     );
 
     const openFilePicker = () => {
@@ -932,6 +919,7 @@ export const Upload: React.FC<UploadProps> = ({
                 ref={inputRef}
                 className={styles.hiddenInput}
                 type="file"
+                tabIndex={-1}
                 accept={accept}
                 multiple={multiple}
                 disabled={disabled}
@@ -1001,6 +989,7 @@ export const Upload: React.FC<UploadProps> = ({
             {previewTarget && (
                 <div
                     ref={previewLayerRef}
+                    style={{ zIndex }}
                     className={styles.previewLayer}
                     role="dialog"
                     aria-modal="true"
@@ -1015,7 +1004,6 @@ export const Upload: React.FC<UploadProps> = ({
                         onClick={(e) => e.stopPropagation()}
                     />
                     <button
-                        ref={closeBtnRef}
                         type="button"
                         className={styles.previewClose}
                         aria-label="关闭预览"

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import classNames from 'classnames';
 import { ImageIcon } from 'naive-icons';
-import { lockBodyScroll, unlockBodyScroll } from '../../internal/scrollLock';
+import { useDialog } from '../../internal/useDialog';
 import { useIsomorphicLayoutEffect } from '../../internal/useIsomorphicLayoutEffect';
 import styles from './image.module.less';
 
@@ -73,9 +73,9 @@ export const Image: React.FC<ImageProps> = ({
     const [previewOpen, setPreviewOpen] = useState(false);
     // 大图几乎铺满屏幕时，关闭按钮改贴视口右上角，不再压在画面上
     const [previewFillsScreen, setPreviewFillsScreen] = useState(false);
-    const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+    const visible = previewOpen && preview && !failed;
+    const { dialogRef, zIndex } = useDialog(visible, () => setPreviewOpen(false));
     const previewImgRef = useRef<HTMLImageElement | null>(null);
-    const lastFocusedRef = useRef<HTMLElement | null>(null);
 
     // src 变化时重置加载状态
     useEffect(() => {
@@ -101,37 +101,9 @@ export const Image: React.FC<ImageProps> = ({
         [onError]
     );
 
-    // 预览打开：聚焦关闭按钮；ESC 关闭；Tab 圈定在遮罩内（遮罩里只有关闭按钮可聚焦）
-    useEffect(() => {
-        if (!previewOpen) return;
-        closeBtnRef.current?.focus();
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') {
-                setPreviewOpen(false);
-            } else if (e.key === 'Tab') {
-                e.preventDefault();
-                closeBtnRef.current?.focus();
-            }
-        };
-        document.addEventListener('keydown', onKey);
-        // 预览是全屏浮层，背景不该还能滚 —— 与 Modal / Drawer / Upload 共用同一把计数锁
-        lockBodyScroll();
-        return () => {
-            document.removeEventListener('keydown', onKey);
-            unlockBodyScroll();
-        };
-    }, [previewOpen]);
-
-    // 预览关闭后把焦点还给触发元素
-    useEffect(() => {
-        if (!previewOpen) {
-            lastFocusedRef.current?.focus();
-            lastFocusedRef.current = null;
-        }
-    }, [previewOpen]);
-
     useIsomorphicLayoutEffect(() => {
-        if (!previewOpen) {
+        if (!visible) {
+            setPreviewOpen(false);
             setPreviewFillsScreen(false);
             return;
         }
@@ -148,12 +120,7 @@ export const Image: React.FC<ImageProps> = ({
             observer?.disconnect();
             window.removeEventListener('resize', measure);
         };
-    }, [previewOpen]);
-
-    const openPreview = () => {
-        lastFocusedRef.current = document.activeElement as HTMLElement | null;
-        setPreviewOpen(true);
-    };
+    }, [visible]);
 
     if (failed) {
         return (
@@ -204,14 +171,15 @@ export const Image: React.FC<ImageProps> = ({
     if (preview) {
         return (
             <>
-                <button type="button" className={frameCls} style={frameStyle} onClick={openPreview}>
+                <button type="button" className={frameCls} style={frameStyle} onClick={() => setPreviewOpen(true)}>
                     {content}
                     {stampExtra}
                 </button>
-                {createPortal(
-                    previewOpen ? (
-                        <div className={styles.mask} onClick={() => setPreviewOpen(false)}>
+                {visible &&
+                    createPortal(
+                        <div className={styles.mask} style={{ zIndex }} onClick={() => setPreviewOpen(false)}>
                             <div
+                                ref={dialogRef}
                                 className={styles.dialog}
                                 role="dialog"
                                 aria-modal="true"
@@ -220,7 +188,6 @@ export const Image: React.FC<ImageProps> = ({
                             >
                                 <button
                                     type="button"
-                                    ref={closeBtnRef}
                                     className={classNames(styles.closeBtn, previewFillsScreen && styles.closeBtnCorner)}
                                     aria-label="关闭预览"
                                     onClick={() => setPreviewOpen(false)}
@@ -229,10 +196,9 @@ export const Image: React.FC<ImageProps> = ({
                                 </button>
                                 <img ref={previewImgRef} src={src} alt={alt} className={styles.previewImg} />
                             </div>
-                        </div>
-                    ) : null,
-                    document.body
-                )}
+                        </div>,
+                        document.body
+                    )}
             </>
         );
     }

@@ -50,16 +50,20 @@ interface TableProps<T = Record<string, unknown>> {
 ## Pagination
 
 ```ts
+type PaginationVariant = 'orange' | 'teal';
+
 interface PaginationProps {
     total: number; // REQUIRED
     current?: number; // controlled; defaultCurrent defaults to 1
     pageSize?: number; // controlled; defaultPageSize defaults to 10
     onChange?: (page: number, pageSize: number) => void;
     onShowSizeChange?: (current: number, size: number) => void; // size change only
-    showSizeChanger?: boolean; // default false — page-size popover; pageSizeOptions default [10,20,50,100]
+    showSizeChanger?: boolean; // default false
+    pageSizeOptions?: number[]; // default [10,20,50,100]
     showQuickJumper?: boolean; // default false — "跳至 <input> 页"
     showTotal?: boolean; // default false — "共 N 条"
     disabled?: boolean; // default false
+    variant?: PaginationVariant;
     className?: string;
     style?: React.CSSProperties;
 }
@@ -71,7 +75,9 @@ interface PaginationProps {
 <Table columns={columns} dataSource={data} pagination={{ defaultPageSize: 5, showTotal: true }} />
 ```
 
-Notes: DatePicker visual language — ghost 32px circles (transparent bg) hover to `#e6f9f6` + teal text; active page teal `#19c8b9` solid circle with white text; size trigger & jumper are cream `#fffbe7` capsules. Page run: first + last always visible, current ±1 neighbourhood, `···` when `pageCount > 7`. `current`/`pageSize` are controlled when passed, else internal. The size changer is a self-contained popover (click-outside/Escape closes). a11y: `<nav aria-label="分页">`, `aria-current="page"`, native disabled.
+Pagination uses amber by default and supports `variant="teal"`. The first and last pages stay visible. Pass `current` and `pageSize` to control them independently.
+
+The page-size menu uses a portal to avoid clipping inside scroll containers, Modal and Drawer. It opens above the trigger when it fits. Otherwise it uses the side with more room and scrolls if needed. Clicking outside, pressing Escape or moving focus away closes it. The pager uses `<nav aria-label="分页">`, `aria-current="page"` and native disabled buttons.
 
 ## CodeBlock
 

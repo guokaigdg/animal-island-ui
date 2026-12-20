@@ -107,7 +107,6 @@
 
 // ---------- 每页条数切换器：参考 Select 组件 ----------
 .sizeChanger {
-    position: relative;
     display: inline-flex;
     margin-left: 8px;
 }
@@ -171,12 +170,14 @@
     color: #19c8b9;
 }
 
-// 弹层：#ffeea0 圆角 28px（同 Select dropdown），向上弹出
 .sizeList {
-    position: absolute;
-    bottom: calc(100% + 8px);
-    left: 0;
-    z-index: 10;
+    position: fixed;
+    box-sizing: border-box;
+    overscroll-behavior: contain;
+    z-index: 999;
+    font-family: 'Nunito', 'Noto Sans SC', sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
     margin: 0;
     padding: 8px 0;
     list-style: none;
@@ -184,6 +185,10 @@
     border-radius: 28px;
     box-shadow: 0 6px 18px rgba(61, 52, 40, 0.12);
     animation: size-list-in 0.2s ease forwards;
+
+    [data-animal-drawer-mask] & {
+        z-index: 1002;
+    }
 }
 
 .sizeOption {
