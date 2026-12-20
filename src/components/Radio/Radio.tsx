@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef, useMemo, useEffect, useId } from 'react';
+import React, { useState, useCallback, useRef, useMemo, useId } from 'react';
 import styles from './radio.module.less';
 import classNames from 'classnames';
 
@@ -53,20 +53,6 @@ export const Radio: React.FC<RadioProps> = ({
     const idBase = `animal-radio-${reactId.replace(/:/g, '')}`;
     const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
 
-    // 当前聚焦的索引（用于 roving tabindex）
-    const [focusedIndex, setFocusedIndex] = useState<number>(() => {
-        const idx = options.findIndex((o) => o.value === checkedValue);
-        return idx >= 0 ? idx : 0;
-    });
-
-    // 选中值变化时，把 roving 焦点同步到选中项
-    useEffect(() => {
-        const idx = options.findIndex((o) => o.value === checkedValue);
-        if (idx >= 0) setFocusedIndex(idx);
-        // 故意不依赖 options，避免父组件未 memo 时打断键盘导航
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [checkedValue]);
-
     // 获取所有可用（未禁用）选项的索引
     const enabledIndices = useMemo(() => {
         return options
@@ -75,9 +61,7 @@ export const Radio: React.FC<RadioProps> = ({
             .map(({ idx }) => idx);
     }, [options, disabled]);
 
-    const currentEnabledPos = useMemo(() => {
-        return enabledIndices.indexOf(focusedIndex);
-    }, [enabledIndices, focusedIndex]);
+    const tabStopIndex = enabledIndices.find((index) => options[index].value === checkedValue) ?? enabledIndices[0];
 
     const handleChange = useCallback(
         (optValue: string | number, optDisabled?: boolean) => {
@@ -92,6 +76,8 @@ export const Radio: React.FC<RadioProps> = ({
         (e: React.KeyboardEvent<HTMLDivElement>) => {
             if (enabledIndices.length === 0) return;
 
+            const currentEnabledPos = enabledIndices.findIndex((index) => inputRefs.current[index] === e.target);
+            if (currentEnabledPos < 0) return;
             let nextPos = -1;
 
             switch (e.key) {
@@ -119,12 +105,11 @@ export const Radio: React.FC<RadioProps> = ({
 
             if (nextPos >= 0) {
                 const nextIdx = enabledIndices[nextPos];
-                setFocusedIndex(nextIdx);
                 handleChange(options[nextIdx].value, options[nextIdx].disabled);
                 inputRefs.current[nextIdx]?.focus();
             }
         },
-        [enabledIndices, currentEnabledPos, options, handleChange]
+        [enabledIndices, options, handleChange]
     );
 
     return (
@@ -142,7 +127,7 @@ export const Radio: React.FC<RadioProps> = ({
             {options.map((opt, idx) => {
                 const isChecked = checkedValue === opt.value;
                 const isDisabled = disabled || opt.disabled;
-                const isFocusable = idx === focusedIndex && !isDisabled;
+                const isFocusable = idx === tabStopIndex;
                 const inputId = `${idBase}-${idx}`;
 
                 return (
@@ -165,9 +150,6 @@ export const Radio: React.FC<RadioProps> = ({
                                 disabled={isDisabled}
                                 tabIndex={isFocusable ? 0 : -1}
                                 onChange={() => handleChange(opt.value, opt.disabled)}
-                                onFocus={() => {
-                                    if (!isDisabled) setFocusedIndex(idx);
-                                }}
                             />
                             <span className={styles.splash} aria-hidden="true" />
                             <svg className={styles.check} fill="none" viewBox="0 0 15 14" height={14} width={15}>

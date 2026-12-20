@@ -175,6 +175,20 @@ describe('TimePicker', () => {
     });
 
     describe('键盘交互', () => {
+        it('在小时选项按 Enter 只更新待选值，聚焦确定后才提交', async () => {
+            const user = setup();
+            const onChange = vi.fn();
+            render(<TimePicker onChange={onChange} />);
+            await user.click(screen.getByRole('combobox'));
+            screen.getByRole('button', { name: '9 时' }).focus();
+            await user.keyboard('{Enter}');
+            expect(onChange).not.toHaveBeenCalled();
+            screen.getByRole('button', { name: '确定' }).focus();
+            await user.keyboard('{Enter}');
+            expect(onChange).toHaveBeenCalledWith('09:00:00');
+            await expectPanelClosed();
+        });
+
         it('Tab 聚焦后 Enter 展开、Esc 关闭', async () => {
             const user = setup();
             render(<TimePicker />);

@@ -400,7 +400,14 @@
     transition: all 0.15s;
 }
 
-.todayBtn:hover {
+.monthCell:disabled,
+.todayBtn:disabled {
+    background: transparent;
+    color: #d4c9b4;
+    cursor: not-allowed;
+}
+
+.todayBtn:hover:not(:disabled) {
     background: rgba(114, 93, 66, 0.1);
     color: #725d42;
 }

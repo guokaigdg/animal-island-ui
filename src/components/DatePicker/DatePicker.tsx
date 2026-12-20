@@ -36,7 +36,7 @@ export interface DatePickerProps {
     status?: DatePickerStatus;
     /** 展示格式，占位符支持 dayjs 核心 token（YYYY / MM / DD / M / D / HH / mm / ss / ddd 等），默认 YYYY-MM-DD */
     format?: string;
-    /** 禁用日期判断函数，返回 true 的日期不可选 */
+    /** 返回 true 的日期不可选。单月选择时，仅当整月日期都被禁用才禁用该月。 */
     disabledDate?: (date: Date) => boolean;
     /** 受控展开状态 */
     open?: boolean;
@@ -241,10 +241,24 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         }
     }, [open, range]);
 
+    const isSelectionDisabled = useCallback(
+        (date: Dayjs) => {
+            if (!disabledDate) return false;
+            if (range || picker !== 'month') return disabledDate(date.toDate());
+            const start = date.startOf('month');
+            const days = start.daysInMonth();
+            for (let day = 1; day <= days; day++) {
+                if (!disabledDate(start.date(day).toDate())) return false;
+            }
+            return true;
+        },
+        [disabledDate, picker, range]
+    );
+
     // 点选日期：仅更新待选值，点击「确定」后才提交并关闭
     const selectDate = useCallback(
         (date: Dayjs) => {
-            if (disabledDate?.(date.toDate())) return;
+            if (isSelectionDisabled(date)) return;
             if (!range) {
                 setPendingDate(date);
                 return;
@@ -261,7 +275,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
             }
             setRangeEnd(date);
         },
-        [disabledDate, range, rangeStart]
+        [isSelectionDisabled, range, rangeStart]
     );
 
     const handleClear = (e: React.MouseEvent) => {
@@ -275,27 +289,33 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         setViewDate(viewDate.date(1).add(yearDelta, 'year').add(monthDelta, 'month'));
     };
 
+    const [today, setToday] = useState(() => dayjs().startOf('day'));
+    useEffect(() => {
+        if (!open || range) return;
+        let timer: number;
+        const refresh = () => {
+            const now = dayjs();
+            const start = now.startOf('day');
+            setToday((previous) => (previous.isSame(start) ? previous : start));
+            timer = window.setTimeout(refresh, start.add(1, 'day').diff(now));
+        };
+        refresh();
+        return () => window.clearTimeout(timer);
+    }, [open, range]);
+
     const handleToday = () => {
-        const today = dayjs();
-        if (!range) {
-            // 单日期模式：跳转到今天所在月份，并把今天设为待选日期
-            setViewDate(today.date(1));
-            setFocusedDate(today);
-            setMode(picker === 'month' ? 'month' : 'date');
-            setPendingDate(today);
-            return;
-        }
-        // 范围模式：「今天」仅负责把视图跳转到今天所在月份
-        setViewDate(today.date(1));
-        setFocusedDate(today);
-        setRangeStart(null);
-        setRangeEnd(null);
+        // 后台标签页的午夜定时器可能延迟到点击之后才执行。
+        const current = dayjs().startOf('day');
+        setViewDate(current.date(1));
+        setFocusedDate(current);
+        setMode(picker === 'month' ? 'month' : 'date');
+        selectDate(current);
     };
 
     // 确定：提交待选值并关闭面板；无待选值（或范围不完整）时仅关闭
-    const confirmTime = () => {
+    const confirmDate = () => {
         if (!range) {
-            if (pendingDate) {
+            if (pendingDate && !isSelectionDisabled(pendingDate)) {
                 const next = picker === 'month' ? toMonthValue(pendingDate) : toValue(pendingDate);
                 if (!isControlled) setInnerValue(next);
                 onChange?.(next);
@@ -304,7 +324,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
             triggerRef.current?.focus();
             return;
         }
-        if (rangeStart && rangeEnd) {
+        if (rangeStart && rangeEnd && !disabledDate?.(rangeStart.toDate()) && !disabledDate?.(rangeEnd.toDate())) {
             const next: [string, string] = [toValue(rangeStart), toValue(rangeEnd)];
             if (!isControlled) setInnerValue(next);
             onChange?.(next);
@@ -316,6 +336,8 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
         if (disabled) return;
         const { key } = e;
+        // 面板和清除按钮自行处理原生激活键，Escape 仍可从面板内关闭。
+        if (e.target !== triggerRef.current && key !== 'Escape') return;
         if (!open) {
             if (key === 'Enter' || key === ' ' || key === 'ArrowDown' || key === 'ArrowUp') {
                 e.preventDefault();
@@ -332,23 +354,11 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         if (key === 'Enter' || key === ' ') {
             e.preventDefault();
             if (mode === 'date') {
-                if (disabledDate?.(focusedDate.toDate())) return;
-                if (range) {
-                    // 范围模式：回车依次确定开始日期与结束日期（待选）
-                    if (!rangeStart) {
-                        setRangeStart(focusedDate);
-                    } else if (focusedDate.isBefore(rangeStart, 'day')) {
-                        setRangeStart(focusedDate);
-                    } else {
-                        setRangeEnd(focusedDate);
-                    }
-                    return;
-                }
-                setPendingDate(focusedDate);
+                selectDate(focusedDate);
             } else if (mode === 'month') {
                 if (picker === 'month' && !range) {
                     // 月份选择模式：回车设为待选月份
-                    setPendingDate(viewDate.date(1));
+                    selectDate(viewDate.date(1));
                 } else {
                     setViewDate(viewDate.date(1));
                     setFocusedDate(viewDate.date(1));
@@ -384,7 +394,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
             if (mode === 'date') {
                 const next = viewDate.add(delta, 'month').date(1);
                 setViewDate(next);
-                setFocusedDate(next.date(focusedDate.date()));
+                setFocusedDate(next.date(Math.min(focusedDate.date(), next.daysInMonth())));
             } else if (mode === 'month') {
                 const next = viewDate.add(delta, 'year').date(1);
                 setViewDate(next);
@@ -404,8 +414,6 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         const gridStart = first.subtract(first.day(), 'day');
         return Array.from({ length: GRID_CELLS }, (_, i) => gridStart.add(i, 'day'));
     };
-
-    const today = dayjs();
 
     // 渲染某个月份的星期表头 + 日期网格（范围模式左右面板共用）
     const renderDayGrid = (vDate: Dayjs) => {
@@ -711,7 +719,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                                 <button
                                     type="button"
                                     className={styles.confirmBtn}
-                                    onClick={confirmTime}
+                                    onClick={confirmDate}
                                     onMouseDown={(e) => e.preventDefault()}
                                 >
                                     确定
@@ -817,6 +825,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                             {mode === 'month' && (
                                 <div className={styles.grid3x4}>
                                     {MONTHS.map((label, i) => {
+                                        const picked = viewDate.date(1).month(i);
                                         const activeDate = pendingDate ?? selectedDate;
                                         const selected =
                                             !!activeDate && activeDate.year() === year && activeDate.month() === i;
@@ -826,11 +835,11 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                                                 type="button"
                                                 className={`${styles.monthCell} ${selected ? styles.monthCellSelected : ''}`}
                                                 aria-label={`${i + 1}月`}
+                                                disabled={picker === 'month' && !range && isSelectionDisabled(picked)}
                                                 onClick={() => {
-                                                    const picked = viewDate.year(year).month(i).date(1);
                                                     if (picker === 'month' && !range) {
                                                         // 月份选择模式：点击即设为待选月份
-                                                        setPendingDate(picked);
+                                                        selectDate(picked);
                                                     } else {
                                                         setViewDate(picked);
                                                         setFocusedDate(picked);
@@ -874,6 +883,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                                         <button
                                             type="button"
                                             className={styles.todayBtn}
+                                            disabled={isSelectionDisabled(today)}
                                             onClick={handleToday}
                                             onMouseDown={(e) => e.preventDefault()}
                                         >
@@ -883,7 +893,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                                     <button
                                         type="button"
                                         className={styles.confirmBtn}
-                                        onClick={confirmTime}
+                                        onClick={confirmDate}
                                         onMouseDown={(e) => e.preventDefault()}
                                     >
                                         确定

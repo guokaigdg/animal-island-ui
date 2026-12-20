@@ -470,7 +470,7 @@ export interface TimeProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 ```
 
-Both formats take dayjs **core** tokens (`dddd` / `ddd` / `MMM` / `M` / `D` / `YYYY` …); plugin-owned tokens do not expand. `zh-cn` is registered at module scope inside the component — the bundled dayjs instance cannot see a host app's locale imports, so this is what makes `locale="zh-cn"` work with no extra setup. Formatting runs on a per-instance clone (`dayjs(now).locale(locale)`), never a global `dayjs.locale()` call, so the library changes no process-wide state.
+Both formats take dayjs **core** tokens (`dddd` / `ddd` / `MMM` / `M` / `D` / `YYYY` …); plugin-owned tokens do not expand. The component includes `zh-cn` and explicitly selects `en` or `zh-cn` on each dayjs instance. The host application's global dayjs locale stays unchanged and does not affect the clock.
 
 Two layouts share the same content rules (`weekdayFormat` / `dateFormat` / `locale` apply to both):
 

@@ -24,6 +24,51 @@ const data: Row[] = [
 const anyColumns = columns as unknown as Parameters<typeof Table>[0]['columns'];
 
 describe('Table', () => {
+    it('scroll.x/y 约束表格和滚动区，分页保持在滚动区外', () => {
+        const { rerender } = render(
+            <Table columns={anyColumns} dataSource={data} scroll={{ x: 920, y: '40vh' }} pagination={{ pageSize: 1 }} />
+        );
+        const table = screen.getByRole('table');
+        expect(table).toHaveStyle({ minWidth: '920px' });
+        expect(table.parentElement).toHaveStyle({ maxHeight: '40vh' });
+        expect(table.parentElement).not.toContainElement(screen.getByRole('navigation'));
+        rerender(<Table columns={anyColumns} dataSource={data} scroll={{ x: '70rem', y: 200 }} />);
+        expect(screen.getByRole('table')).toHaveStyle({ minWidth: '70rem' });
+        expect(screen.getByRole('table').parentElement).toHaveStyle({ maxHeight: '200px' });
+    });
+
+    it('左右固定列按实际宽度累加偏移，表头隐藏时仍固定数据列', () => {
+        const fixed: TableColumn[] = [
+            { title: 'A', dataIndex: 'key', fixed: 'left' },
+            { title: 'B', dataIndex: 'name', fixed: 'left' },
+            { title: 'C', dataIndex: 'age' },
+            { title: 'D', dataIndex: 'name', fixed: 'right' },
+            { title: 'E', dataIndex: 'key', fixed: 'right' },
+        ];
+        // jsdom 不做表格布局，左右最外两列在浏览器中的实际宽度不一定等于声明宽度。
+        const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
+            this: HTMLElement
+        ) {
+            return this.nextElementSibling ? 90 : 120;
+        });
+        try {
+            const { rerender } = render(<Table columns={fixed} dataSource={data} scroll={{ x: 800 }} />);
+            const check = (cells: HTMLElement[]) => {
+                expect(cells[0]).toHaveStyle({ position: 'sticky', left: '0px' });
+                expect(cells[1]).toHaveStyle({ position: 'sticky', left: '90px' });
+                expect(cells[2].style.position).toBe('');
+                expect(cells[3]).toHaveStyle({ position: 'sticky', right: '120px' });
+                expect(cells[4]).toHaveStyle({ position: 'sticky', right: '0px' });
+            };
+            check(screen.getAllByRole('columnheader'));
+            check(screen.getAllByRole('cell'));
+            rerender(<Table columns={fixed} dataSource={data} showHeader={false} scroll={{ x: 800 }} />);
+            check(screen.getAllByRole('cell'));
+        } finally {
+            width.mockRestore();
+        }
+    });
+
     it('渲染表头与行数据', () => {
         render(<Table columns={anyColumns} dataSource={data} />);
         expect(screen.getByText('Name')).toBeInTheDocument();

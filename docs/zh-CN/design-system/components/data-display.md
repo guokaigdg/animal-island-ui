@@ -57,6 +57,8 @@ backdrop-filter: blur(2px);
 color: #19c8b9;
 ```
 
+**滚动与固定列**　`scroll.x` 设置表格最小宽度，`scroll.y` 设置滚动区最大高度。数字按 px 处理，也可传入 CSS 长度。分页栏位于滚动区外。左右固定列的表头和数据格均使用 `position: sticky`，同侧多列按渲染宽度累加偏移。固定列使用不透明底色，普通行为 `rgb(247, 243, 223)`，条纹行为 `rgb(248, 246, 233)`，悬停时为 `#ece4cc`。
+
 **内置分页** — 传入 `pagination`（`PaginationProps` 对象，默认 `false` 关闭），Table 在客户端对 `dataSource` 切片，并在外壳内部渲染 `Pagination` 底部条：
 
 ```css

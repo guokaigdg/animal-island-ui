@@ -31,9 +31,12 @@ export const Tabs: React.FC<TabsProps> = ({
     shadow = true,
     'aria-label': ariaLabel,
 }) => {
-    const [internalActiveKey, setInternalActiveKey] = useState(defaultActiveKey || items[0]?.key);
+    const [internalActiveKey, setInternalActiveKey] = useState(defaultActiveKey ?? items[0]?.key);
 
-    const currentActiveKey = activeKey !== undefined ? activeKey : internalActiveKey;
+    const activeItem =
+        items.find((item) => item.key === (activeKey ?? internalActiveKey)) ??
+        (activeKey === undefined ? items[0] : undefined);
+    const currentActiveKey = activeItem?.key;
 
     // tablist 内每个 tab 的稳定 id 前缀，用于 aria-controls / aria-labelledby 双向关联
     const idPrefix = `animal-tabs-${useId().replace(/:/g, '')}`;
@@ -76,8 +79,6 @@ export const Tabs: React.FC<TabsProps> = ({
         },
         [items, currentActiveKey, handleTabClick]
     );
-
-    const activeItem = items.find((item) => item.key === currentActiveKey);
 
     const cls = [styles.tabs, className].filter(Boolean).join(' ');
 

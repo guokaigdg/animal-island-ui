@@ -45,7 +45,9 @@ interface TableProps<T = Record<string, unknown>> {
 />
 ```
 
-> **Not supported:** no built-in `sorter`/`filters`/column-search, `rowSelection`, `expandable`/nested rows, `summary`, `bordered` toggle (always borderless), virtual scroll. `scroll.x/y` only enable native overflow scrolling. Client-side paging IS built in via `pagination={{ ... }}` (see Pagination below) — for server-side paging slice `dataSource` yourself.
+`scroll.x` sets the minimum table width and `scroll.y` caps the scroll area height. Numbers are pixels. Use `fixed` on edge columns to keep them visible during horizontal scrolling. Pagination stays outside the scroll area.
+
+> **Not supported:** no built-in `sorter`/`filters`/column-search, `rowSelection`, `expandable`/nested rows, `summary`, `bordered` toggle (always borderless), virtual scroll. Client-side paging IS built in via `pagination={{ ... }}` (see Pagination below) — for server-side paging slice `dataSource` yourself.
 
 ## Pagination
 

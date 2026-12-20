@@ -57,6 +57,8 @@ backdrop-filter: blur(2px);
 color: #19c8b9;
 ```
 
+**Scrolling and fixed columns** `scroll.x` sets the minimum table width and `scroll.y` sets the maximum height of the scroll area. Both accept pixel numbers or CSS lengths. Pagination stays outside the scroll area. Fixed header and body cells use `position: sticky` with offsets based on the rendered widths of preceding columns on the same edge. Their opaque backgrounds are `rgb(247, 243, 223)` on regular rows, `rgb(248, 246, 233)` on stripes and `#ece4cc` on hover.
+
 **Built-in pagination** — pass `pagination` (a `PaginationProps` object, default `false` = off) and Table slices `dataSource` client-side and renders a `Pagination` footer inside the shell:
 
 ```css

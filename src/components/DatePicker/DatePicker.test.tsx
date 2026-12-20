@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { DatePicker } from './DatePicker';
 import { setup } from '@test/utils';
 import { ControlledHost } from '@test/components';
@@ -118,6 +118,29 @@ describe('DatePicker', () => {
     });
 
     describe('disabled / clear', () => {
+        it('禁用全部日期时不能通过今天或确定提交', async () => {
+            const user = setup();
+            const onChange = vi.fn();
+            render(<DatePicker disabledDate={() => true} onChange={onChange} />);
+            await user.click(screen.getByRole('combobox'));
+            const today = screen.getByRole('button', { name: '今天' });
+            await user.click(today);
+            await user.click(screen.getByRole('button', { name: '确定' }));
+            expect(onChange).not.toHaveBeenCalled();
+            expect(today).toBeDisabled();
+        });
+
+        it('待选日期在确认前变为禁用时不能提交', async () => {
+            const user = setup();
+            const onChange = vi.fn();
+            const { rerender } = render(<DatePicker defaultValue="2026-01-01" onChange={onChange} />);
+            await user.click(screen.getByRole('combobox'));
+            await user.click(screen.getByRole('button', { name: '2026年1月2日' }));
+            rerender(<DatePicker defaultValue="2026-01-01" onChange={onChange} disabledDate={() => true} />);
+            await user.click(screen.getByRole('button', { name: '确定' }));
+            expect(onChange).not.toHaveBeenCalled();
+        });
+
         it('disabled 禁用触发区且不可展开', async () => {
             const user = setup();
             render(<DatePicker disabled />);
@@ -166,6 +189,32 @@ describe('DatePicker', () => {
     });
 
     describe('键盘交互', () => {
+        it.each([
+            ['2026-01-31', 'PageDown', '2026-02-28'],
+            ['2024-03-31', 'PageUp', '2024-02-29'],
+        ])('%s 按 %s 不溢出目标月份', async (start, key, expected) => {
+            const user = setup();
+            const onChange = vi.fn();
+            render(<DatePicker defaultValue={start} onChange={onChange} />);
+            await user.tab();
+            await user.keyboard(`{Enter}{${key}}{Enter}`);
+            await user.click(screen.getByRole('button', { name: '确定' }));
+            expect(onChange).toHaveBeenCalledWith(expected);
+        });
+
+        it('面板内的日期与确定按钮分别响应 Enter', async () => {
+            const user = setup();
+            const onChange = vi.fn();
+            render(<DatePicker defaultValue="2026-01-01" onChange={onChange} />);
+            await user.click(screen.getByRole('combobox'));
+            screen.getByRole('button', { name: '2026年1月9日' }).focus();
+            await user.keyboard('{Enter}');
+            screen.getByRole('button', { name: '确定' }).focus();
+            await user.keyboard('{Enter}');
+            expect(onChange).toHaveBeenCalledWith('2026-01-09');
+            await expectPanelClosed();
+        });
+
         it('Tab 聚焦后 Enter 展开、Esc 关闭', async () => {
             const user = setup();
             render(<DatePicker />);
@@ -221,6 +270,40 @@ describe('DatePicker', () => {
             await user.click(screen.getByRole('button', { name: '确定' }));
             expect(onChange).toHaveBeenCalled();
             await expectPanelClosed();
+        });
+
+        it.each(['date', 'month'] as const)('跨午夜后点击今天使用点击时的日期（%s）', async (picker) => {
+            vi.useFakeTimers({ toFake: ['Date'] });
+            try {
+                vi.setSystemTime(new Date('2026-01-31T23:59:57'));
+                const user = setup();
+                const onChange = vi.fn();
+                render(<DatePicker picker={picker} onChange={onChange} />);
+                await user.click(screen.getByRole('combobox'));
+                await waitFor(() => expect(screen.getByRole('dialog')).toHaveClass(styles.panelVisible));
+                vi.setSystemTime(new Date('2026-02-01T00:00:01'));
+                await user.click(screen.getByRole('button', { name: '今天' }));
+                await user.click(screen.getByRole('button', { name: '确定' }));
+                expect(onChange).toHaveBeenCalledWith(picker === 'month' ? '2026-02' : '2026-02-01');
+            } finally {
+                vi.useRealTimers();
+            }
+        });
+
+        it('跨午夜后自动更新今天的禁用状态和日期标记', () => {
+            vi.useFakeTimers();
+            try {
+                vi.setSystemTime(new Date('2026-02-01T23:59:59'));
+                render(<DatePicker open disabledDate={(date) => date.getDate() === 1} />);
+                const today = screen.getByRole('button', { name: '今天' });
+                expect(today).toBeDisabled();
+                act(() => vi.advanceTimersByTime(100));
+                act(() => vi.advanceTimersByTime(1000));
+                expect(today).toBeEnabled();
+                expect(screen.getByRole('button', { name: '2026年2月2日' })).toHaveClass(styles.dayCellToday);
+            } finally {
+                vi.useRealTimers();
+            }
         });
 
         it('单日期模式圈出今天', async () => {
@@ -390,6 +473,53 @@ describe('DatePicker', () => {
     });
 
     describe('月份选择模式', () => {
+        it.each(['月份网格', '键盘', '今天'])('%s 可选首日禁用但仍有可用日期的月份', async (entry) => {
+            vi.useFakeTimers({ toFake: ['Date'] });
+            try {
+                vi.setSystemTime(new Date('2026-02-08T12:00:00'));
+                const user = setup();
+                const onChange = vi.fn();
+                render(
+                    <DatePicker
+                        picker="month"
+                        defaultValue="2026-01"
+                        disabledDate={(d) => d.getDate() === 1 || d.getDate() === 8}
+                        onChange={onChange}
+                    />
+                );
+                await user.click(screen.getByRole('combobox'));
+                if (entry === '月份网格') await user.click(screen.getByRole('button', { name: '2月' }));
+                else if (entry === '今天') await user.click(screen.getByRole('button', { name: '今天' }));
+                else await user.keyboard('{ArrowRight}{Enter}');
+                await user.click(screen.getByRole('button', { name: '确定' }));
+                expect(onChange).toHaveBeenCalledWith('2026-02');
+            } finally {
+                vi.useRealTimers();
+            }
+        });
+
+        it('整月禁用时月份按钮不可用，确认前重新检查待选月', async () => {
+            const user = setup();
+            const onChange = vi.fn();
+            const view = (allDisabled: boolean) => (
+                <DatePicker
+                    picker="month"
+                    defaultValue="2024-01"
+                    onChange={onChange}
+                    disabledDate={(date) => allDisabled || date.getDate() !== 29 || date.getMonth() !== 1}
+                />
+            );
+            const { rerender } = render(view(false));
+            await user.click(screen.getByRole('combobox'));
+            expect(screen.getByRole('button', { name: '3月' })).toBeDisabled();
+            await user.click(screen.getByRole('button', { name: '2月' }));
+            expect(screen.getByRole('combobox')).toHaveTextContent('2024-02');
+            rerender(view(true));
+            expect(screen.getByRole('button', { name: '今天' })).toBeDisabled();
+            await user.click(screen.getByRole('button', { name: '确定' }));
+            expect(onChange).not.toHaveBeenCalled();
+        });
+
         it('展开后面板直接显示月份网格', async () => {
             const user = setup();
             render(<DatePicker picker="month" />);

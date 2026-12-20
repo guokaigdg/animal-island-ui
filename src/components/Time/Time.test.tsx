@@ -1,9 +1,26 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Time } from './Time';
+import dayjs from 'dayjs';
+import fr from 'dayjs/locale/fr.js';
 import styles from './time.module.less';
 
 describe('Time', () => {
+    it('按组件语言显示星期和月份且保留宿主全局语言', () => {
+        const previous = dayjs.locale();
+        try {
+            dayjs.locale(fr);
+            const { rerender } = render(<Time locale="en" />);
+            expect(screen.getByText('Monday')).toBeInTheDocument();
+            expect(screen.getByText('Jun 8')).toBeInTheDocument();
+            rerender(<Time locale="zh-cn" />);
+            expect(screen.getByText('星期一')).toBeInTheDocument();
+            expect(dayjs.locale()).toBe('fr');
+        } finally {
+            dayjs.locale(previous);
+        }
+    });
+
     beforeEach(() => {
         vi.useFakeTimers();
         // 本地时间字符串（不带 Z）：周一 Jun 8 09:30，各时区断言一致
