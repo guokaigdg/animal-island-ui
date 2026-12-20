@@ -1,10 +1,12 @@
-import React, { useContext, useEffect, useState, useCallback, useMemo } from 'react';
+import React, { useContext, useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import classNames from 'classnames';
 import { CloseIcon } from 'naive-icons';
 import styles from './Form.module.less';
 import { FormContext } from './context';
 import { stringifyNamePath } from './types';
-import type { FormItemProps, NamePath, Rules, StoreValue } from './types';
+import type { FormItemProps, StoreValue } from './types';
+import { getFormStore } from './useForm';
+import { useIsomorphicLayoutEffect } from '../../internal/useIsomorphicLayoutEffect';
 
 /**
  * 从原生 event 对象中取目标值。覆盖典型控件：
@@ -36,6 +38,7 @@ const prefixCls = 'island-form-item';
 export const FormItem: React.FC<FormItemProps> = (props) => {
     const {
         name,
+        initialValue,
         label,
         rules = [],
         required = false,
@@ -78,47 +81,48 @@ export const FormItem: React.FC<FormItemProps> = (props) => {
     // 字段在 form 中的字符串 key
     const fieldKey = useMemo(() => (name !== undefined ? stringifyNamePath(name) : null), [name]);
 
-    // 订阅触发器（每次 form 状态变化时 setState 重新渲染）
+    const store = getFormStore(form);
     const [, setTick] = useState(0);
     const notify = useCallback(() => setTick((t) => t + 1), []);
+    const value = fieldKey ? form.getFieldValue(fieldKey) : undefined;
+    const empty = value === undefined;
+    const [control, setControl] = useState({ form, fieldKey, empty, key: 0 });
+    const rebound = control.form !== form || control.fieldKey !== fieldKey;
+    if (rebound || control.empty !== empty) {
+        // 退回非受控模式时不能复用首次输入的缓存，首次获得值时则要保留输入焦点。
+        setControl({ form, fieldKey, empty, key: rebound || empty ? control.key + 1 : control.key });
+    }
 
-    // 注册 / 注销 —— 只在 fieldKey 变化时注册/注销
-    useEffect(() => {
-        if (!fieldKey) return;
-        const formAny = form as unknown as {
-            __store?: {
-                registerField: (n: NamePath, rules: Rules, initialValue: unknown, notify: () => void) => void;
-                unregisterField: (n: NamePath) => void;
-                updateRules: (n: NamePath, rules: Rules) => void;
-            };
-        };
-        const store = formAny.__store;
-        if (!store) return;
-        store.registerField(name!, rules, undefined, notify);
-        return () => store.unregisterField(fieldKey);
-        // rules 变化通过下方独立 effect 更新，避免重新注册
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [form, fieldKey, name, notify]);
+    // 父表单在布局阶段同步初始值。Suspense 隐藏时会清理布局 effect，字段却仍须参与校验。
+    const registration = useRef<{ store: typeof store; key: string; unregister: () => void } | null>(null);
+    useIsomorphicLayoutEffect(() => {
+        const current = registration.current;
+        if (current && current.store === store && current.key === fieldKey) return;
+        current?.unregister();
+        registration.current =
+            store && fieldKey
+                ? { store, key: fieldKey, unregister: store.registerField(fieldKey, { rules, initialValue, notify }) }
+                : null;
+    }, [store, fieldKey, notify]);
 
-    // rules 变化时同步到已注册的字段元数据
-    useEffect(() => {
-        if (!fieldKey) return;
-        const formAny = form as unknown as {
-            __store?: {
-                updateRules: (n: NamePath, rules: Rules) => void;
-            };
-        };
-        formAny.__store?.updateRules?.(fieldKey, rules);
-    }, [rules, fieldKey, form]);
+    useEffect(
+        () => () => {
+            registration.current?.unregister();
+            registration.current = null;
+        },
+        []
+    );
+
+    useIsomorphicLayoutEffect(() => {
+        if (fieldKey) store?.updateRules(fieldKey, rules);
+    }, [rules, fieldKey, store]);
 
     if (hidden) return null;
 
-    // 当前字段值
-    const value = fieldKey ? form.getFieldValue(name as never) : undefined;
     // 当前字段错误
-    const errors = fieldKey ? form.getFieldError(name as never) : undefined;
-    const isValidating = fieldKey ? form.isFieldValidating(name as never) : false;
-    const touched = fieldKey ? form.isFieldTouched(name as never) : false;
+    const errors = fieldKey ? form.getFieldError(fieldKey) : undefined;
+    const isValidating = fieldKey ? form.isFieldValidating(fieldKey) : false;
+    const touched = fieldKey ? form.isFieldTouched(fieldKey) : false;
 
     // 推算 validateStatus
     const computedStatus = validateStatus ?? (isValidating ? 'validating' : errors?.[0] ? 'error' : '');
@@ -135,7 +139,11 @@ export const FormItem: React.FC<FormItemProps> = (props) => {
     const childIsElement = React.isValidElement(children);
     const childProps: Record<string, unknown> = childIsElement ? { ...(children.props as object) } : {};
     if (fieldKey && childIsElement) {
-        childProps[valuePropName] = value;
+        const { type } = children;
+        if (valuePropName === 'checked') childProps.checked = value ?? false;
+        else if (valuePropName === 'value' && (type === 'input' || type === 'select' || type === 'textarea')) {
+            childProps.value = value ?? (type === 'select' && childProps.multiple ? [] : '');
+        } else childProps[valuePropName] = value;
         const userTrigger = childProps[trigger];
         childProps[trigger] = (event: unknown) => {
             // 先调用用户的 trigger（保留链式回调）
@@ -144,9 +152,9 @@ export const FormItem: React.FC<FormItemProps> = (props) => {
             }
             // 取值
             const rawValue = getValueFromEvent(event);
-            const prevValue = form.getFieldValue(name as never);
+            const prevValue = form.getFieldValue(fieldKey);
             const finalValue = normalize ? normalize(rawValue, prevValue, form.getFieldsValue(true)) : rawValue;
-            form.setFieldValue(name as never, finalValue);
+            form.setFieldValue(fieldKey, finalValue);
         };
         // 把 form field key 作为 input id，和上面 label.htmlFor={fieldKey} 自动配对
         // 用户已显式传 id 时不覆盖（与 disabled/size/status 透传策略一致）
@@ -175,7 +183,13 @@ export const FormItem: React.FC<FormItemProps> = (props) => {
         childProps.status = 'error';
     }
 
-    const renderChildren = fieldKey && childIsElement ? React.cloneElement(children, childProps) : children;
+    let renderChildren = children;
+    if (fieldKey && childIsElement) {
+        renderChildren = React.cloneElement(children, childProps);
+        if (typeof children.type !== 'string' && valuePropName !== 'checked') {
+            renderChildren = <React.Fragment key={control.key}>{renderChildren}</React.Fragment>;
+        }
+    }
 
     // 布局：inline 模式下 FormItem 退化为 vertical（每个 item 独占一行）
     const itemLayoutTyped = (itemLayout ?? ctxLayout) as 'horizontal' | 'vertical' | 'inline';

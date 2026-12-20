@@ -609,9 +609,13 @@ closes with the 0.2s exit animation.
 Esc / click-outside discards. Keyboard Enter/Space/ArrowDown opens, arrows move the focus date, Enter sets the pending
 date, PageUp/PageDown flips months; the panel flips upward when there is no space below the trigger.
 
+In day mode, when `disabledDate` blocks today, the `今天` button is disabled with `#d4c9b4` text and a `not-allowed` cursor. The highlight and shortcut update at local midnight while the panel is open. Confirmation checks the pending date or both range endpoints again. PageUp and PageDown clamp the focused day to the last day of shorter months. Panel buttons retain native Enter and Space activation.
+
 **Month picker (`picker="month"`)** — the panel opens directly on the 12-month grid (no day cells); clicking a month
 sets the pending value and `确定` commits `YYYY-MM` (the `format` defaults to `YYYY-MM`); the year label still switches
-to year navigation and back.
+to year navigation and back. A month stays selectable if `disabledDate` allows at least one day in it.
+The month grid, keyboard, `今天` shortcut and confirmation all use this rule. Disabled month buttons and the disabled
+shortcut use `#d4c9b4` text on a transparent background with a `not-allowed` cursor.
 
 **Range mode (`range`)** — two linked month panels (left = the start month, right = the following month); the first
 click sets the pending start date, the second sets the pending end date (both commit on `确定`); a second click earlier

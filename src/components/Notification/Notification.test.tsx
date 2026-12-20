@@ -315,6 +315,46 @@ describe('Notification', () => {
     });
 
     describe('key 更新', () => {
+        it('更新已经写入 store 而 React 尚未重渲染时，过期退场回调不能删除新条目', () => {
+            vi.useFakeTimers();
+            try {
+                const onClose = vi.fn();
+                act(() => Notification.info({ key: 'job', message: 'old', duration: 1, onClose }));
+                act(() => vi.advanceTimersByTime(1000));
+                act(() => {
+                    Notification.info({ key: 'job', message: 'new', duration: 0 });
+                    vi.advanceTimersByTime(300);
+                });
+                expect(screen.getByText('new')).toBeInTheDocument();
+                expect(onClose).not.toHaveBeenCalled();
+            } finally {
+                vi.useRealTimers();
+            }
+        });
+
+        it('退场期间同 key 更新取消旧退场，重新计算相同时长的倒计时', () => {
+            vi.useFakeTimers();
+            try {
+                const oldClose = vi.fn();
+                const nextClose = vi.fn();
+                act(() => Notification.info({ key: 'job', message: 'old', duration: 1, onClose: oldClose }));
+                act(() => vi.advanceTimersByTime(1000));
+                expect(screen.getByRole('status')).toHaveClass(styles.leaving);
+                act(() => Notification.success({ key: 'job', message: 'new', duration: 1, onClose: nextClose }));
+                expect(screen.getByRole('status')).not.toHaveClass(styles.leaving);
+                act(() => vi.advanceTimersByTime(999));
+                expect(screen.getByText('new')).toBeInTheDocument();
+                expect(nextClose).not.toHaveBeenCalled();
+                act(() => vi.advanceTimersByTime(1));
+                act(() => vi.advanceTimersByTime(300));
+                expect(screen.queryByText('new')).toBeNull();
+                expect(oldClose).not.toHaveBeenCalled();
+                expect(nextClose).toHaveBeenCalledTimes(1);
+            } finally {
+                vi.useRealTimers();
+            }
+        });
+
         it('同 key 二次 open 走更新分支(仍只 1 条)', async () => {
             act(() => {
                 Notification.info({ message: 'first', key: 'same' });
@@ -377,19 +417,7 @@ describe('Notification', () => {
         });
 
         it('race: closeIcon onClick 立即置 dismissed,避免退场动画期(250ms)被同 key 复活', async () => {
-            // 这个测试专门覆盖一个 race:如果只在 onClose 里 set dismissed(那要等 250ms 退场动画),
-            // 那么在 (click, 退场结束) 这段时间内,任何 open 仍会把"leaving 态"的同 key 通知原地更新复活。
-            // 修复:closeIcon 的 onClick 同步触发,在父 button 的 handleCloseClick 之前就把 dismissed 置 true。
-            // 关键断言时机:click 之后立即(在 act 同步段里)open 'race-50' / 'race-100',
-            // 同步断言 DOM 里**没有**这两条。注意:不能 wait 之后再断言,
-            // —— 因为 250ms 后原 race-0 的退场定时器会从 store 移除整条 key,
-            // 旧实现下 race-50 / race-100 也会被一并清掉,400ms 后断言也会"误通过"。
-            //
-            // 真实浏览器中,closeIcon span 是 22×22 圆 button 内的唯一可见元素,
-            // 用户点 × 时 click target = span,先触发 span.onClick 再冒泡到 button.onClick。
-            // jsdom 中 userEvent.click(button) 直接 dispatch 在 button 上,target=button,
-            // span.onClick 不会触发——所以这里要 click closeIcon(span) 而不是 button,
-            // 才能真实还原用户操作。
+            // 用户实际点到的是 closeIcon 内的 span，事件冒泡到外层按钮前要先拦住排队中的更新。
             const user = userEvent.setup();
             const uploadKey = 'upload-race';
             let dismissed = false;

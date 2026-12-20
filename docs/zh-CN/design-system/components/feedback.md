@@ -470,7 +470,7 @@ export interface TimeProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 ```
 
-两个格式都支持 dayjs **核心** token（`dddd` / `ddd` / `MMM` / `M` / `D` / `YYYY`…），插件 token 不会展开。`zh-cn` 在组件模块内注册 —— 打包进本包的 dayjs 实例看不到宿主应用的 locale 导入，所以这一步让 `locale="zh-cn"` 开箱即用。格式化都在实例副本上进行（`dayjs(now).locale(locale)`），从不调用全局 `dayjs.locale()`，因此不会改动进程级状态。
+两个格式都支持 dayjs **核心** token（`dddd` / `ddd` / `MMM` / `M` / `D` / `YYYY`…），插件 token 不会展开。组件内置 `zh-cn`，为每个 dayjs 实例显式指定 `en` 或 `zh-cn`。宿主应用的全局 dayjs 语言保持不变，也不会影响时钟显示。
 
 两种排布共用同一套内容规则（`weekdayFormat` / `dateFormat` / `locale` 对两者都生效）：
 

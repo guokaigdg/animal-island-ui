@@ -2,6 +2,8 @@
 
 浮在页面内容之上的层：Modal、Drawer、Tooltip 的精确取值
 
+Modal、Drawer、Image 预览和 Upload 预览共享弹层顺序和背景滚动锁。遮罩默认从 `z-index: 1000` 起，每增加一层递增 1。Tab 在最上方可见弹层中可见且可用的控件间循环，该弹层处理内部控件未消费的 Escape。关闭时焦点回到触发元素。Suspense 暂时隐藏弹层时保留其堆叠顺序，释放滚动锁和键盘控制权。没有可见弹层时恢复页面原有的滚动设置。
+
 ## Modal（SVG blob 裁切路径）
 
 **SVG clip-path 完整 path d 值（精确还原 blob 轮廓）：**
@@ -123,7 +125,7 @@ border-color: rgba(255, 204, 0, 0.85);
 
 **下沉景深抽屉 — 背景下沉 + 缩放 + 降亮突出主体。**
 
-- `pushBackground`（默认 `true`）：打开时，`document.body` 下每个非 fixed 的直接子元素施加 `transform: scale(0.94)`、`border-radius: 14px`、`overflow: hidden`，过渡 `0.36s cubic-bezier(0.2, 0, 0.2, 1)`。fixed 定位元素、`[data-animal-drawer-ignore]` 节点以及组件自身的 portal 包裹器都会被排除。
+- `pushBackground`（默认 `true`）：打开时，`document.body` 下每个非 fixed 的直接子元素施加 `transform: scale(0.94)`、`border-radius: 14px`、`overflow: hidden`，过渡 `0.36s cubic-bezier(0.2, 0, 0.2, 1)`。fixed 定位元素、`[data-animal-drawer-ignore]` 节点以及 Modal 和 Drawer 的 portal 包裹器都会被排除。
 - 被下沉的背景**刻意不加 `filter`**。`filter` 是非合成器属性：它会为每个背景元素新建合成层，并对整个视口做逐像素高斯模糊，症状就是**首次打开卡顿**（此时各层需要从零光栅化），而之后打开却很顺。景深读数由 `scale` + 圆角 + 遮罩压暗承担。同时在过渡开始前加 `will-change: transform`，让分层提前完成而不是发生在动画中途。
 - `prefers-reduced-motion: reduce` 下**同时**关闭背景下沉（缩放位移）与面板自身的 `translateX/Y(±100%) → none` 滑入，与 `Modal` 关闭 `scale(0.92) → scale(1)` 缩放入场保持一致。面板直接落位，不会停在中间帧或不可见。遮罩的 opacity 过渡不属于位移动效，予以保留。
 - **面板 chrome 不可选中，只有内容区可选。** 遮罩、标题行、标题、关闭 × 与底部按钮区均为 `user-select: none`，内容区为 `user-select: text`（正文仍可复制）。不这么设的话，双击标题会选中一个词；双击触发按钮打开抽屉时，第二击会落在正在滑入的面板上并落下一块选区 —— 暖黄 `::selection` 于是把弹窗里涂出一块莫名的高亮。
@@ -210,7 +212,7 @@ transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
             filter 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 ```
 
-> `pushBackground={false}` 时跳过此效果，退化为普通遮罩抽屉。关闭时恢复元素原始 inline style。
+> `pushBackground={false}` 时跳过此效果，退化为普通遮罩抽屉。多个抽屉让同一元素下沉时，无论关闭顺序如何，都在最后一个相关抽屉关闭时恢复该元素的原始内联样式。
 
 ## Tooltip（default 与 island 变体）
 

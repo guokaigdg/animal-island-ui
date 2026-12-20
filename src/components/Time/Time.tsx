@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import dayjs from 'dayjs';
-// dayjs 随本包一起打包，宿主应用注册的 locale 落不到这个实例上，所以内置 zh-cn。
+// dayjs 与宿主共享全局语言，组件只对当前实例指定语言。
 // 以默认导入取对象、再传给 .locale()，而不是裸副作用导入：包声明了 sideEffects: false，
 // 裸导入在消费者构建里可能被当成无副作用模块摇掉。
 // 子路径必须带 .js：dayjs 没有 exports 字段，Node 的 ESM 解析器不做扩展名补全，
@@ -54,7 +54,7 @@ export const Time: React.FC<TimeProps> = ({
     }, []);
 
     const classNames = [styles.time, variant === 'game' && styles.game, className].filter(Boolean).join(' ');
-    const local = now ? (locale === 'zh-cn' ? dayjs(now).locale(zhCn) : dayjs(now)) : null;
+    const local = now ? dayjs(now).locale(locale === 'zh-cn' ? zhCn : 'en') : null;
     const weekday = local ? local.format(weekdayFormat) : '';
     const monthDay = local ? local.format(dateFormat ?? getDefaultDateFormat(locale)) : '';
     const hour = now ? pad(now.getHours()) : '--';

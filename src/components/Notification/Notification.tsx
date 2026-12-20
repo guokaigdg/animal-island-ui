@@ -2,10 +2,9 @@
 // Notification 单条视图
 // 4 种 type 走同一组类名,靠 .type-* 区分左侧色条 + 图标底色
 // 进场 / 退场动画由 placement (top/bottom) 决定方向
-// 退场流程: leaving 状态 -> 300ms 动画结束 -> 通知父级从 store 移除
 // ============================================
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import classNames from 'classnames';
 import styles from './notification.module.less';
 import type { NotificationItem } from './types';
@@ -58,49 +57,25 @@ const DEFAULT_ICONS: Record<NotificationItem['type'], React.ReactNode> = {
 };
 
 export const NotificationView: React.FC<NotificationViewProps> = ({ item, onRemove }) => {
-    const [leaving, setLeaving] = useState(false);
-    const closeTimerRef = useRef<number | null>(null);
-    const removeTimerRef = useRef<number | null>(null);
+    // 同 key 更新保留视图，但替换 item。旧条目的退场不能延续到新条目上。
+    const [closingItem, setClosingItem] = useState<NotificationItem | null>(null);
+    const leaving = closingItem === item;
 
-    const triggerClose = React.useCallback(() => {
-        if (leaving) return;
-        setLeaving(true);
-    }, [leaving]);
-
-    // 倒计时结束 -> 进入退场态
     useEffect(() => {
-        if (!item.duration || item.duration <= 0) return;
-        closeTimerRef.current = window.setTimeout(() => {
-            triggerClose();
-        }, item.duration * 1000);
-        return () => {
-            if (closeTimerRef.current !== null) {
-                window.clearTimeout(closeTimerRef.current);
-                closeTimerRef.current = null;
-            }
-        };
-    }, [item.duration, triggerClose]);
+        if (leaving || !item.duration || item.duration <= 0) return;
+        const timer = window.setTimeout(() => setClosingItem(item), item.duration * 1000);
+        return () => window.clearTimeout(timer);
+    }, [item, leaving]);
 
-    // 退场动画结束后从 store 移除 + 触发 onClose
     useEffect(() => {
         if (!leaving) return;
-        removeTimerRef.current = window.setTimeout(() => {
-            onRemove(item.key);
-            item.onClose?.();
-        }, LEAVE_MS);
-        return () => {
-            if (removeTimerRef.current !== null) {
-                window.clearTimeout(removeTimerRef.current);
-                removeTimerRef.current = null;
-            }
-        };
-        // 故意不依赖 item: leave 定时器只需在 leaving/key/onClose 变化时重置,避免父级任意更新都重启动画
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [leaving, item.key, item.onClose, onRemove]);
+        const timer = window.setTimeout(() => onRemove(item.key), LEAVE_MS);
+        return () => window.clearTimeout(timer);
+    }, [item, leaving, onRemove]);
 
     const handleCloseClick = (e: React.MouseEvent<HTMLButtonElement>) => {
         e.stopPropagation();
-        triggerClose();
+        setClosingItem(item);
     };
 
     const handleClick = () => {

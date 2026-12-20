@@ -2,6 +2,8 @@
 
 Exact values for the layered surfaces that sit above page content: Modal, Drawer and Tooltip.
 
+Modal, Drawer, Image previews and Upload previews share a stacking order and a body scroll lock. Masks start at `z-index: 1000` by default and increase by one per level. Tab cycles through enabled, visible controls in the top visible layer. That layer handles Escape after its controls have had a chance to consume it. Closing a layer restores focus to its opener. Layers hidden by Suspense keep their stacking order but release their scroll locks and keyboard control. The page's original scroll setting returns when no visible layer remains.
+
 ## Modal (SVG blob clip-path)
 
 **Full SVG clip-path `d` value (exact blob outline):**
@@ -123,7 +125,7 @@ border-color: rgba(255, 204, 0, 0.85);
 
 **Recessed depth-of-field drawer — the background sinks, scales down and dims to push the panel forward.**
 
-- `pushBackground` (default `true`): on open, every non-fixed direct child of `document.body` gets `transform: scale(0.94)`, `border-radius: 14px` and `overflow: hidden` over `0.36s cubic-bezier(0.2, 0, 0.2, 1)`. Fixed-position elements, `[data-animal-drawer-ignore]` nodes and the component's own portal wrapper are excluded.
+- `pushBackground` (default `true`): on open, every non-fixed direct child of `document.body` gets `transform: scale(0.94)`, `border-radius: 14px` and `overflow: hidden` over `0.36s cubic-bezier(0.2, 0, 0.2, 1)`. Fixed-position elements, `[data-animal-drawer-ignore]` nodes and the Modal and Drawer portal wrappers are excluded.
 - The pushed background deliberately carries **no `filter`**. `filter` is a non-composited property — it forces a fresh composited layer and a per-pixel gaussian blur across the viewport for each background element, so the *first* open stalls while the layers are rasterized from scratch and later opens feel fine. The depth read comes from `scale` + rounded corners + the dimming mask. `will-change: transform` is applied before the transition starts so layer promotion does not happen mid-animation.
 - `prefers-reduced-motion: reduce` disables **both** the background push (the sunken translate/scale) **and** the panel's own `translateX/Y(±100%) → none` slide-in, matching `Modal`, which drops its `scale(0.92) → scale(1)` zoom-in. The panel lands directly on its final transform — it never stops mid-flight or invisible. The mask's opacity transition is not motion and is kept.
 - **Panel chrome is not selectable; only the body is.** The mask, header, title, close × and footer carry `user-select: none`; the body carries `user-select: text` so content stays copyable. Without this, double-clicking the title selects a word, and double-clicking the trigger to open the drawer drops a selection onto the sliding-in panel — the warm `::selection` colour then paints a stray highlight inside the popup.
@@ -210,7 +212,7 @@ transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
             filter 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 ```
 
-> `pushBackground={false}` skips this effect and degrades to a plain masked drawer. On close, the original inline style of each element is restored.
+> `pushBackground={false}` skips this effect and degrades to a plain masked drawer. If several drawers push the same element, its original inline styles return when the last of those drawers closes, regardless of closing order.
 
 ## Tooltip (default and island variants)
 

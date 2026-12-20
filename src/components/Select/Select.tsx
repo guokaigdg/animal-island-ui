@@ -259,9 +259,9 @@ export const Select: React.FC<SelectProps> = ({
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
         if (disabled) return;
-        // 只接管 trigger 与搜索框的按键；清除按钮等子元素保留自身 Enter/Space 行为
+        // 子按钮保留原生 Enter/Space 行为，展开时 Escape 仍由下拉框处理
         const fromControl = e.target === triggerRef.current || e.target === searchRef.current;
-        if (!fromControl) return;
+        if (!fromControl && !(open && e.key === 'Escape')) return;
         const { key } = e;
         if (!open) {
             if (key === 'Enter' || key === ' ' || key === 'ArrowDown' || key === 'ArrowUp') {

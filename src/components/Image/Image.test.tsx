@@ -5,6 +5,19 @@ import { Image } from './Image';
 import styles from './image.module.less';
 
 describe('Image', () => {
+    it('预览期间关闭 preview 立即释放滚动锁，重新启用时不会自动弹出', async () => {
+        const user = setup();
+        document.body.style.overflow = 'auto';
+        const { rerender } = render(<Image src="photo.png" alt="相册" />);
+        await user.click(screen.getByRole('button'));
+        expect(document.body.style.overflow).toBe('hidden');
+        rerender(<Image src="photo.png" alt="相册" preview={false} />);
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(document.body.style.overflow).toBe('auto');
+        rerender(<Image src="photo.png" alt="相册" />);
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
     // 用 beforeEach 而不是 afterEach 清 body.overflow：RTL 的自动清理（卸载）会把
     // overflow 还原成加锁前保存的值，而它跑在 afterEach 之后 —— afterEach 里清空会被覆盖。
     beforeEach(() => {

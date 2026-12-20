@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { StrictMode, Suspense, useState } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
+import { deferred, setup } from '@test/utils';
 import { Upload, UploadFile } from './Upload';
 import styles from './upload.module.less';
 
@@ -497,6 +498,122 @@ describe('Upload', () => {
             });
             expect(latestXhr).toBeUndefined();
             expect(screen.queryByText('late.txt')).not.toBeInTheDocument();
+        });
+
+        describe('卸载时取消上传', () => {
+            beforeEach(() => {
+                vi.useRealTimers();
+            });
+
+            it.each(['隐藏期间', '恢复后'])('Suspense 暂时隐藏时保留请求与缩略图，%s能完成上传', async (when) => {
+                const user = setup();
+                const onChange = vi.fn();
+                const gate = deferred<void>();
+                function Pause({ active }: { active: boolean }) {
+                    if (active) throw gate.promise;
+                    return null;
+                }
+                const view = (active: boolean) => (
+                    <Suspense fallback={<span>正在加载</span>}>
+                        <Upload action="/api" listType="picture" onChange={onChange} />
+                        <Pause active={active} />
+                    </Suspense>
+                );
+                const { container, rerender, unmount } = render(view(false));
+                await user.upload(getInput(container), makeFile('a.png', 'image/png'));
+                const request = latestXhr;
+                expect(request.send).toHaveBeenCalledTimes(1);
+                rerender(view(true));
+                expect(screen.getByText('正在加载')).toBeInTheDocument();
+                expect(request.abort).not.toHaveBeenCalled();
+                expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+                if (when === '隐藏期间') act(() => request.onload?.());
+                rerender(view(false));
+                await act(async () => gate.resolve());
+                if (when === '恢复后') act(() => request.onload?.());
+                expect(latestXhr).toBe(request);
+                expect(onChange.mock.calls.at(-1)?.[0].file.status).toBe('done');
+                unmount();
+                expect(URL.revokeObjectURL).toHaveBeenCalledTimes(1);
+            });
+
+            it('等待 beforeUpload 时卸载，不再创建缩略图或启动自定义上传', async () => {
+                const user = setup();
+                const check = deferred<boolean>();
+                const beforeUpload = vi.fn(() => check.promise);
+                const customRequest = vi.fn();
+                const onChange = vi.fn();
+                const { container, unmount } = render(
+                    <Upload multiple beforeUpload={beforeUpload} customRequest={customRequest} onChange={onChange} />
+                );
+                await user.upload(getInput(container), [makeFile('a.png', 'image/png'), makeFile('b.txt')]);
+                expect(beforeUpload).toHaveBeenCalledTimes(1);
+                unmount();
+                await act(async () => check.resolve(true));
+                expect(beforeUpload).toHaveBeenCalledTimes(1);
+                expect(URL.createObjectURL).not.toHaveBeenCalled();
+                expect(customRequest).not.toHaveBeenCalled();
+                expect(onChange).not.toHaveBeenCalled();
+            });
+
+            it('等待 action 时卸载，不再获取 data 或创建 XHR', async () => {
+                const user = setup();
+                const url = deferred<string>();
+                const action = vi.fn(() => url.promise);
+                const data = vi.fn();
+                const { container, unmount } = render(<Upload action={action} data={data} />);
+                await user.upload(getInput(container), makeFile('a.txt'));
+                expect(action).toHaveBeenCalledOnce();
+                unmount();
+                await act(async () => url.resolve('/api'));
+                expect(data).not.toHaveBeenCalled();
+                expect(latestXhr).toBeUndefined();
+            });
+
+            it('等待 data 时卸载，不再创建 XHR', async () => {
+                const user = setup();
+                const signature = deferred<{ sign: string }>();
+                const data = vi.fn(() => signature.promise);
+                const { container, unmount } = render(<Upload action="/api" data={data} />);
+                await user.upload(getInput(container), makeFile('a.txt'));
+                expect(data).toHaveBeenCalledOnce();
+                unmount();
+                await act(async () => signature.resolve({ sign: 'ready' }));
+                expect(latestXhr).toBeUndefined();
+            });
+
+            it('卸载后忽略 customRequest 的进度和结果', async () => {
+                const user = setup();
+                const onChange = vi.fn();
+                const customRequest = vi.fn();
+                const { container, unmount } = render(<Upload customRequest={customRequest} onChange={onChange} />);
+                await user.upload(getInput(container), makeFile('a.txt'));
+                const { onProgress, onSuccess, onError } = customRequest.mock.calls[0][0];
+                unmount();
+                onChange.mockClear();
+                onProgress(60);
+                onSuccess();
+                onError();
+                expect(onChange).not.toHaveBeenCalled();
+            });
+
+            it('StrictMode 下正常启动请求，卸载时中止并忽略迟到的回调', async () => {
+                const user = setup();
+                const onChange = vi.fn();
+                const { container, unmount } = render(
+                    <StrictMode>
+                        <Upload action="/api" onChange={onChange} />
+                    </StrictMode>
+                );
+                await user.upload(getInput(container), makeFile('a.png', 'image/png'));
+                expect(latestXhr.send).toHaveBeenCalledOnce();
+                onChange.mockClear();
+                unmount();
+                expect(latestXhr.abort).toHaveBeenCalledOnce();
+                expect(URL.revokeObjectURL).toHaveBeenCalledOnce();
+                latestXhr.onload!();
+                expect(onChange).not.toHaveBeenCalled();
+            });
         });
 
         it('honors method / headers / withCredentials / data', () => {

@@ -1,6 +1,7 @@
-import React, { HTMLAttributes, useState } from 'react';
+import React, { HTMLAttributes, useRef, useState } from 'react';
 import { Pagination, type PaginationProps } from '../Pagination';
 import styles from './table.module.less';
+import { useIsomorphicLayoutEffect } from '../../internal/useIsomorphicLayoutEffect';
 
 export interface TableColumn<T = Record<string, unknown>> {
     title: React.ReactNode;
@@ -87,69 +88,123 @@ export const Table: React.FC<TableProps> = ({
 
     const tableCls = [styles.table, loading && styles.loading, className].filter(Boolean).join(' ');
 
-    const tableWrapperCls = [styles.wrapper, scroll && styles.scrollable].filter(Boolean).join(' ');
+    const tableRef = useRef<HTMLTableElement>(null);
+    const [offsets, setOffsets] = useState<number[]>([]);
+    const firstRowKey = !showHeader && pageData.length ? getRowKey(pageData[0], 0) : undefined;
+    const hasFixed = columns.some((column) => column.fixed);
 
-    return (
-        <div className={tableWrapperCls} style={style}>
-            <table className={tableCls}>
-                {showHeader && (
-                    <thead className={styles.thead}>
-                        <tr className={styles.headerRow}>
-                            {columns.map((column, index) => (
-                                <th
-                                    key={index}
-                                    className={styles.headerCell}
-                                    style={{
-                                        width: column.width,
-                                        textAlign: column.align || 'left',
-                                        ...column.style,
-                                    }}
+    useIsomorphicLayoutEffect(() => {
+        if (!hasFixed || (!showHeader && firstRowKey === undefined)) return;
+        const row = tableRef.current?.rows[0];
+        if (!row) return;
+
+        // 自动表格布局会按内容和剩余空间重新分配列宽，不能直接累加 column.width。
+        const left: number[] = [];
+        const right: number[] = [];
+        columns.forEach(({ fixed }, index) => {
+            if (fixed === 'left') left.push(index);
+            if (fixed === 'right') right.push(index);
+        });
+        right.reverse();
+        if (left.length <= 1 && right.length <= 1) {
+            setOffsets([]);
+            return;
+        }
+        const measure = () => {
+            const next: number[] = [];
+            for (const indices of [left, right]) {
+                let offset = 0;
+                for (const index of indices) {
+                    next[index] = offset;
+                    offset += row.cells[index].offsetWidth;
+                }
+            }
+            setOffsets((current) => (next.every((offset, i) => current[i] === offset) ? current : next));
+        };
+        measure();
+        if (typeof ResizeObserver === 'undefined') {
+            window.addEventListener('resize', measure);
+            return () => window.removeEventListener('resize', measure);
+        }
+        const observer = new ResizeObserver(measure);
+        for (const index of [...left, ...right]) observer.observe(row.cells[index]);
+        return () => observer.disconnect();
+    }, [columns, hasFixed, showHeader, firstRowKey]);
+
+    const cellStyles = columns.map((column, index): React.CSSProperties => ({
+        textAlign: column.align ?? 'left',
+        ...column.style,
+        ...(column.fixed && { position: 'sticky', [column.fixed]: offsets[index] ?? 0 }),
+    }));
+
+    const table = (
+        <table ref={tableRef} className={tableCls} style={{ minWidth: scroll?.x }}>
+            {showHeader && (
+                <thead className={styles.thead}>
+                    <tr className={styles.headerRow}>
+                        {columns.map((column, index) => (
+                            <th
+                                key={index}
+                                className={column.fixed ? `${styles.headerCell} ${styles.fixed}` : styles.headerCell}
+                                style={{ width: column.width, ...cellStyles[index] }}
+                            >
+                                {column.title}
+                            </th>
+                        ))}
+                    </tr>
+                </thead>
+            )}
+            <tbody className={styles.tbody}>
+                {dataSource.length === 0 ? (
+                    <tr>
+                        <td colSpan={columns.length} className={styles.emptyCell}>
+                            <div className={styles.emptyContent}>
+                                <svg className={styles.emptyIcon} viewBox="0 0 24 24" width="48" height="48">
+                                    <path
+                                        fill="currentColor"
+                                        d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zM7 10h2v7H7zm4-3h2v10h-2zm4 6h2v4h-2z"
+                                    />
+                                </svg>
+                                <div>{emptyText}</div>
+                            </div>
+                        </td>
+                    </tr>
+                ) : (
+                    pageData.map((record, index) => (
+                        <tr
+                            key={getRowKey(record, index)}
+                            className={getRowClassName(record, index)}
+                            {...onRow?.(record, index)}
+                        >
+                            {columns.map((column, colIndex) => (
+                                <td
+                                    key={colIndex}
+                                    className={column.fixed ? `${styles.cell} ${styles.fixed}` : styles.cell}
+                                    style={
+                                        showHeader
+                                            ? cellStyles[colIndex]
+                                            : { width: column.width, ...cellStyles[colIndex] }
+                                    }
                                 >
-                                    {column.title}
-                                </th>
+                                    {renderCell(column, record, index)}
+                                </td>
                             ))}
                         </tr>
-                    </thead>
+                    ))
                 )}
-                <tbody className={styles.tbody}>
-                    {dataSource.length === 0 ? (
-                        <tr>
-                            <td colSpan={columns.length} className={styles.emptyCell}>
-                                <div className={styles.emptyContent}>
-                                    <svg className={styles.emptyIcon} viewBox="0 0 24 24" width="48" height="48">
-                                        <path
-                                            fill="currentColor"
-                                            d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zM7 10h2v7H7zm4-3h2v10h-2zm4 6h2v4h-2z"
-                                        />
-                                    </svg>
-                                    <div>{emptyText}</div>
-                                </div>
-                            </td>
-                        </tr>
-                    ) : (
-                        pageData.map((record, index) => (
-                            <tr
-                                key={getRowKey(record, index)}
-                                className={getRowClassName(record, index)}
-                                {...onRow?.(record, index)}
-                            >
-                                {columns.map((column, colIndex) => (
-                                    <td
-                                        key={colIndex}
-                                        className={styles.cell}
-                                        style={{
-                                            textAlign: column.align || 'left',
-                                            ...column.style,
-                                        }}
-                                    >
-                                        {renderCell(column, record, index)}
-                                    </td>
-                                ))}
-                            </tr>
-                        ))
-                    )}
-                </tbody>
-            </table>
+            </tbody>
+        </table>
+    );
+
+    return (
+        <div className={styles.wrapper} style={style}>
+            {scroll || hasFixed ? (
+                <div className={styles.scrollable} style={{ maxHeight: scroll?.y }}>
+                    {table}
+                </div>
+            ) : (
+                table
+            )}
             {paginated && (
                 <div className={styles.paginationWrapper}>
                     <Pagination

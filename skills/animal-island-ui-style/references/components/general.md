@@ -15,7 +15,7 @@ interface ButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>
     danger?: boolean; // default false
     ghost?: boolean; // default false
     block?: boolean; // default false
-    loading?: boolean; // default false — renders diagonal-stripe animation
+    loading?: boolean; // default false — disables native activation and shows a spinning DonutIcon
     disabled?: boolean; // default false
     icon?: React.ReactNode;
     htmlType?: ButtonHTMLType; // default 'button'

@@ -60,6 +60,7 @@ export interface ValidateError {
 export interface ValidateInfo {
     values: Record<string, unknown>;
     errorFields: ValidateError[];
+    /** 校验期间值或规则变化、字段增删、重置或校验被取代时为 true，values 保留本轮快照，errorFields 为空 */
     outOfDate: boolean;
 }
 

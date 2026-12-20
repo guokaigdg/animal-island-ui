@@ -73,7 +73,7 @@ Notification.destroy(); // close all
 Notification.destroy('upload'); // close by key
 ```
 
-Live update via shared key (e.g. upload progress). 同 key 走"原地更新"分支;闭包 `dismissed` 跟踪用户是否主动关闭。关键:`dismissed` 必须"点 × 瞬间"置 true,不能等 `onClose` 退场动画结束 (250ms),否则在 (click, 退场结束) 区间内排队的 `setTimeout` 仍会触发 open,把 leaving 态的同 key 通知原地更新复活。`closeIcon` 的 `onClick` 同步触发,先于父 button 的 `handleCloseClick`,`setLeaving` 之前就把 `dismissed` 置位。
+Updating a shared key restarts the countdown and cancels any pending exit. For upload progress, mark a notification as dismissed as soon as the user clicks the close icon so that queued updates cannot reopen it during the exit animation.
 
 ```tsx
 const uploadKey = 'upload';

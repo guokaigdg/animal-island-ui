@@ -124,6 +124,20 @@
     transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+.fixed {
+    z-index: 1;
+    background-color: rgb(247, 243, 223);
+    transition-property: background-color;
+}
+
+.striped .fixed {
+    background-color: rgb(248, 246, 233);
+}
+
+.row:hover .fixed {
+    background-color: #ece4cc;
+}
+
 .emptyCell {
     padding: 60px 20px;
     text-align: center;

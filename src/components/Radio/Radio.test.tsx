@@ -130,6 +130,17 @@ describe('Radio', () => {
     });
 
     describe('键盘可访问性', () => {
+        it('跳过禁用的首项，动态禁用选中项后仍有唯一的 Tab 入口', async () => {
+            const options = [baseOptions[2], baseOptions[0], baseOptions[1]];
+            const { user, rerender, getInputs } = makeSetup({ options });
+            await user.tab();
+            expect(getInputs()[1]).toHaveFocus();
+            await user.keyboard('{ArrowRight}');
+            expect(getInputs()[2]).toBeChecked();
+            rerender(<Radio options={[...options.slice(0, 2), { ...options[2], disabled: true }]} />);
+            expect(getInputs().map((input) => input.tabIndex)).toEqual([-1, 0, -1]);
+        });
+
         it('ArrowRight 切换到下一启用项并触发 onChange', async () => {
             const { user, onChange, getInputs } = makeSetup({ defaultValue: 'a' });
             getInputs()[0].focus();

@@ -57,6 +57,8 @@ backdrop-filter: blur(2px);
 color: #19c8b9;
 ```
 
+**Scrolling and fixed columns** `scroll.x` sets the minimum table width and `scroll.y` sets the maximum height of the scroll area. Both accept pixel numbers or CSS lengths. Pagination stays outside the scroll area. Fixed header and body cells use `position: sticky` with offsets based on the rendered widths of preceding columns on the same edge. Their opaque backgrounds are `rgb(247, 243, 223)` on regular rows, `rgb(248, 246, 233)` on stripes and `#ece4cc` on hover.
+
 **Built-in pagination** — pass `pagination` (a `PaginationProps` object, default `false` = off) and Table slices `dataSource` client-side and renders a `Pagination` footer inside the shell:
 
 ```css
@@ -70,7 +72,7 @@ padding: 10px 16px 8px;
 
 ## Pagination (ghost-cell pager, DatePicker visual language)
 
-Source: `src/components/Pagination/pagination.module.less`. **Ghost-cell pager sharing the DatePicker panel vocabulary**: transparent page cells that hover to light-teal, the active page as a solid teal circle, and the size-changer / jumper controls styled like the DatePicker trigger (cream capsule + 3px hard bottom shadow). Ellipses when pages exceed 7.
+The styles in `src/components/Pagination/pagination.module.less` give the circular page buttons an amber accent by default. Use `variant="teal"` for teal. The page-size control uses the white trigger and yellow menu from Select.
 
 ```less
 // root — inline-flex row, gap 2px, colour #725d42
@@ -97,51 +99,45 @@ Source: `src/components/Pagination/pagination.module.less`. **Ghost-cell pager s
     font-size: 13px;
     font-weight: 500;
     transition: all 0.15s ease;
-    // hover (non-active, non-disabled): background #e6f9f6 + color #19c8b9 (same as dayCell:hover)
+    // Hover on other enabled pages uses #ffd54f for orange or #e6f9f6 with #19c8b9 text for teal.
     // focus-visible: outline 2px solid #ffcc00, offset 1
     // disabled: color #d4c9b4, cursor not-allowed, background stays transparent
 }
 
-// active page — teal solid circle, white text (same as dayCellSelected)
-.active {
-    background: #19c8b9;
-    color: #fff;
-    font-weight: 700;
-    cursor: default;
-    &:hover { background: #3dd4c6; } // deepen, no lift
-}
+.active { color: #fff; font-weight: 700; cursor: default; }
+.orange .active { background: #ffc107; &:hover { background: #ffb400; } }
+.teal .active { background: #19c8b9; &:hover { background: #3dd4c6; } }
 
 // ellipsis between page runs
 .ellipsis { width: 24px; height: 32px; color: #c4b89e; font-weight: 900; letter-spacing: 1px; }
 
-// size changer trigger (showSizeChanger) — DatePicker trigger style
 .sizeTrigger {
-    height: 32px;
-    padding: 0 14px;
-    border: none;
-    border-radius: 50px;
-    background: #fffbe7;
-    color: #8a7b66;
-    font-size: 12px;
-    transition: box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    // hover: box-shadow 0 3px 0 0 #c4b89e + color #725d42
-    // focus-visible: 0 3px 0 0 #e0b800 + 0 0 0 3px rgba(255, 204, 0, 0.15) (same as trigger-open)
+    height: 34px;
+    padding: 0 12px;
+    border: 2px solid #e8dcc8;
+    border-radius: 12px;
+    background: #fff;
+    color: #725d42;
+    font-size: 13px;
+    &:focus-visible { outline: 2px solid #ffcc00; outline-offset: 1px; }
 }
 
-// size options — upward popover (bottom: calc(100% + 8px)), DatePicker panel style
 .sizeList {
-    padding: 8px;
-    background: #fffdf7;
-    border: 1.5px solid #e8dcc8;
-    border-radius: 20px;
+    position: fixed;
+    z-index: 999;
+    box-sizing: border-box;
+    overscroll-behavior: contain;
+    padding: 8px 0;
+    background: #ffeea0;
+    border-radius: 28px;
     box-shadow: 0 6px 18px rgba(61, 52, 40, 0.12);
-    animation: size-list-in 0.2s cubic-bezier(0.4, 0, 0.2, 1); // fade + rise 6px
+    animation: size-list-in 0.2s ease forwards;
 }
-.sizeOption       { min-width: 96px; padding: 7px 16px; border-radius: 10px; font-size: 13px; font-weight: 500;
-                    &:hover { background: #e6f9f6; color: #19c8b9; } }
-.sizeOptionActive { background: #19c8b9; color: #fff; font-weight: 700; &:hover { background: #3dd4c6; } }
+.sizeOption { min-width: 108px; padding: 8px 26px; font-size: 13px; font-weight: 500; }
+.sizeOption:hover, .sizeOptionActive { font-weight: 700; }
+.sizeOptionActive::after { height: 14px; background: #ffcc00; border-radius: 7px; opacity: 0.3; }
 
-// quick jumper input (showQuickJumper) — cream capsule, gold focus (same as trigger-open)
+// Quick jumper input (showQuickJumper)
 .jumperInput {
     width: 52px;
     height: 32px;
@@ -152,16 +148,18 @@ Source: `src/components/Pagination/pagination.module.less`. **Ghost-cell pager s
     font-size: 13px;
     font-weight: 700;
     text-align: center;
-    // focus: box-shadow 0 3px 0 0 #e0b800 + 0 0 0 3px rgba(255, 204, 0, 0.15)
+    outline: none;
+    caret-color: #725d42;
     // disabled: background #ece8dc, opacity 0.5
 }
 ```
 
 > **Key design decisions**:
-> - The pager deliberately reuses the DatePicker panel vocabulary (ghost cells, `#e6f9f6` hover, teal `#19c8b9` selection circle, `#fffdf7` popover with `#e8dcc8` border) so date grids and page grids read as the same product family.
+> - The page-size menu opens 8px above the trigger when it fits. Otherwise it opens on the side with more space. When neither side fits, the menu scrolls within the available height. Placement updates on scroll and viewport resize.
+> - A portal keeps the menu outside scrolling and clipped content. It mounts in the nearest Modal or Drawer mask, native dialog, or the document body. Inside the Drawer mask it uses `z-index: 1002` to clear the panel.
 > - Page runs follow the classic pager: first + last page always visible, current ±1 neighbourhood, `···` ellipses when `pageCount > 7`.
 > - `current` / `pageSize` are controlled when passed; otherwise internal state (`defaultCurrent` 1, `defaultPageSize` 10). `onChange(page, pageSize)` fires on both page and size changes; `onShowSizeChange(current, size)` only on size change, with `current` already clamped into the new page count.
-> - The size changer is a self-contained popover (click outside / Escape closes) rather than reusing `Select`, so the pager has no dependency on the form components.
+> - The page-size menu closes on an outside click, Escape, focus leaving the control or the trigger scrolling completely out of view. Escape returns focus to the trigger. Tab continues to the next control.
 > - a11y: root is `<nav aria-label="分页">`; the active page carries `aria-current="page"`; prev/next have `aria-label` and use native `disabled`; the jumper input has an `aria-label`.
 
 ## CodeBlock (dark theme, JSX/TS + shell tokenizer)

@@ -1,159 +1,143 @@
 import { useRef } from 'react';
+import { useIsomorphicLayoutEffect } from '../../internal/useIsomorphicLayoutEffect';
 import { runRule } from './validators';
-import type { FieldData, FormInstance, NamePath, RuleObject, Rules, ScrollOptions, ValidateError } from './types';
+import type {
+    FieldData,
+    FormInstance,
+    FormProps,
+    NamePath,
+    RuleRender,
+    Rules,
+    ScrollOptions,
+    ValidateInfo,
+} from './types';
 import { stringifyNamePath } from './types';
 
-// ============================================
-// 字段元数据 + 订阅
-// ============================================
-
 interface FieldMeta {
-    /** 字符串化的字段名（Map key） */
-    key: string;
-    /** 校验规则（render 函数已 resolve） */
     rules: Rules;
-    /** 初始值快照（用于 resetFields） */
     initialValue: unknown;
-    /** 是否已设置过 initialValue（避免覆盖） */
-    initialSet: boolean;
-    /** 字段所属 Form 触发 onValuesChange 时用：当前值 */
-    currentValue: unknown;
-    /** FormItem 订阅通知 */
     notify: () => void;
 }
 
-// ============================================
-// 内部 store 创建
-// ============================================
+export type FormCallbacks<T = Record<string, unknown>> = Pick<
+    FormProps<T>,
+    'onValuesChange' | 'onFinish' | 'onFinishFailed'
+>;
 
-interface FormStore {
-    registerField: (name: NamePath, rules: Rules, initialValue: unknown, notify: () => void) => void;
-    unregisterField: (name: NamePath) => void;
-    /** 当前是否已有该字段（用于 FormItem 初始化时避免覆盖 setFieldsValue） */
-    hasField: (name: NamePath) => boolean;
-    /** 更新字段的 rules（不重新注册） */
-    updateRules: (name: NamePath, rules: Rules) => void;
-    /** 通知所有已注册字段重新渲染 */
-    notifyAll: () => void;
-    /** 遍历字段元数据 */
-    forEachField: (cb: (meta: { key: string; rules: Rules; notify: () => void }) => void) => void;
+interface FormOptions extends FormCallbacks {
+    initialValues?: Record<string, unknown>;
 }
 
-function createFormStore(): FormStore {
-    const fields = new Map<string, FieldMeta>();
-
-    const notifyAll = (): void => {
-        fields.forEach((meta) => {
-            try {
-                meta.notify();
-            } catch {
-                // 单个 FormItem 通知失败不影响其他字段
-            }
-        });
-    };
-
-    const forEachField = (cb: (meta: { key: string; rules: Rules; notify: () => void }) => void): void => {
-        fields.forEach((meta) => {
-            cb({ key: meta.key, rules: meta.rules, notify: meta.notify });
-        });
-    };
-
-    return {
-        registerField(name, rules, initialValue, notify) {
-            const key = stringifyNamePath(name);
-            if (!fields.has(key)) {
-                fields.set(key, {
-                    key,
-                    rules,
-                    initialValue,
-                    initialSet: initialValue !== undefined,
-                    currentValue: initialValue,
-                    notify,
-                });
-            } else {
-                // 已存在：仅更新 rules 和 notify
-                const meta = fields.get(key);
-                if (meta) {
-                    meta.rules = rules;
-                    meta.notify = notify;
-                }
-            }
-        },
-        unregisterField(name) {
-            fields.delete(stringifyNamePath(name));
-        },
-        hasField(name) {
-            return fields.has(stringifyNamePath(name));
-        },
-        updateRules(name, rules) {
-            const key = stringifyNamePath(name);
-            const meta = fields.get(key);
-            if (meta) {
-                meta.rules = rules;
-            }
-        },
-        notifyAll,
-        forEachField,
-    };
+interface FormStore<T> {
+    registerField: (key: string, field: FieldMeta) => () => void;
+    updateRules: (key: string, rules: Rules) => void;
+    setInitialValues: (values: Record<string, unknown>) => void;
+    bindCallbacks: (callbacks: FormCallbacks<T>) => () => void;
 }
 
-// ============================================
-// Form 实例创建
-// ============================================
+export function getFormStore<T>(form: FormInstance<T>): FormStore<T> | undefined {
+    return (form as FormInstance<T> & { __store?: FormStore<T> }).__store;
+}
 
-/**
- * 把嵌套对象展平为 dot-path 形式，与 stringifyNamePath 配套。
- * 例：{ user: { name: 'tom', tags: ['a','b'] } } → { 'user.name': 'tom', 'user.tags': ['a','b'] }
- * - 数组当 leaf（不递归）
- * - null/undefined 当 leaf
- * - 已含 dot 的顶层 key 不再解析，按字面 key 写入
- */
-function flattenInitialValues(
-    values: Record<string, unknown>,
-    prefix = '',
-    out: Record<string, unknown> = {}
-): Record<string, unknown> {
-    for (const k of Object.keys(values)) {
-        const fullKey = prefix ? `${prefix}.${k}` : k;
-        const v = values[k];
-        if (v !== null && typeof v === 'object' && !Array.isArray(v)) {
-            flattenInitialValues(v as Record<string, unknown>, fullKey, out);
-        } else {
-            out[fullKey] = v;
-        }
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+    if (value === null || typeof value !== 'object') return false;
+    const prototype = Object.getPrototypeOf(value);
+    return prototype === Object.prototype || prototype === null;
+}
+
+// 初始值和校验都需要保留比较基准，调用方可能复用同一对象并修改其中的值。
+export function snapshotValue(value: unknown, seen = new Map<object, unknown>()): unknown {
+    if (value instanceof Date) return new Date(value.getTime());
+    if (!Array.isArray(value) && !isPlainObject(value)) return value;
+    if (seen.has(value)) return seen.get(value);
+    if (Array.isArray(value)) {
+        const copy: unknown[] = new Array(value.length);
+        seen.set(value, copy);
+        value.forEach((item, i) => {
+            copy[i] = snapshotValue(item, seen);
+        });
+        return copy;
+    }
+    const copy = { ...value };
+    seen.set(value, copy);
+    for (const key of Object.keys(copy)) copy[key] = snapshotValue(copy[key], seen);
+    return copy;
+}
+
+// JSON 序列化会把 Date 和对应的 ISO 字符串视为同一个值。
+export function sameFormValues(a: unknown, b: unknown, seen = new Map<object, object>()): boolean {
+    if (Object.is(a, b)) return true;
+    if (a instanceof Date && b instanceof Date) return Object.is(a.getTime(), b.getTime());
+    if (typeof a !== 'object' || !a || typeof b !== 'object' || !b) return false;
+    if (seen.get(a) === b) return true;
+    seen.set(a, b);
+    if (Array.isArray(a) && Array.isArray(b)) {
+        return a.length === b.length && a.every((item, index) => sameFormValues(item, b[index], seen));
+    }
+    if (!isPlainObject(a) || !isPlainObject(b)) return false;
+    const keys = Object.keys(a);
+    return (
+        keys.length === Object.keys(b).length &&
+        keys.every((key) => Object.prototype.hasOwnProperty.call(b, key) && sameFormValues(a[key], b[key], seen))
+    );
+}
+
+function flattenValues(values: Record<string, unknown>, prefix = '', out = new Map<string, unknown>()) {
+    for (const [key, value] of Object.entries(values)) {
+        const path = prefix ? `${prefix}.${key}` : key;
+        if (isPlainObject(value)) flattenValues(value, path, out);
+        else out.set(path, value);
     }
     return out;
 }
 
-interface FormOptions {
-    initialValues?: Record<string, unknown>;
-    onValuesChange?: (changed: Record<string, unknown>, all: Record<string, unknown>) => void;
-    onFinish?: (values: Record<string, unknown>) => void;
-    onFinishFailed?: (info: {
-        values: Record<string, unknown>;
-        errorFields: ValidateError[];
-        outOfDate: boolean;
-    }) => void;
-    /** 提交回调：Form 触发 submit 时调用（先校验） */
-    submit: () => void;
-}
-
-function createFormInstance(options: FormOptions): FormInstance {
-    const store = new Map<string, unknown>();
-    const initialStore = new Map<string, unknown>();
+function createFormInstance(options: { current: FormOptions | undefined }): FormInstance {
+    const defaults = flattenValues(options.current?.initialValues ?? {});
+    let initialStore = defaults;
+    const store = new Map(defaults);
+    const fields = new Map<string, FieldMeta>();
     const errorsStore = new Map<string, string[]>();
     const touchedSet = new Set<string>();
-    const validatingSet = new Set<string>();
-    const fieldStore = createFormStore();
+    const validating = new Map<string, symbol>();
+    let validationRevision = 0;
+    let callbacks: FormCallbacks = {};
 
-    // 初始值写入
-    if (options.initialValues) {
-        const flat = flattenInitialValues(options.initialValues);
-        Object.keys(flat).forEach((k) => {
-            store.set(k, flat[k]);
-            initialStore.set(k, flat[k]);
-        });
+    function notifyAll(): void {
+        fields.forEach((field) => field.notify());
     }
+
+    const fieldStore: FormStore<Record<string, unknown>> = {
+        registerField(key, field) {
+            validationRevision++;
+            fields.set(key, field);
+            if (!store.has(key) && field.initialValue !== undefined) {
+                writeValue(key, field.initialValue);
+                field.notify();
+            }
+            return () => {
+                if (fields.get(key) !== field) return;
+                fields.delete(key);
+                validating.delete(key);
+                validationRevision++;
+            };
+        },
+        updateRules(key, rules) {
+            const field = fields.get(key);
+            if (field) field.rules = rules;
+        },
+        setInitialValues(values) {
+            const flat = flattenValues(values);
+            initialStore = new Map([...defaults, ...flat]);
+            flat.forEach((value, key) => writeValue(key, value));
+            if (flat.size) notifyAll();
+        },
+        bindCallbacks(next) {
+            callbacks = next;
+            return () => {
+                if (callbacks === next) callbacks = {};
+            };
+        },
+    };
 
     function getFieldValue(name: NamePath): unknown {
         return store.get(stringifyNamePath(name));
@@ -174,42 +158,45 @@ function createFormInstance(options: FormOptions): FormInstance {
         return result;
     }
 
+    function writeValue(key: string, value: unknown): void {
+        if (store.has(key) && Object.is(store.get(key), value)) return;
+        store.set(key, value);
+        validationRevision++;
+        validating.delete(key);
+    }
+
     function setFieldValue(name: NamePath, value: unknown): void {
         const key = stringifyNamePath(name);
         const prev = store.get(key);
-        store.set(key, value);
+        writeValue(key, value);
         touchedSet.add(key);
-        // 通知对应 FormItem
-        fieldStore.forEachField((meta) => {
-            if (meta.key === key) meta.notify();
-        });
+        fields.get(key)?.notify();
         if (prev !== value) {
-            options.onValuesChange?.({ [key]: value }, getFieldsValue(true));
+            (callbacks.onValuesChange ?? options.current?.onValuesChange)?.({ [key]: value }, getFieldsValue(true));
         }
     }
 
     function setFieldsValue(values: Record<string, unknown>): void {
-        const flat = flattenInitialValues(values);
-        Object.keys(flat).forEach((k) => {
-            store.set(k, flat[k]);
-            // 首次写入时同步到 initialStore（resetFields 用）
-            if (!initialStore.has(k)) {
-                initialStore.set(k, flat[k]);
-            }
-        });
-        // 通知所有字段
-        fieldStore.notifyAll();
+        flattenValues(values).forEach((value, key) => writeValue(key, value));
+        notifyAll();
     }
 
     function resetFields(nameList?: NamePath[]): void {
-        const keys = nameList ? nameList.map(stringifyNamePath) : Array.from(store.keys());
-        keys.forEach((k) => {
-            // 还原到 initialStore 记录的值；没有记录则清空
-            store.set(k, initialStore.get(k));
-            errorsStore.delete(k);
-            touchedSet.delete(k);
+        // 未输入的必填字段也可能已经有校验状态，但还没有写入 store。
+        const keys = nameList
+            ? new Set(nameList.map(stringifyNamePath))
+            : new Set([...store.keys(), ...fields.keys(), ...errorsStore.keys(), ...touchedSet, ...validating.keys()]);
+        validationRevision++;
+        keys.forEach((key) => {
+            const field = fields.get(key);
+            const initialValue = initialStore.has(key) ? initialStore.get(key) : field?.initialValue;
+            if (initialValue === undefined && !initialStore.has(key)) store.delete(key);
+            else store.set(key, initialValue);
+            validating.delete(key);
+            errorsStore.delete(key);
+            touchedSet.delete(key);
+            field?.notify();
         });
-        fieldStore.notifyAll();
     }
 
     function isFieldTouched(name: NamePath): boolean {
@@ -217,7 +204,7 @@ function createFormInstance(options: FormOptions): FormInstance {
     }
 
     function isFieldValidating(name: NamePath): boolean {
-        return validatingSet.has(stringifyNamePath(name));
+        return validating.has(stringifyNamePath(name));
     }
 
     function getFieldError(name: NamePath): string[] | undefined {
@@ -227,101 +214,145 @@ function createFormInstance(options: FormOptions): FormInstance {
     function setFields(fields: FieldData[]): void {
         fields.forEach((f) => {
             const key = stringifyNamePath(f.name);
-            if (f.value !== undefined) store.set(key, f.value);
+            if ('value' in f) writeValue(key, f.value);
             if (f.errors !== undefined) {
                 if (f.errors.length === 0) errorsStore.delete(key);
                 else errorsStore.set(key, f.errors);
             }
             if (f.touched) touchedSet.add(key);
-            if (f.validating) validatingSet.add(key);
-            else validatingSet.delete(key);
+            else if (f.touched === false) touchedSet.delete(key);
+            if (f.validating) validating.set(key, Symbol());
+            else if (f.validating === false || f.errors !== undefined) validating.delete(key);
         });
-        fieldStore.notifyAll();
+        notifyAll();
+    }
+
+    function resolveRule(entry: RuleRender) {
+        try {
+            const rule = typeof entry === 'function' ? entry(formInstance) : entry;
+            // 工厂可以每次返回新的内联函数，复核期间用工厂本身标识规则来源。
+            const settings = { ...rule, pattern: rule.pattern?.toString(), validator: !!rule.validator };
+            return {
+                rule,
+                settings,
+                validator: rule.validator,
+                source: typeof entry === 'function' ? entry : rule.validator,
+            };
+        } catch (e) {
+            const error = e instanceof Error ? e.message : String(e);
+            return { error, settings: error };
+        }
+    }
+
+    type ResolvedRule = ReturnType<typeof resolveRule>;
+    type CheckedRule = { resolved: ResolvedRule; error?: string };
+
+    async function ruleError(resolved: ResolvedRule, value: unknown) {
+        if (resolved.error !== undefined) return resolved.error;
+        try {
+            await runRule(resolved.rule, value);
+        } catch (e) {
+            return e instanceof Error ? e.message : String(e);
+        }
     }
 
     async function validateFields(nameList?: NamePath[]): Promise<Record<string, unknown>> {
-        const targetMetas: { key: string; rules: Rules }[] = [];
-        fieldStore.forEachField((meta) => {
-            if (!nameList || nameList.some((n) => stringifyNamePath(n) === meta.key)) {
-                targetMetas.push({ key: meta.key, rules: meta.rules });
+        // 规则可以读取其他字段，且提交值包含未注册字段，不能只比较当前字段的值。
+        const current = getFieldsValue(true);
+        const values = snapshotValue(current) as Record<string, unknown>;
+        const revision = validationRevision;
+        const targets: { key: string; field: FieldMeta; checks: CheckedRule[] }[] = [];
+        fields.forEach((field, key) => {
+            if (!nameList || nameList.some((n) => stringifyNamePath(n) === key)) {
+                targets.push({ key, field, checks: [] });
             }
         });
 
-        // 标记 validating
-        targetMetas.forEach((m) => validatingSet.add(m.key));
-        fieldStore.notifyAll();
+        // 同值也可能重复校验；互不重叠的字段则可以并行校验。
+        const token = Symbol();
+        targets.forEach(({ key }) => validating.set(key, token));
+        notifyAll();
 
-        const errorFields: ValidateError[] = [];
-        await Promise.all(
-            targetMetas.map(async (meta) => {
-                const value = store.get(meta.key);
-                const ruleList = meta.rules;
-                const errs: string[] = [];
-                for (const r of ruleList) {
-                    const rule: RuleObject = typeof r === 'function' ? r(formInstance) : r;
-                    try {
-                        await runRule(rule, value);
-                    } catch (e) {
-                        errs.push(e instanceof Error ? e.message : String(e));
-                    }
+        const results = await Promise.all(
+            targets.map(async ({ key, field, checks }) => {
+                const value = store.has(key) ? values[key] : undefined;
+                const errors: string[] = [];
+                for (const r of field.rules) {
+                    if (revision !== validationRevision || validating.get(key) !== token) break;
+                    const resolved = resolveRule(r);
+                    const error = await ruleError(resolved, value);
+                    checks.push({ resolved, error });
+                    if (error !== undefined) errors.push(error);
                 }
-                if (errs.length > 0) {
-                    errorsStore.set(meta.key, errs);
-                    touchedSet.add(meta.key);
-                    errorFields.push({ name: meta.key, errors: errs });
-                } else {
-                    errorsStore.delete(meta.key);
-                }
+                return { name: key, errors };
             })
         );
 
-        targetMetas.forEach((m) => validatingSet.delete(m.key));
-        fieldStore.notifyAll();
-
-        if (errorFields.length > 0) {
-            const err = new Error('Validation failed') as Error & {
-                errorFields: ValidateError[];
-                values: Record<string, unknown>;
-            };
-            err.errorFields = errorFields;
-            err.values = getFieldsValue(true);
-            throw err;
+        // 内联 validator 随父组件重渲染换引用时，只复核变化的规则一次。结论改变或复核
+        // 期间规则再次被替换时丢弃旧结果，避免不稳定的回调导致无限重试。
+        function isStale(rechecks?: (() => Promise<boolean>)[]) {
+            if (revision !== validationRevision || !sameFormValues(values, current)) return true;
+            for (const { key, field, checks } of targets) {
+                if (validating.get(key) !== token || field.rules.length !== checks.length) return true;
+                for (const [index, entry] of field.rules.entries()) {
+                    const check = checks[index];
+                    const latest = resolveRule(entry);
+                    if (!sameFormValues(check.resolved.settings, latest.settings)) return true;
+                    if (!rechecks) {
+                        if (latest.source !== check.resolved.source) return true;
+                        continue;
+                    }
+                    if (latest.validator !== check.resolved.validator) {
+                        rechecks.push(async () => (await ruleError(latest, values[key])) !== check.error);
+                    }
+                    check.resolved = latest;
+                }
+            }
+            return false;
         }
-        return getFieldsValue(true);
+
+        const rechecks: (() => Promise<boolean>)[] = [];
+        let outOfDate = isStale(rechecks);
+        if (!outOfDate && rechecks.length) {
+            const changed = await Promise.all(rechecks.map((check) => check()));
+            outOfDate = changed.some(Boolean) || isStale();
+        }
+        for (const { name, errors } of results) {
+            if (validating.get(name) === token) validating.delete(name);
+            if (outOfDate) continue;
+            if (errors.length) {
+                errorsStore.set(name, errors);
+                touchedSet.add(name);
+            } else {
+                errorsStore.delete(name);
+            }
+        }
+        notifyAll();
+
+        const errorFields = outOfDate ? [] : results.filter(({ errors }) => errors.length > 0);
+        if (outOfDate || errorFields.length) {
+            throw Object.assign(new Error('Validation failed'), { values, errorFields, outOfDate });
+        }
+        return values;
     }
 
     function submit(): void {
+        const owner = callbacks;
         validateFields()
             .then((values) => {
-                options.onFinish?.(values);
+                if (owner !== callbacks) return;
+                (owner.onFinish ?? options.current?.onFinish)?.(values);
             })
-            .catch((err: Error & { errorFields?: ValidateError[]; values?: Record<string, unknown> }) => {
+            .catch((err: ValidateInfo) => {
+                if (owner !== callbacks) return;
                 if (err && err.errorFields && err.values !== undefined) {
-                    options.onFinishFailed?.({
+                    (owner.onFinishFailed ?? options.current?.onFinishFailed)?.({
                         values: err.values,
                         errorFields: err.errorFields,
-                        outOfDate: false,
+                        outOfDate: err.outOfDate,
                     });
                 }
             });
-    }
-
-    /**
-     * 由 <Form> 注入最新回调引用，避免 options 闭包过期。
-     * 也用于支持受控 form（form 实例由 useForm 创建，Form 组件后续桥接 onFinish 等）。
-     */
-    function bindCallbacks(c: {
-        onFinish?: (values: Record<string, unknown>) => void;
-        onFinishFailed?: (info: {
-            values: Record<string, unknown>;
-            errorFields: ValidateError[];
-            outOfDate: boolean;
-        }) => void;
-        onValuesChange?: (changed: Record<string, unknown>, all: Record<string, unknown>) => void;
-    }): void {
-        if (c.onFinish) options.onFinish = c.onFinish;
-        if (c.onFinishFailed) options.onFinishFailed = c.onFinishFailed;
-        if (c.onValuesChange) options.onValuesChange = c.onValuesChange;
     }
 
     function scrollToField(name: NamePath, _options?: ScrollOptions): void {
@@ -334,7 +365,8 @@ function createFormInstance(options: FormOptions): FormInstance {
         }
     }
 
-    const formInstance: FormInstance = {
+    const formInstance: FormInstance & { __store: typeof fieldStore } = {
+        __store: fieldStore,
         getFieldValue,
         getFieldsValue,
         setFieldValue,
@@ -349,27 +381,17 @@ function createFormInstance(options: FormOptions): FormInstance {
         scrollToField,
     };
 
-    // 暴露内部 store 给 FormItem 使用（避免循环依赖，靠一个特殊 prop）
-    (formInstance as unknown as { __store: FormStore }).__store = fieldStore;
-    // 暴露 bind 钩子供 <Form> 注入回调
-    (formInstance as unknown as { __bindCallbacks: typeof bindCallbacks }).__bindCallbacks = bindCallbacks;
-
     return formInstance;
 }
 
-// ============================================
-// useForm hook
-// ============================================
-
-export function useForm<T = Record<string, unknown>>(options?: Omit<FormOptions, 'submit'>): [FormInstance<T>] {
+export function useForm<T = Record<string, unknown>>(options?: FormOptions): [FormInstance<T>] {
+    const optionsRef = useRef(options);
+    useIsomorphicLayoutEffect(() => {
+        optionsRef.current = options;
+    }, [options]);
     const formRef = useRef<FormInstance<T> | null>(null);
     if (!formRef.current) {
-        // 首次渲染创建实例；submit 由 Form 组件绑定
-        const inst = createFormInstance({
-            ...(options as FormOptions | undefined),
-            submit: () => inst.submit(),
-        });
-        formRef.current = inst as unknown as FormInstance<T>;
+        formRef.current = createFormInstance(optionsRef) as FormInstance<T>;
     }
-    return [formRef.current as FormInstance<T>];
+    return [formRef.current];
 }

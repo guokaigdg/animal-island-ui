@@ -60,23 +60,17 @@ box-shadow: var(--animal-shadow-sm); /* falls back to the resting state */
 
 > Never carry the primary `0 5px / 6px / 1px #bdaea0` stack over to default / dashed — the whole thing turns too heavy and too cartoonish.
 
-**loading diagonal-stripe animation (exact values):**
+**Loading buttons** use native disabled semantics to block clicks and keyboard submission. The button stays at full opacity and a clockwise 28px DonutIcon replaces its icon.
 
 ```css
 background: #0ec4b6;
 border: 4px solid #4de2da;
 color: #fff;
-background-image: repeating-linear-gradient(-45deg, #0ec4b6, #0ec4b6 10px, #01b0a7 10px, #01b0a7 20px);
-background-size: 28.28px 28.28px;
-animation: animal-btn-loading 1s linear infinite;
+box-shadow: none;
+pointer-events: none;
 
-@keyframes animal-btn-loading {
-    0% {
-        background-position: 0 0;
-    }
-    100% {
-        background-position: -28.28px 0;
-    }
+.btn-loading-icon {
+    animation: animal-btn-spin 2.5s linear infinite;
 }
 ```
 

@@ -13,6 +13,29 @@ const items: TabItem[] = [
 ];
 
 describe('Tabs', () => {
+    it('异步加载和移除当前项后首项可操作，不额外触发 onChange', async () => {
+        const user = setup();
+        const onChange = vi.fn();
+        const { rerender } = render(<Tabs items={[]} onChange={onChange} />);
+        rerender(<Tabs items={items} onChange={onChange} />);
+        expect(screen.getByRole('tabpanel')).toHaveTextContent('PaneA');
+        await user.tab();
+        expect(screen.getByRole('tab', { name: 'Apple' })).toHaveFocus();
+        await user.keyboard('{ArrowRight}');
+        expect(screen.getByRole('tabpanel')).toHaveTextContent('PaneB');
+        rerender(<Tabs items={[items[2]]} onChange={onChange} />);
+        expect(screen.getByRole('tabpanel')).toHaveTextContent('PaneC');
+        expect(onChange).toHaveBeenCalledTimes(1);
+    });
+
+    it('异步加载保留指定的默认项，受控模式不自行切换', () => {
+        const { rerender } = render(<Tabs items={[]} defaultActiveKey="b" />);
+        rerender(<Tabs items={items} defaultActiveKey="b" />);
+        expect(screen.getByRole('tabpanel')).toHaveTextContent('PaneB');
+        rerender(<Tabs items={items} activeKey="missing" />);
+        expect(screen.queryByRole('tab', { selected: true })).toBeNull();
+    });
+
     it('默认渲染第一个 tab 的内容', () => {
         render(<Tabs items={items} />);
         expect(screen.getByTestId('pane-a')).toBeInTheDocument();

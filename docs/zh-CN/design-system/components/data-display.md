@@ -57,6 +57,8 @@ backdrop-filter: blur(2px);
 color: #19c8b9;
 ```
 
+**滚动与固定列**　`scroll.x` 设置表格最小宽度，`scroll.y` 设置滚动区最大高度。数字按 px 处理，也可传入 CSS 长度。分页栏位于滚动区外。左右固定列的表头和数据格均使用 `position: sticky`，同侧多列按渲染宽度累加偏移。固定列使用不透明底色，普通行为 `rgb(247, 243, 223)`，条纹行为 `rgb(248, 246, 233)`，悬停时为 `#ece4cc`。
+
 **内置分页** — 传入 `pagination`（`PaginationProps` 对象，默认 `false` 关闭），Table 在客户端对 `dataSource` 切片，并在外壳内部渲染 `Pagination` 底部条：
 
 ```css
@@ -70,7 +72,7 @@ padding: 10px 16px 8px;
 
 ## Pagination（幽灵格子分页器，DatePicker 视觉语言）
 
-源码：`src/components/Pagination/pagination.module.less`。**与 DatePicker 面板同语言的幽灵格子分页器**：透明底页码格子 hover 浅青色，当前页为青色正圆实底；每页条数切换器 / 跳转输入框沿用 DatePicker 触发区的奶油胶囊 + 3px 硬底阴影。页数超过 7 时显示省略号。
+分页器样式见 `src/components/Pagination/pagination.module.less`。圆形页码按钮默认使用琥珀色，也可通过 `variant="teal"` 使用青色。每页条数菜单沿用 Select 的白底触发按钮和黄色弹层。
 
 ```less
 // 根节点 — inline-flex 行，gap 2px，颜色 #725d42
@@ -97,51 +99,45 @@ padding: 10px 16px 8px;
     font-size: 13px;
     font-weight: 500;
     transition: all 0.15s ease;
-    // hover（非当前页、非禁用）：背景 #e6f9f6 + 文字 #19c8b9（同 dayCell:hover）
+    // hover（可用的非当前页）在 orange 下为 #ffd54f，teal 下为 #e6f9f6 和 #19c8b9 文字
     // focus-visible：outline 2px solid #ffcc00，offset 1
     // disabled：文字 #d4c9b4，cursor not-allowed，背景保持透明
 }
 
-// 当前页 — 青色正圆实底白字（同 dayCellSelected）
-.active {
-    background: #19c8b9;
-    color: #fff;
-    font-weight: 700;
-    cursor: default;
-    &:hover { background: #3dd4c6; } // 加深，无位移
-}
+.active { color: #fff; font-weight: 700; cursor: default; }
+.orange .active { background: #ffc107; &:hover { background: #ffb400; } }
+.teal .active { background: #19c8b9; &:hover { background: #3dd4c6; } }
 
 // 页码区间之间的省略号
 .ellipsis { width: 24px; height: 32px; color: #c4b89e; font-weight: 900; letter-spacing: 1px; }
 
-// 每页条数触发器（showSizeChanger）— DatePicker 触发区样式
 .sizeTrigger {
-    height: 32px;
-    padding: 0 14px;
-    border: none;
-    border-radius: 50px;
-    background: #fffbe7;
-    color: #8a7b66;
-    font-size: 12px;
-    transition: box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    // hover：box-shadow 0 3px 0 0 #c4b89e + 文字 #725d42
-    // focus-visible：0 3px 0 0 #e0b800 + 0 0 0 3px rgba(255, 204, 0, 0.15)（同 trigger-open）
+    height: 34px;
+    padding: 0 12px;
+    border: 2px solid #e8dcc8;
+    border-radius: 12px;
+    background: #fff;
+    color: #725d42;
+    font-size: 13px;
+    &:focus-visible { outline: 2px solid #ffcc00; outline-offset: 1px; }
 }
 
-// 选项列表 — 向上弹出（bottom: calc(100% + 8px)），DatePicker panel 样式
 .sizeList {
-    padding: 8px;
-    background: #fffdf7;
-    border: 1.5px solid #e8dcc8;
-    border-radius: 20px;
+    position: fixed;
+    z-index: 999;
+    box-sizing: border-box;
+    overscroll-behavior: contain;
+    padding: 8px 0;
+    background: #ffeea0;
+    border-radius: 28px;
     box-shadow: 0 6px 18px rgba(61, 52, 40, 0.12);
-    animation: size-list-in 0.2s cubic-bezier(0.4, 0, 0.2, 1); // 淡入 + 上浮 6px
+    animation: size-list-in 0.2s ease forwards;
 }
-.sizeOption       { min-width: 96px; padding: 7px 16px; border-radius: 10px; font-size: 13px; font-weight: 500;
-                    &:hover { background: #e6f9f6; color: #19c8b9; } }
-.sizeOptionActive { background: #19c8b9; color: #fff; font-weight: 700; &:hover { background: #3dd4c6; } }
+.sizeOption { min-width: 108px; padding: 8px 26px; font-size: 13px; font-weight: 500; }
+.sizeOption:hover, .sizeOptionActive { font-weight: 700; }
+.sizeOptionActive::after { height: 14px; background: #ffcc00; border-radius: 7px; opacity: 0.3; }
 
-// 快速跳转输入框（showQuickJumper）— 奶油胶囊 + 金色 focus（同 trigger-open）
+// 快速跳转输入框（showQuickJumper）
 .jumperInput {
     width: 52px;
     height: 32px;
@@ -152,16 +148,18 @@ padding: 10px 16px 8px;
     font-size: 13px;
     font-weight: 700;
     text-align: center;
-    // focus：box-shadow 0 3px 0 0 #e0b800 + 0 0 0 3px rgba(255, 204, 0, 0.15)
+    outline: none;
+    caret-color: #725d42;
     // disabled：背景 #ece8dc，opacity 0.5
 }
 ```
 
 > **关键设计决策**：
-> - 分页器刻意复用 DatePicker 面板语言（幽灵格子、`#e6f9f6` hover、青色 `#19c8b9` 选中圆、`#fffdf7` 弹层 + `#e8dcc8` 边框），让日期网格与页码网格读起来是同一个产品家族。
+> - 每页条数菜单与触发按钮间距为 8px。上方能放下完整菜单时向上展开，否则选择空间更大的一侧。上下空间都不足时，菜单限制高度并允许内部滚动。滚动页面或调整视口大小时重新计算位置。
+> - 菜单通过 Portal 避开滚动区和内容裁剪，挂载在最近的 Modal 或 Drawer 遮罩、原生 dialog 或 document.body 下。在 Drawer 遮罩内使用 `z-index: 1002`，保持在抽屉面板上方。
 > - 页码序列遵循经典分页器：首尾页恒显、当前页 ±1 邻域、`pageCount > 7` 时显示 `···` 省略号。
 > - `current` / `pageSize` 传入即受控；否则走内部状态（`defaultCurrent` 1、`defaultPageSize` 10）。页码与每页条数变化都会触发 `onChange(page, pageSize)`；仅每页条数变化触发 `onShowSizeChange(current, size)`，其中 `current` 已按新页数收敛。
-> - 每页条数切换器为自包含弹层（点击外部 / Escape 关闭），不复用 `Select`，分页器因此不依赖表单组件。
+> - 点击外部、按 Esc、焦点移出控件或触发按钮完全滚出可见区域时，每页条数菜单关闭。Esc 将焦点还给触发按钮，Tab 继续移到下一个控件。
 > - a11y：根节点为 `<nav aria-label="分页">`；当前页带 `aria-current="page"`；前后翻页按钮带 `aria-label` 并使用原生 `disabled`；跳转输入框带 `aria-label`。
 
 ## CodeBlock（深色主题，JSX/TS + shell 分词）

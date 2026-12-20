@@ -56,7 +56,13 @@ export const Button: React.FC<ButtonProps> = ({
         .join(' ');
 
     return (
-        <button type={htmlType} className={classNames} disabled={disabled} {...rest}>
+        <button
+            type={htmlType}
+            className={classNames}
+            disabled={disabled || loading}
+            aria-busy={loading || undefined}
+            {...rest}
+        >
             {loading ? (
                 <span className={styles['btn-icon']} aria-hidden>
                     <DonutIcon size={28} className={styles['btn-loading-icon']} />
