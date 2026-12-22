@@ -78,6 +78,7 @@ interface PaginationProps {
 ```
 
 Pagination uses amber by default and supports `variant="teal"`. The first and last pages stay visible. Pass `current` and `pageSize` to control them independently.
+With `showQuickJumper`, Enter or blur applies the page number. Enter in the jumper prevents implicit form submission.
 
 The page-size menu uses a portal to avoid clipping inside scroll containers, Modal and Drawer. It opens above the trigger when it fits. Otherwise it uses the side with more room and scrolls if needed. Clicking outside, pressing Escape or moving focus away closes it. The pager uses `<nav aria-label="分页">`, `aria-current="page"` and native disabled buttons.
 

@@ -266,7 +266,9 @@ const QuickJumper: React.FC<{ disabled?: boolean; onJump: (page: number) => void
                 aria-label="跳转到指定页"
                 onChange={(e) => setText(e.target.value.replace(/[^\d]/g, ''))}
                 onKeyDown={(e) => {
-                    if (e.key === 'Enter') jump();
+                    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+                    e.preventDefault();
+                    jump();
                 }}
                 onBlur={jump}
             />

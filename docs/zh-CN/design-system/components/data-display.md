@@ -160,6 +160,7 @@ padding: 10px 16px 8px;
 > - 页码序列遵循经典分页器：首尾页恒显、当前页 ±1 邻域、`pageCount > 7` 时显示 `···` 省略号。
 > - `current` / `pageSize` 传入即受控；否则走内部状态（`defaultCurrent` 1、`defaultPageSize` 10）。页码与每页条数变化都会触发 `onChange(page, pageSize)`；仅每页条数变化触发 `onShowSizeChange(current, size)`，其中 `current` 已按新页数收敛。
 > - 点击外部、按 Esc、焦点移出控件或触发按钮完全滚出可见区域时，每页条数菜单关闭。Esc 将焦点还给触发按钮，Tab 继续移到下一个控件。
+> - 快速跳转输入框在按 Enter 或失焦时跳页。在框内按 Enter 会阻止外层表单的隐式提交。
 > - a11y：根节点为 `<nav aria-label="分页">`；当前页带 `aria-current="page"`；前后翻页按钮带 `aria-label` 并使用原生 `disabled`；跳转输入框带 `aria-label`。
 
 ## CodeBlock（深色主题，JSX/TS + shell 分词）

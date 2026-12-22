@@ -160,6 +160,7 @@ The styles in `src/components/Pagination/pagination.module.less` give the circul
 > - Page runs follow the classic pager: first + last page always visible, current ±1 neighbourhood, `···` ellipses when `pageCount > 7`.
 > - `current` / `pageSize` are controlled when passed; otherwise internal state (`defaultCurrent` 1, `defaultPageSize` 10). `onChange(page, pageSize)` fires on both page and size changes; `onShowSizeChange(current, size)` only on size change, with `current` already clamped into the new page count.
 > - The page-size menu closes on an outside click, Escape, focus leaving the control or the trigger scrolling completely out of view. Escape returns focus to the trigger. Tab continues to the next control.
+> - The quick jumper changes page on Enter or blur. Pressing Enter in this input prevents the enclosing form's implicit submission.
 > - a11y: root is `<nav aria-label="分页">`; the active page carries `aria-current="page"`; prev/next have `aria-label` and use native `disabled`; the jumper input has an `aria-label`.
 
 ## CodeBlock (dark theme, JSX/TS + shell tokenizer)
