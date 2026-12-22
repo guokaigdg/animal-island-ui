@@ -10,7 +10,7 @@
 - `css: true` —— CSS Modules 在测试中真实编译，`styles['x']` 解析出的就是构建产出的哈希类名。
 - `include: ['src/**/*.{test,spec}.{ts,tsx}']`；`@` 与 `@test` 别名与构建配置保持一致。
 - 公共工具：`test/utils.tsx`（`setup()` 封装 `userEvent`）与 `test/components.tsx`。
-- `vitest.a11y.config.ts` 是独立配置，唯一区别是 `include: ['test/a11y.test.tsx']`，让 a11y 用例不进 `npm run test:run`。
+- `vitest.a11y.config.ts` 是独立配置，唯一区别是 `include: ['test/a11y.test.tsx']`，`npm run test:run` 先运行单测，再单独运行这套无障碍用例。
 
 ## 覆盖率
 
@@ -31,7 +31,7 @@
 
 `npm run test:a11y` 运行 `test/a11y.test.tsx`：一轮 axe-core 扫描，每个组件一个 `it()`，断言在 WCAG 2.1 AA 下零违规。新增组件就要在那里补一个用例。
 
-- 通过 portal 渲染的组件（Modal、Drawer、Notification）必须把 `document.body` 作为 axe 的根节点；它们的产物挂载在 render 容器之外，否则扫描不到。
+- 通过 Portal 渲染的组件必须把 `document.body` 作为 axe 的根节点。检查展开的 Select、DatePicker 或 TimePicker 时，先确认菜单选项或面板已挂载。
 - jsdom 无法满足的规则已在公共 `axeOptions` 中关闭（`color-contrast`、`landmark-one-main`、`page-has-heading-one`、`region`、`bypass`、`document-title`、`html-has-lang`、`html-lang-valid`、`meta-viewport`）—— 往这个列表里加规则前，先看 `test/a11y.test.tsx` 顶部的注释。
 - 浮层必须把焦点关在自己内部：`src/components/Modal/Modal.tsx` 实现了 Tab / Shift+Tab 焦点陷阱并在关闭时恢复焦点。新增的交互组件不要引入新的焦点逃逸。
 

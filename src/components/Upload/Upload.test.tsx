@@ -250,6 +250,141 @@ describe('Upload', () => {
         });
     });
 
+    describe('异步选择文件', () => {
+        beforeEach(() => {
+            vi.useRealTimers();
+        });
+
+        it.each(['先完成', '后完成'])('maxCount=1 时旧选择的校验%s，仅上传新选择', async (order) => {
+            const user = setup();
+            const first = deferred<boolean>();
+            const second = deferred<boolean>();
+            const onChange = vi.fn();
+            const customRequest = vi.fn();
+            const { container } = render(
+                <Upload
+                    maxCount={1}
+                    beforeUpload={(file) => (file.name === 'a.png' ? first.promise : second.promise)}
+                    customRequest={customRequest}
+                    onChange={onChange}
+                />
+            );
+            const input = getInput(container);
+            await user.upload(input, makeFile('a.png', 'image/png'));
+            const latest = makeFile('b.txt');
+            await user.upload(input, latest);
+            if (order === '先完成') await act(async () => first.resolve(true));
+            await act(async () => second.resolve(true));
+            if (order === '后完成') await act(async () => first.resolve(true));
+            expect(customRequest).toHaveBeenCalledOnce();
+            expect(customRequest.mock.calls[0][0].file).toBe(latest);
+            expect(onChange).toHaveBeenCalledOnce();
+            expect(screen.getByText('b.txt')).toBeInTheDocument();
+            expect(screen.queryByText('a.png')).not.toBeInTheDocument();
+            expect(URL.createObjectURL).not.toHaveBeenCalled();
+        });
+
+        it('新选择未通过校验时保留已有文件，不恢复被取代的待校验文件', async () => {
+            const user = setup();
+            const first = deferred<boolean>();
+            const customRequest = vi.fn();
+            const { container } = render(
+                <Upload
+                    maxCount={1}
+                    defaultFileList={[{ uid: 'saved', name: 'saved.txt', status: 'done' }]}
+                    beforeUpload={(file) => (file.name === 'a.txt' ? first.promise : false)}
+                    customRequest={customRequest}
+                />
+            );
+            await user.upload(getInput(container), makeFile('a.txt'));
+            await user.upload(getInput(container), makeFile('b.txt'));
+            await act(async () => first.resolve(true));
+            expect(screen.getByText('saved.txt')).toBeInTheDocument();
+            expect(customRequest).not.toHaveBeenCalled();
+        });
+
+        it('队列等待期间卸载，不为待添加文件生成缩略图或发起上传', async () => {
+            const user = setup();
+            const first = deferred<boolean>();
+            const customRequest = vi.fn();
+            const onChange = vi.fn();
+            const { container, unmount } = render(
+                <Upload
+                    maxCount={2}
+                    beforeUpload={(file) => (file.name === 'a.txt' ? first.promise : true)}
+                    customRequest={customRequest}
+                    onChange={onChange}
+                />
+            );
+            await user.upload(getInput(container), makeFile('a.txt'));
+            await user.upload(getInput(container), makeFile('b.png', 'image/png'));
+            unmount();
+            await act(async () => first.resolve(true));
+            expect(URL.createObjectURL).not.toHaveBeenCalled();
+            expect(customRequest).not.toHaveBeenCalled();
+            expect(onChange).not.toHaveBeenCalled();
+        });
+
+        it('可追加多个文件时，后一次选择不取消仍在校验的文件', async () => {
+            const user = setup();
+            const first = deferred<boolean>();
+            const customRequest = vi.fn();
+            const { container } = render(
+                <Upload
+                    maxCount={2}
+                    beforeUpload={(file) => (file.name === 'a.txt' ? first.promise : true)}
+                    customRequest={customRequest}
+                />
+            );
+            await user.upload(getInput(container), makeFile('a.txt'));
+            await user.upload(getInput(container), makeFile('b.txt'));
+            await act(async () => first.resolve(true));
+            expect(customRequest).toHaveBeenCalledTimes(2);
+            expect(customRequest.mock.calls.map(([request]) => request.file.name)).toEqual(['a.txt', 'b.txt']);
+            expect(screen.getByText('a.txt')).toBeInTheDocument();
+            expect(screen.getByText('b.txt')).toBeInTheDocument();
+        });
+
+        it.each([true, false])('只剩一个名额时先选的文件校验结果为 %s，按选择顺序分配名额', async (valid) => {
+            const user = setup();
+            const first = deferred<boolean>();
+            const a = makeFile('a.txt');
+            const b = makeFile('b.png', 'image/png');
+            const beforeUpload = vi.fn((file: File) => (file === a ? first.promise : true));
+            const customRequest = vi.fn();
+            const onExceed = vi.fn();
+            const onChange = vi.fn();
+            const { container } = render(
+                <Upload
+                    maxCount={2}
+                    defaultFileList={[{ uid: 'saved', name: 'saved.txt', status: 'done' }]}
+                    beforeUpload={beforeUpload}
+                    customRequest={customRequest}
+                    onChange={onChange}
+                    onExceed={onExceed}
+                />
+            );
+            await user.upload(getInput(container), a);
+            await user.upload(getInput(container), b);
+            expect(beforeUpload).toHaveBeenCalledTimes(2);
+            expect(customRequest).not.toHaveBeenCalled();
+            expect(URL.createObjectURL).not.toHaveBeenCalled();
+
+            await act(async () => first.resolve(valid));
+            expect(customRequest).toHaveBeenCalledOnce();
+            expect(customRequest.mock.calls[0][0].file).toBe(valid ? a : b);
+            expect(onChange).toHaveBeenCalledOnce();
+            const list = onChange.mock.calls[0][0].fileList;
+            expect(list.map((file: UploadFile) => file.name)).toEqual(['saved.txt', valid ? 'a.txt' : 'b.png']);
+            if (valid) {
+                expect(onExceed).toHaveBeenCalledWith([b], list);
+                expect(URL.createObjectURL).not.toHaveBeenCalled();
+            } else {
+                expect(onExceed).not.toHaveBeenCalled();
+            }
+        });
+    });
+
     describe('controlled mode', () => {
         it('renders fileList from props and does not mutate it internally', () => {
             const controlled = [{ uid: 'u1', name: 'remote.png', status: 'done' as const, percent: 100 }];
@@ -452,12 +587,16 @@ describe('Upload', () => {
             expect((latestXhr.sentForm as FormData).get('sign')).toBe('async-sign');
         });
 
-        it('marks error when the resolved action is empty (no silent 0% spin)', async () => {
+        it.each([
+            { source: '直接传入', action: '' },
+            { source: '函数返回', action: () => '' },
+        ])('$source的上传地址为空时上报失败，不进入模拟上传', async ({ action }) => {
+            vi.useRealTimers();
+            const user = setup();
             const onChange = vi.fn();
-            const { container } = render(<Upload action={() => ''} onChange={onChange} />);
-            await pickFilesAsync(getInput(container), [makeFile('e.txt')]);
-            const last = (onChange.mock.calls.at(-1)![0] as { file: { status?: string } }).file;
-            expect(last.status).toBe('error');
+            const { container } = render(<Upload action={action} onChange={onChange} />);
+            await user.upload(getInput(container), makeFile('e.txt'));
+            expect(onChange.mock.calls.at(-1)?.[0].file.status).toBe('error');
             expect(latestXhr).toBeUndefined();
             expect(screen.getByLabelText('上传失败')).toBeInTheDocument();
         });
@@ -476,6 +615,37 @@ describe('Upload', () => {
             const last = (onChange.mock.calls.at(-1)![0] as { file: { status?: string; error?: unknown } }).file;
             expect(last.status).toBe('error');
             expect(last.error).toBeInstanceOf(Error);
+        });
+
+        it.each(['open', 'setRequestHeader', 'send'] as const)('XHR 的 %s 抛错时上报失败并清理请求', async (step) => {
+            vi.useRealTimers();
+            const user = setup();
+            const error = new Error(step);
+            class FailingXHR extends FakeXHR {
+                constructor() {
+                    super();
+                    this[step].mockImplementation(() => {
+                        throw error;
+                    });
+                }
+            }
+            vi.stubGlobal('XMLHttpRequest', FailingXHR);
+            const onChange = vi.fn();
+            const { container, unmount } = render(
+                <Upload action="/upload" headers={{ 'X-Test': '1' }} onChange={onChange} />
+            );
+            await user.upload(getInput(container), makeFile('a.txt'));
+            expect(screen.getByLabelText('上传失败')).toBeInTheDocument();
+            expect(onChange.mock.calls.at(-1)?.[0].file).toMatchObject({ status: 'error', percent: 100, error });
+            onChange.mockClear();
+            act(() => {
+                latestXhr.upload.onprogress?.({ lengthComputable: true, loaded: 1, total: 2 } as ProgressEvent);
+                latestXhr.onload?.();
+                latestXhr.onerror?.();
+            });
+            expect(onChange).not.toHaveBeenCalled();
+            unmount();
+            expect(latestXhr.abort).not.toHaveBeenCalled();
         });
 
         it('skips the request when the file is removed while resolving action', async () => {

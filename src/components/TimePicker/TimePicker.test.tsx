@@ -199,6 +199,20 @@ describe('TimePicker', () => {
             await expectPanelClosed();
         });
 
+        it('Esc 取消后退场期间按 Enter 不会提交待选时间', async () => {
+            const user = setup();
+            const onChange = vi.fn();
+            render(<TimePicker defaultValue="08:00:00" onChange={onChange} />);
+            const trigger = screen.getByRole('combobox');
+            await user.click(trigger);
+            await user.click(screen.getByRole('button', { name: '9 时' }));
+            await user.keyboard('{Escape}{Enter}');
+            await expectPanelClosed();
+            expect(onChange).not.toHaveBeenCalled();
+            expect(trigger).toHaveTextContent('08:00:00');
+            expect(trigger).toHaveFocus();
+        });
+
         it('面板内 Enter 提交待选时间（值未变化仅关闭）', async () => {
             const user = setup();
             const onChange = vi.fn();

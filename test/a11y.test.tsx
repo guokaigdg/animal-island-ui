@@ -26,7 +26,7 @@
  *   - meta-viewport           N/A
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, act, type RenderResult } from '@testing-library/react';
+import { cleanup, render, screen, type RenderResult } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import React from 'react';
@@ -134,12 +134,6 @@ async function expectNoA11yViolations(root: Element | Document, label: string): 
 function containerOf(r: RenderResult): HTMLElement {
     return r.container;
 }
-
-/** Select 的下拉要等一帧 requestAnimationFrame 才挂载，测试里需要 flush 一帧 */
-const flushRaf = () =>
-    act(async () => {
-        await new Promise<void>((r) => requestAnimationFrame(() => r()));
-    });
 
 // ---------------------------------------------------------------------------
 // 测试套件
@@ -292,7 +286,7 @@ describe('a11y smoke / 全组件 axe-core 自动检查', () => {
 
     it('Select showSearch (带 aria-label，展开且命中)', async () => {
         const user = userEvent.setup();
-        const r = render(
+        render(
             <Select
                 aria-label="选择水果"
                 value=""
@@ -304,16 +298,16 @@ describe('a11y smoke / 全组件 axe-core 自动检查', () => {
                 ]}
             />
         );
-        const input = r.container.querySelector('[role="combobox"]') as HTMLInputElement;
+        const input = screen.getByRole('combobox');
         input.focus();
         await user.keyboard('{ArrowDown}');
-        await flushRaf();
-        await expectNoA11yViolations(containerOf(r), 'Select showSearch');
+        expect(screen.getByRole('option', { name: '苹果' })).toBeInTheDocument();
+        await expectNoA11yViolations(document.body, 'Select showSearch');
     });
 
     it('Select showSearch (展开后过滤为空 → 空态)', async () => {
         const user = userEvent.setup();
-        const r = render(
+        render(
             <Select
                 aria-label="选择水果"
                 value=""
@@ -325,27 +319,30 @@ describe('a11y smoke / 全组件 axe-core 自动检查', () => {
                 ]}
             />
         );
-        const input = r.container.querySelector('[role="combobox"]') as HTMLInputElement;
+        const input = screen.getByRole('combobox');
         input.focus();
         await user.keyboard('{ArrowDown}');
-        await flushRaf();
         await user.type(input, 'zzz', { skipClick: true });
-        await expectNoA11yViolations(containerOf(r), 'Select showSearch empty');
+        expect(screen.getByRole('option', { name: '暂无数据' })).toBeInTheDocument();
+        await expectNoA11yViolations(document.body, 'Select showSearch empty');
     });
 
     it('DatePicker (带 aria-label，展开面板)', async () => {
-        const r = render(<DatePicker aria-label="选择日期" open />);
-        await expectNoA11yViolations(containerOf(r), 'DatePicker');
+        render(<DatePicker aria-label="选择日期" open />);
+        expect(screen.getByRole('dialog', { name: '选择日期' })).toBeInTheDocument();
+        await expectNoA11yViolations(document.body, 'DatePicker');
     });
 
     it('DatePicker range (带 aria-label，展开双面板)', async () => {
-        const r = render(<DatePicker range aria-label="选择日期范围" open />);
-        await expectNoA11yViolations(containerOf(r), 'DatePicker range');
+        render(<DatePicker range aria-label="选择日期范围" open />);
+        expect(screen.getByRole('dialog', { name: '选择日期范围' })).toBeInTheDocument();
+        await expectNoA11yViolations(document.body, 'DatePicker range');
     });
 
     it('TimePicker (带 aria-label，展开面板)', async () => {
-        const r = render(<TimePicker aria-label="选择时间" open />);
-        await expectNoA11yViolations(containerOf(r), 'TimePicker');
+        render(<TimePicker aria-label="选择时间" open />);
+        expect(screen.getByRole('dialog', { name: '选择时间' })).toBeInTheDocument();
+        await expectNoA11yViolations(document.body, 'TimePicker');
     });
 
     it('Calendar (带 aria-label，月面板与事项)', async () => {

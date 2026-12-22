@@ -240,6 +240,29 @@ describe('Pagination', () => {
         expect(input).toHaveValue('');
     });
 
+    it('快速跳页时 Enter 不提交所在表单，失焦跳页和显式提交仍有效', async () => {
+        const user = setup();
+        const onChange = vi.fn();
+        const onSubmit = vi.fn((event) => event.preventDefault());
+        render(
+            <form onSubmit={onSubmit}>
+                <Pagination total={100} showQuickJumper onChange={onChange} />
+                <button type="submit">保存</button>
+            </form>
+        );
+        const input = screen.getByRole('textbox', { name: '跳转到指定页' });
+        await user.type(input, '3{Enter}');
+        expect(onChange).toHaveBeenCalledWith(3, 10);
+        expect(input).toHaveValue('');
+        expect(onSubmit).not.toHaveBeenCalled();
+        await user.type(input, '5');
+        await user.tab();
+        expect(onChange).toHaveBeenLastCalledWith(5, 10);
+        expect(onChange).toHaveBeenCalledTimes(2);
+        await user.click(screen.getByRole('button', { name: '保存' }));
+        expect(onSubmit).toHaveBeenCalledOnce();
+    });
+
     it('disabled 禁用全部交互', () => {
         render(<Pagination total={50} pageSize={10} defaultCurrent={2} disabled />);
         expect(screen.getByRole('button', { name: '上一页' })).toBeDisabled();

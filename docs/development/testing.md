@@ -13,8 +13,8 @@ Unit tests run through Vitest in jsdom; accessibility smoke tests run through a 
   build produces.
 - `include: ['src/**/*.{test,spec}.{ts,tsx}']`; the `@` and `@test` aliases mirror the build config.
 - Shared helpers: `test/utils.tsx` (`setup()` wraps `userEvent`) and `test/components.tsx`.
-- `vitest.a11y.config.ts` is a separate config whose only difference is `include: ['test/a11y.test.tsx']`, so the a11y
-  suite stays out of `npm run test:run`.
+- `vitest.a11y.config.ts` is a separate config whose only difference is `include: ['test/a11y.test.tsx']`, and `npm run test:run`
+  runs it separately after the unit suite.
 
 ## Coverage
 
@@ -39,8 +39,8 @@ Unit tests run through Vitest in jsdom; accessibility smoke tests run through a 
 `npm run test:a11y` runs `test/a11y.test.tsx`, an axe-core sweep with one `it()` per component asserting zero
 violations against WCAG 2.1 AA. Adding a component means adding a case there.
 
-- Components that render through a portal (Modal, Drawer, Notification) must pass `document.body` as the axe root;
-  their output is mounted outside the render container and is otherwise invisible to the scan.
+- Components that render through a portal must pass `document.body` as the axe root. When testing an open Select,
+  DatePicker or TimePicker, first assert that its options or panel have mounted.
 - Rules that jsdom cannot satisfy are disabled in the shared `axeOptions` (`color-contrast`, `landmark-one-main`,
   `page-has-heading-one`, `region`, `bypass`, `document-title`, `html-has-lang`, `html-lang-valid`, `meta-viewport`) —
   see the header comment in `test/a11y.test.tsx` before adding to that list.

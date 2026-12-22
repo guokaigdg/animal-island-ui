@@ -2,6 +2,8 @@
 
 Props/types below are copied from the library source. In an npm-installed project, the installed package's TypeScript declarations (`dist/types/index.d.ts`) are the ground truth — prefer exploring them when in doubt.
 
+Both pickers render their panel through a portal inside the nearest modal dialog or `document.body`. The panel follows the trigger during layout changes, scrolling and resizing, flips above when needed and scrolls internally in limited space. Tab moves through the buttons before continuing to the next field. Shift+Tab from the trigger returns to the previous control.
+
 ## DatePicker
 
 ```ts

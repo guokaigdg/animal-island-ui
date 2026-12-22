@@ -160,6 +160,7 @@ padding: 10px 16px 8px;
 > - 页码序列遵循经典分页器：首尾页恒显、当前页 ±1 邻域、`pageCount > 7` 时显示 `···` 省略号。
 > - `current` / `pageSize` 传入即受控；否则走内部状态（`defaultCurrent` 1、`defaultPageSize` 10）。页码与每页条数变化都会触发 `onChange(page, pageSize)`；仅每页条数变化触发 `onShowSizeChange(current, size)`，其中 `current` 已按新页数收敛。
 > - 点击外部、按 Esc、焦点移出控件或触发按钮完全滚出可见区域时，每页条数菜单关闭。Esc 将焦点还给触发按钮，Tab 继续移到下一个控件。
+> - 快速跳转输入框在按 Enter 或失焦时跳页。在框内按 Enter 会阻止外层表单的隐式提交。
 > - a11y：根节点为 `<nav aria-label="分页">`；当前页带 `aria-current="page"`；前后翻页按钮带 `aria-label` 并使用原生 `disabled`；跳转输入框带 `aria-label`。
 
 ## CodeBlock（深色主题，JSX/TS + shell 分词）
@@ -852,6 +853,8 @@ background: #fffbe7;      /* 无边框，同 Input */
 /* disabled */ background: #ece8dc; box-shadow: none; opacity: 0.6;
 ```
 
+面板通过 Portal 挂到最近的模态对话框或 `document.body`，在布局、滚动或视口变化时跟随触发区。默认在触发区下方 6px 展开，下方放不下且上方空间更大时向上翻转。空间不足时面板内部可滚动。Tab 按触发区、面板按钮、下一个字段的顺序移动。Shift+Tab 从触发区返回上一项，在弹窗首项时回到弹窗的最后一个控件。打开时，各列将当前选项滚动到可视区域内。
+
 **面板**（宽 248px，`format` 不含 `ss` 时收窄至 172px）：时 / 分 / 秒 三列（`format` 不含 `ss` 时隐藏秒列）；
 每列为可滚动列表，选项为胶囊（高 28px、圆角 16px）：
 
@@ -862,6 +865,6 @@ background: #fffbe7;      /* 无边框，同 Input */
 ```
 
 **底部** —— `此刻`（待选值设为当前时间）+ `确定`（经 `onChange` 提交并以 0.2s 退场动效关闭）。点选某列数值时
-触发区实时更新；Esc / 点击外部丢弃待选值。
+触发区实时更新；Esc / 点击外部丢弃待选值。按 Esc 后，即使在退场期间立即按 Enter，也不会提交已取消的时间。
 
 **交互：** 键盘 Enter/空格/下箭头展开，Enter 确认，Esc 关闭；`hourStep` / `minuteStep` / `secondStep` 过滤列选项。
