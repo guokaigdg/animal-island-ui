@@ -11,6 +11,11 @@ type MaskStyle = React.CSSProperties & {
     '--animal-loading-mask-r'?: string;
 };
 
+/** 每片雪花的静态高度，只在 reduced motion 下用作 top，见 loading.module.less */
+type FlakeStyle = React.CSSProperties & {
+    '--animal-loading-flake-top': string;
+};
+
 export const Loading: React.FC<LoadingProps> = ({
     type = 'snow',
     showBoat = true,
@@ -38,8 +43,9 @@ export const Loading: React.FC<LoadingProps> = ({
     const rootRef = useRef<HTMLDivElement>(null);
 
     // 生成 50 片雪花：随机尺寸（1–6px）、水平位置（0–100%）与下落时长（6–12s）；
-    // 负延迟让每片雪花从周期中段开始，首屏即有分布，无需等待飘满
-    const flakes = useMemo(
+    // 负延迟让每片雪花从周期中段开始，首屏即有分布，无需等待飘满。
+    // 静态高度与水平位置同理随机散布，动画被移除时雪花仍铺满视口
+    const flakes = useMemo<FlakeStyle[]>(
         () =>
             Array.from({ length: FLAKE_COUNT }, () => {
                 const size = Math.random() * 5 + 1;
@@ -50,6 +56,7 @@ export const Loading: React.FC<LoadingProps> = ({
                     left: `${Math.random() * 100}%`,
                     animationDuration: `${duration}s`,
                     animationDelay: `${-Math.random() * duration}s`,
+                    '--animal-loading-flake-top': `${Math.random() * 100}%`,
                 };
             }),
         []

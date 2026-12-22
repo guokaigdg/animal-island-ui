@@ -36,6 +36,18 @@ describe('Loading', () => {
             }
         });
 
+        it('每片雪花带视口内的静态高度，动画关闭时仍散布可见', () => {
+            // reduced motion 下 top 取这个变量；缺了它雪花会退回 top: -30px 的视口外
+            const { container } = render(<Loading />);
+            const flakes = Array.from(container.querySelectorAll<HTMLElement>(`.${styles.flake}`));
+            const tops = flakes.map((flake) => parseFloat(flake.style.getPropertyValue('--animal-loading-flake-top')));
+            for (const top of tops) {
+                expect(top).toBeGreaterThanOrEqual(0);
+                expect(top).toBeLessThanOrEqual(100);
+            }
+            expect(new Set(tops).size).toBeGreaterThan(1);
+        });
+
         it('tip 渲染为中央提示文字并替代默认读屏文案', () => {
             render(<Loading tip="正在连接岛屿" />);
             expect(screen.getByText('正在连接岛屿')).toHaveClass(styles.tip);
