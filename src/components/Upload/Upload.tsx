@@ -88,7 +88,7 @@ export interface UploadProps {
     multiple?: boolean;
     /**
      * 最多上传的文件数。语义如下：
-     * - `1`：新文件替换已有的那个（头像 / 单文件场景）
+     * - `1`：新文件替换已有的那个，新选择会使上一次尚未完成的 beforeUpload 失效
      * - `>1`：保留最早的 N 个，超出的新文件直接丢弃且不触发 onChange（改用 onExceed 通知）
      * 触发区 / 添加块始终可点，由消费方决定是否自行隐藏。
      * `0` 或负数视为未设置（不限量）。
@@ -123,7 +123,7 @@ export interface UploadProps {
     /**
      * 上传地址；提供时用原生 XMLHttpRequest 真实上传（优先级低于 customRequest）。
      * 也接受 (file) => 地址 或异步 (file) => Promise<地址> 的形式（便于每文件取 OSS 直传签名）。
-     * 解析结果为空字符串时该文件标记为 error，不会静默停在 uploading。
+     * 地址为空、解析失败或 XHR 在初始化或发送时抛错，文件标记为 error。
      */
     action?: string | ((file: File) => string | Promise<string>);
     /** 请求方法，默认 POST */
@@ -142,8 +142,8 @@ export interface UploadProps {
     onChange?: UploadOnChange;
     /**
      * 选中的文件超出 maxCount 被丢弃时触发（组件自身静默丢弃，用它提示用户「已达上限」）。
-     * 参数为被丢弃的原始 File 列表与当前文件列表。仅在 maxCount > 1 的丢弃分支触发，
-     * maxCount === 1 属于替换语义，不触发。
+     * 参数为被丢弃的原始 File 列表与当前文件列表。maxCount 为 1 时，替换旧文件不触发，
+     * 同一次多选中超出的文件仍会触发。
      */
     onExceed?: (files: File[], fileList: UploadFile[]) => void;
     /** 删除前的钩子；返回 false（或 Promise<false>）则阻止删除 */
@@ -236,6 +236,7 @@ export const Upload: React.FC<UploadProps> = ({
     listRef.current = list;
 
     const inputRef = useRef<HTMLInputElement>(null);
+    const selectionRef = useRef(0);
     const [dragging, setDragging] = useState(false);
     const dragDepth = useRef(0);
     const [previewTarget, setPreviewTarget] = useState<UploadFile | null>(null);
@@ -394,30 +395,11 @@ export const Upload: React.FC<UploadProps> = ({
     // action / data 支持同步与异步 (file) => ... 函数形式，便于每文件差异化（如异步取 OSS 直传签名）。
     const startRealUpload = useCallback(
         async (file: File, uid: string) => {
-            // 函数形式必须 await：返回 Promise（异步签名）时不 await 会把 Promise 当成地址，
-            // 请求会打到 "[object Promise]"。解析失败同样不能让文件静默停在 uploading。
-            let resolvedAction: string;
-            let resolvedData: Record<string, unknown> | undefined;
-            try {
-                resolvedAction = (typeof action === 'function' ? await action(file) : action) ?? '';
-                if (!isActive(uid)) return;
-                resolvedData = typeof data === 'function' ? await data(file) : data;
-            } catch (err) {
-                patchFile(uid, { status: 'error', percent: 100, error: err });
-                return;
-            }
+            const resolvedAction = typeof action === 'function' ? await action(file) : action;
             if (!isActive(uid)) return;
-            // 地址为空（如签名接口返回空）时标记失败，否则文件会永久停在 uploading 0%
-            if (!resolvedAction) {
-                patchFile(uid, {
-                    status: 'error',
-                    percent: 100,
-                    error: new Error('upload action is empty'),
-                });
-                return;
-            }
-            const xhr = new XMLHttpRequest();
-            xhrRef.current.set(uid, xhr);
+            if (!resolvedAction) throw new Error('upload action is empty');
+            const resolvedData = typeof data === 'function' ? await data(file) : data;
+            if (!isActive(uid)) return;
 
             const form = new FormData();
             form.append(name ?? 'file', file, file.name);
@@ -432,6 +414,7 @@ export const Upload: React.FC<UploadProps> = ({
                 });
             }
 
+            const xhr = new XMLHttpRequest();
             xhr.open(method, resolvedAction, true);
             if (withCredentials) xhr.withCredentials = true;
             if (headers) {
@@ -439,12 +422,12 @@ export const Upload: React.FC<UploadProps> = ({
             }
 
             xhr.upload.onprogress = (e) => {
-                if (e.lengthComputable) {
+                if (xhrRef.current.has(uid) && e.lengthComputable) {
                     patchFile(uid, { status: 'uploading', percent: clampPercent((e.loaded / e.total) * 100) }, e);
                 }
             };
             xhr.onload = () => {
-                xhrRef.current.delete(uid);
+                if (!xhrRef.current.delete(uid)) return;
                 const ok = xhr.status >= 200 && xhr.status < 300;
                 patchFile(
                     uid,
@@ -454,12 +437,13 @@ export const Upload: React.FC<UploadProps> = ({
                 );
             };
             xhr.onerror = () => {
-                xhrRef.current.delete(uid);
+                if (!xhrRef.current.delete(uid)) return;
                 patchFile(uid, { status: 'error', percent: 100, error: new Error('network error') });
             };
             xhr.onabort = () => {
                 xhrRef.current.delete(uid);
             };
+            xhrRef.current.set(uid, xhr);
             xhr.send(form);
         },
         [action, data, headers, method, name, withCredentials, patchFile, isActive]
@@ -482,8 +466,12 @@ export const Upload: React.FC<UploadProps> = ({
                     console.error('[Upload] customRequest threw:', err);
                     patchFile(uid, { status: 'error', percent: 100, error: err });
                 }
-            } else if (action) {
-                void startRealUpload(file, uid);
+            } else if (action !== undefined) {
+                // URL 或请求头无效时 XHR 会直接抛错，不会触发 onerror。
+                void startRealUpload(file, uid).catch((error: unknown) => {
+                    xhrRef.current.delete(uid);
+                    patchFile(uid, { status: 'error', percent: 100, error });
+                });
             } else {
                 simulateUpload(uid);
             }
@@ -503,6 +491,9 @@ export const Upload: React.FC<UploadProps> = ({
             if (rawFilesIn.length === 0) return;
             // 0 / 负数视为未设置（否则 `added.length >= 0` 会让组件永远加不进文件）
             const limit = maxCount && maxCount > 0 ? maxCount : undefined;
+            // 单文件替换按选择顺序生效。异步校验可能乱序结束，此时还没有可供 isActive 检查的 uid。
+            const selection = ++selectionRef.current;
+            const isCurrentSelection = () => isMounted() && (limit !== 1 || selection === selectionRef.current);
 
             const added: UploadFile[] = [];
             const requests: Array<[File, string]> = [];
@@ -521,11 +512,11 @@ export const Upload: React.FC<UploadProps> = ({
                 if (beforeUpload) {
                     try {
                         const res = await beforeUpload(file, rawFilesIn);
-                        if (!isMounted()) return;
+                        if (!isCurrentSelection()) return;
                         if (res === false) continue;
                         if (res instanceof File) uploadFile = res;
                     } catch (err) {
-                        if (!isMounted()) return;
+                        if (!isCurrentSelection()) return;
                         // 钩子自身抛错时不静默吞掉：否则用户选了文件却毫无反应，无从排查
                         console.error('[Upload] beforeUpload threw, file skipped:', err);
                         continue;
