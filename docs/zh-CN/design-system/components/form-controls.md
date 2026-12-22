@@ -429,7 +429,7 @@ gap: var(--rate-gap); /* 按尺寸 4 / 6 / 8px */
 
 ## Select
 
-受控下拉选择器，click 展开下拉面板，选项支持键盘 ↑/↓ 导航 + Enter 确认 + Esc 取消。
+支持受控和非受控用法。点击触发区展开菜单，↑ / ↓ 导航，Enter 确认，Esc 取消。
 
 ```css
 .select {
@@ -503,11 +503,10 @@ gap: var(--rate-gap); /* 按尺寸 4 / 6 / 8px */
 }
 
 .selectDropdown {
-    position: absolute; /* 偏移量由 JS 计算，见下方 variant 说明 */
+    width: max-content;
     padding: 12px 0;
     background: #ffeea0;
     border-radius: 28px;
-    z-index: 100;
     animation: dropdownFadeIn 0.2s ease forwards;
 }
 .selectOption {
@@ -538,10 +537,12 @@ gap: var(--rate-gap); /* 按尺寸 4 / 6 / 8px */
 
 > 完整交互行为：键盘 roving、按视口方向翻转下拉、点击外部关闭。开启 `showSearch` 时 `role="combobox"` 落在 trigger 内的 `<input>` 上（ARIA 1.2），而不是 trigger `<div>`；无匹配结果会渲染成一个禁用的 `role="option"`，保证 `listbox` 始终有合法子节点。
 >
-> **弹出方式（`variant`，默认 `'default'`）** —— 两种变体的面板样式完全一致，只有偏移量不同：
+> **弹出位置**由 `variant` 控制。面板按内容确定宽度，与触发区间隔 6px。
 >
-> - `'default'` —— 常规下拉：在触发区正下方展开、水平居中（`left: 50%` + `translateX(-50%)`），宽度随内容自适应（与 `'game'` 同宽，不拉伸到触发区宽度）。下方空间不足且上方更宽裕时翻到正上方（`bottom: 100%`、`margin-bottom: 6px`）。若按内容加宽后面板会越过视口左右边缘，则改为贴在该侧边缘，不再居中。
-> - `'game'` —— 俏皮的侧边气泡：贴在触发区侧边（右侧放不下时用 `right: 100%`）、垂直居中（`top: 50%`、`translateY(-50%)`），纵向空间不足时退回触发区下方/上方。这是 `variant` 出现前组件唯一的行为。
+> - `'default'` 在触发区下方水平居中。下方放不下且上方空间更大时向上翻转。
+> - `'game'` 优先在右侧垂直居中，右侧放不下时改用左侧。无法垂直居中时向上或向下展开，两侧都放不下时使用默认布局。
+>
+> 面板通过 Portal 挂到最近的模态对话框或 `document.body`，避开滚动区和异形裁剪。外层使用 `position: fixed` 和 `z-index: 999`，随滚动和可视视口变化重新定位。面板贴近边缘时向内移动，空间不足时可在内部滚动。键盘导航会将当前选项滚入可视区域。
 
 ## DatePicker
 
@@ -570,7 +571,7 @@ background: #fffbe7;      /* 无边框，同 Input */
 
 ```css
 width: 280px;
-padding: 14px 14px 16px;
+padding: 14px;
 background: #fffdf7;
 border: 1.5px solid #e8dcc8;
 border-radius: 20px;
@@ -602,7 +603,9 @@ hover 背景 `rgba(114, 93, 66, 0.1)` + `#725d42` 文字，上边框 `1px solid 
 12px / 700，hover `#796c5a`）经 `onChange` 提交待选值并以 0.2s 退场动效关闭。
 
 **交互：** 点选日期仅更新待选值（触发区实时显示）；`确定` 提交并关闭，Esc / 点击外部丢弃待选。键盘 Enter/空格/
-下箭头展开，方向键移动焦点日期，Enter 设为待选，PageUp/PageDown 切换月份；下方空间不足时面板向上翻转。
+下箭头展开，方向键移动焦点日期，Enter 设为待选，PageUp/PageDown 切换月份。
+
+面板通过 Portal 挂到最近的模态对话框或 `document.body`，跟随触发区滚动和视口变化。默认在触发区下方 6px 展开，下方放不下且上方空间更大时向上翻转。空间不足时面板内部可滚动。Tab 按触发区、面板按钮、下一个字段的顺序移动。窄屏下可横向滚动查看范围模式的两个月份。
 
 按日选择时，若 `disabledDate` 禁用了今天，`今天` 按钮不可用，文字为 `#d4c9b4`，鼠标指针为 `not-allowed`。面板打开期间，今天的标记和快捷按钮在本地午夜更新。确认时重新检查待选日期或范围的两个端点。PageUp / PageDown 切换到较短的月份时，焦点最晚落在目标月的最后一天。面板按钮保留原生 Enter 和空格键操作。
 

@@ -1,8 +1,12 @@
 .wrapper {
     position: relative;
     display: inline-block;
-    font-family: 'Nunito', 'Noto Sans SC', sans-serif;
     vertical-align: middle;
+}
+
+.wrapper,
+.panel {
+    font-family: 'Nunito', 'Noto Sans SC', sans-serif;
     user-select: none;
     -webkit-user-select: none;
 }
@@ -116,14 +120,13 @@
 
 /* 弹出面板 */
 .panel {
-    position: absolute;
+    position: relative;
     width: 248px;
     padding: 14px 14px 14px;
     background: #fffdf7;
     border: 1.5px solid #e8dcc8;
     border-radius: 20px;
     box-shadow: 0 6px 18px rgba(61, 52, 40, 0.12);
-    z-index: 1000;
     opacity: 0;
     transform: translateY(-6px);
     transition:

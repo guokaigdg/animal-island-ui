@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import dayjs, { type Dayjs } from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat.js';
+import { usePickerPanel } from '../../internal/usePickerPanel';
 import styles from './date-picker.module.less';
 
 // 严格解析插件：拒绝 2026-02-30 这类会被原生 Date 静默进位的非法日期
@@ -85,9 +86,6 @@ const parseRange = (value: DatePickerValue): [Dayjs, Dayjs] | null => {
     return start && end ? [start, end] : null;
 };
 
-/** 关闭退场动画时长，与 .panel 的 0.2s 过渡保持一致，动画结束后再卸载面板 */
-const CLOSE_ANIMATION_MS = 200;
-
 export const DatePicker: React.FC<DatePickerProps> = ({
     value,
     defaultValue,
@@ -123,14 +121,6 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     const [hoverDate, setHoverDate] = useState<Dayjs | null>(null);
     /** 单日期模式待选日期（点选后尚未确认） */
     const [pendingDate, setPendingDate] = useState<Dayjs | null>(null);
-    const [panelStyle, setPanelStyle] = useState<React.CSSProperties>({});
-    const [mounted, setMounted] = useState(false);
-    const [closing, setClosing] = useState(false);
-    const closingRef = useRef(false);
-    const closeTimerRef = useRef<number | null>(null);
-    const wrapperRef = useRef<HTMLDivElement>(null);
-    const triggerRef = useRef<HTMLDivElement>(null);
-
     const isControlled = value !== undefined;
     const currentValue: DatePickerValue = isControlled ? (value ?? null) : innerValue;
     const selectedDate = range ? null : parseValue(typeof currentValue === 'string' ? currentValue : null);
@@ -154,41 +144,19 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         [openProp, onOpenChange]
     );
 
-    // 统一关闭入口：先播放退场动效，动画结束后再卸载面板
-    const closePanel = useCallback(() => {
-        if (closingRef.current) return;
-        closingRef.current = true;
-        setClosing(true);
-        closeTimerRef.current = window.setTimeout(() => {
-            closingRef.current = false;
-            setClosing(false);
+    const { triggerRef, renderPanel, visible, closing, closePanel, onBlur, onKeyDownCapture } = usePickerPanel(
+        open,
+        () => {
             setOpen(false);
-            setMounted(false);
             setRangeStart(null);
             setRangeEnd(null);
             setHoverDate(null);
             setPendingDate(null);
-        }, CLOSE_ANIMATION_MS);
-    }, [setOpen]);
-
-    // 组件卸载时清理未触发的关闭定时器
-    useEffect(
-        () => () => {
-            if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
-        },
-        []
+        }
     );
 
-    // 每次展开时把面板视图重置到当前选中值（无选中则回到今天）
     useEffect(() => {
         if (!open) return;
-        // 重新展开：取消未完成的退场动画
-        if (closeTimerRef.current !== null) {
-            window.clearTimeout(closeTimerRef.current);
-            closeTimerRef.current = null;
-        }
-        closingRef.current = false;
-        setClosing(false);
         const current = valueRef.current;
         const base = range
             ? (parseRange(current)?.[0] ?? dayjs())
@@ -201,45 +169,6 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         setHoverDate(null);
         setPendingDate(null);
     }, [open, range, picker]);
-
-    // 点击面板外部关闭
-    useEffect(() => {
-        const handleClickOutside = (e: MouseEvent) => {
-            if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
-                closePanel();
-            }
-        };
-        if (open) {
-            document.addEventListener('mousedown', handleClickOutside);
-        }
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, [open, closePanel]);
-
-    // 面板定位：优先向下展开，下方空间不足且上方更宽裕时向上翻转
-    useEffect(() => {
-        if (open && wrapperRef.current) {
-            const rect = wrapperRef.current.getBoundingClientRect();
-            const viewportHeight = window.innerHeight;
-            const panelHeight = 340;
-            const newStyle: React.CSSProperties = { position: 'absolute', left: 0 };
-            if (rect.bottom + panelHeight > viewportHeight && rect.top > viewportHeight - rect.bottom) {
-                newStyle.bottom = '100%';
-                newStyle.marginBottom = '6px';
-            } else {
-                newStyle.top = '100%';
-                newStyle.marginTop = '6px';
-            }
-            // 右侧空间不足时右对齐
-            if (rect.left + (range ? 620 : 300) > window.innerWidth) {
-                newStyle.right = 0;
-                newStyle.left = 'auto';
-            }
-            setPanelStyle(newStyle);
-            requestAnimationFrame(() => setMounted(true));
-        } else if (!open) {
-            setMounted(false);
-        }
-    }, [open, range]);
 
     const isSelectionDisabled = useCallback(
         (date: Dayjs) => {
@@ -517,17 +446,11 @@ export const DatePicker: React.FC<DatePickerProps> = ({
 
     return (
         <div
-            ref={wrapperRef}
             className={[styles.wrapper, disabled && styles['wrapper-disabled'], className].filter(Boolean).join(' ')}
             style={style}
             onKeyDown={handleKeyDown}
-            onBlur={(e) => {
-                // 仅当焦点明确移出 wrapper（如 Tab 到外部元素）时关闭；
-                // 点击面板空白区域（relatedTarget 为 null）不关闭，外部点击由 mousedown 监听处理
-                if (open && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget as Node)) {
-                    closePanel();
-                }
-            }}
+            onKeyDownCapture={onKeyDownCapture}
+            onBlur={onBlur}
         >
             <div
                 ref={triggerRef}
@@ -589,15 +512,15 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                     </svg>
                 </span>
             </div>
-            {open && (
+            {renderPanel?.(
                 <div
                     id={panelId}
                     role="dialog"
+                    onMouseDown={(event) => event.preventDefault()}
                     aria-label={range ? '选择日期范围' : '选择日期'}
                     className={`${styles.panel} ${range ? styles.panelRange : ''} ${
-                        closing ? styles.panelClosing : mounted ? styles.panelVisible : ''
+                        closing ? styles.panelClosing : visible ? styles.panelVisible : ''
                     }`}
-                    style={panelStyle}
                 >
                     {range ? (
                         <>
@@ -612,7 +535,6 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                                                         className={styles.navBtn}
                                                         aria-label="上一年"
                                                         onClick={() => shiftView(-1, 0)}
-                                                        onMouseDown={(e) => e.preventDefault()}
                                                     >
                                                         <svg
                                                             className={styles.navIcon}
@@ -636,7 +558,6 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                                                         className={styles.navBtn}
                                                         aria-label="上个月"
                                                         onClick={() => shiftView(0, -1)}
-                                                        onMouseDown={(e) => e.preventDefault()}
                                                     >
                                                         <svg
                                                             width="12"
@@ -666,7 +587,6 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                                                         className={styles.navBtn}
                                                         aria-label="下个月"
                                                         onClick={() => shiftView(0, 1)}
-                                                        onMouseDown={(e) => e.preventDefault()}
                                                     >
                                                         <svg
                                                             width="12"
@@ -691,7 +611,6 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                                                         className={styles.navBtn}
                                                         aria-label="下一年"
                                                         onClick={() => shiftView(1, 0)}
-                                                        onMouseDown={(e) => e.preventDefault()}
                                                     >
                                                         <svg
                                                             className={styles.navIcon}
@@ -716,12 +635,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                                 ))}
                             </div>
                             <div className={styles.footer}>
-                                <button
-                                    type="button"
-                                    className={styles.confirmBtn}
-                                    onClick={confirmDate}
-                                    onMouseDown={(e) => e.preventDefault()}
-                                >
+                                <button type="button" className={styles.confirmBtn} onClick={confirmDate}>
                                     确定
                                 </button>
                             </div>
@@ -735,7 +649,6 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                                         className={styles.navBtn}
                                         aria-label="上一年"
                                         onClick={() => (mode === 'year' ? shiftView(-10, 0) : shiftView(-1, 0))}
-                                        onMouseDown={(e) => e.preventDefault()}
                                     >
                                         <svg className={styles.navIcon} viewBox="0 0 12 12" fill="none" aria-hidden>
                                             <path
@@ -753,7 +666,6 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                                             className={styles.navBtn}
                                             aria-label="上个月"
                                             onClick={() => shiftView(0, -1)}
-                                            onMouseDown={(e) => e.preventDefault()}
                                         >
                                             <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden>
                                                 <path
@@ -789,7 +701,6 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                                             className={styles.navBtn}
                                             aria-label="下个月"
                                             onClick={() => shiftView(0, 1)}
-                                            onMouseDown={(e) => e.preventDefault()}
                                         >
                                             <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden>
                                                 <path
@@ -807,7 +718,6 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                                         className={styles.navBtn}
                                         aria-label="下一年"
                                         onClick={() => (mode === 'year' ? shiftView(10, 0) : shiftView(1, 0))}
-                                        onMouseDown={(e) => e.preventDefault()}
                                     >
                                         <svg className={styles.navIcon} viewBox="0 0 12 12" fill="none" aria-hidden>
                                             <path
@@ -846,7 +756,6 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                                                         setMode('date');
                                                     }
                                                 }}
-                                                onMouseDown={(e) => e.preventDefault()}
                                             >
                                                 {label}
                                             </button>
@@ -869,7 +778,6 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                                                     setFocusedDate(viewDate.year(y).month(month).date(1));
                                                     setMode('month');
                                                 }}
-                                                onMouseDown={(e) => e.preventDefault()}
                                             >
                                                 {y}
                                             </button>
@@ -885,17 +793,11 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                                             className={styles.todayBtn}
                                             disabled={isSelectionDisabled(today)}
                                             onClick={handleToday}
-                                            onMouseDown={(e) => e.preventDefault()}
                                         >
                                             今天
                                         </button>
                                     )}
-                                    <button
-                                        type="button"
-                                        className={styles.confirmBtn}
-                                        onClick={confirmDate}
-                                        onMouseDown={(e) => e.preventDefault()}
-                                    >
+                                    <button type="button" className={styles.confirmBtn} onClick={confirmDate}>
                                         确定
                                     </button>
                                 </div>

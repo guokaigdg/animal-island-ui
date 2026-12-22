@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useId, useCallback, useMemo } from 'react';
 import { CloseIcon } from 'naive-icons';
+import { useFloatingPanel } from '../../internal/useFloatingPanel';
 import styles from './select.module.less';
 
 export type SelectOption = {
@@ -75,13 +76,8 @@ export const Select: React.FC<SelectProps> = ({
     const [activeKey, setActiveKey] = useState<string | null>(null);
     // null = 没有在搜索（输入框回显选中项），string = 用户正在搜索（空串就是要显示空查询）
     const [searchValue, setSearchValue] = useState<string | null>(null);
-    const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
-    const [mounted, setMounted] = useState(false);
     // 悬停状态：清除按钮仅在悬停（含聚焦触发的悬停）时显示
     const [hovered, setHovered] = useState(false);
-    const wrapperRef = useRef<HTMLDivElement>(null);
-    const triggerRef = useRef<HTMLDivElement>(null);
-    const dropdownRef = useRef<HTMLDivElement>(null);
     const searchRef = useRef<HTMLInputElement>(null);
     const currentLabel = options.find((o) => o.key === currentValue)?.label || placeholder;
     // 输入框在非搜索状态下的回显：有选中值显示 label，否则留空让 placeholder 生效
@@ -90,6 +86,7 @@ export const Select: React.FC<SelectProps> = ({
     const idPrefix = `animal-select-${useId().replace(/:/g, '')}`;
     const listboxId = `${idPrefix}-listbox`;
     const optionId = (k: string) => `${idPrefix}-option-${k}`;
+    const activeId = open && activeKey !== null ? optionId(activeKey) : undefined;
 
     // 关键字过滤；未搜索或搜索词为空时展示全部选项
     const filteredOptions = useMemo(() => {
@@ -104,109 +101,21 @@ export const Select: React.FC<SelectProps> = ({
 
     const closeDropdown = useCallback(() => {
         setOpen(false);
-        setMounted(false);
         // 收起时把被重置掉的查询告知消费者，避免外部按 onSearch 维护的结果集留在旧值上
         if (searchValue) onSearch?.('');
         setSearchValue(null);
     }, [searchValue, onSearch]);
 
+    const { triggerRef, layerRef, renderPanel, onBlur } = useFloatingPanel(
+        open,
+        closeDropdown,
+        variant === 'game' ? 'side' : 'center'
+    );
+
     const focusTrigger = useCallback(() => {
         if (showSearch) searchRef.current?.focus();
         else triggerRef.current?.focus();
-    }, [showSearch]);
-
-    useEffect(() => {
-        const handleClickOutside = (e: MouseEvent) => {
-            if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
-                closeDropdown();
-            }
-        };
-        if (open) {
-            document.addEventListener('mousedown', handleClickOutside);
-        }
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, [open, closeDropdown]);
-
-    useEffect(() => {
-        if (open && wrapperRef.current) {
-            const rect = wrapperRef.current.getBoundingClientRect();
-            const viewportWidth = window.innerWidth;
-            const viewportHeight = window.innerHeight;
-            const dropdownHeight = options.length * 44 + 24;
-            const spaceBelow = viewportHeight - rect.bottom;
-            const spaceAbove = rect.top;
-
-            const newStyle: React.CSSProperties = {
-                position: 'absolute',
-            };
-
-            if (variant === 'game') {
-                if (rect.right + 200 > viewportWidth) {
-                    newStyle.right = '100%';
-                    newStyle.marginRight = '6px';
-                    newStyle.left = 'auto';
-                } else {
-                    newStyle.left = '100%';
-                    newStyle.marginLeft = '6px';
-                    newStyle.right = 'auto';
-                }
-
-                if (spaceBelow < dropdownHeight && spaceAbove > spaceBelow) {
-                    newStyle.top = 'auto';
-                    newStyle.bottom = '100%';
-                    newStyle.marginBottom = '6px';
-                    delete newStyle.transform;
-                } else if (spaceBelow < dropdownHeight) {
-                    newStyle.top = '100%';
-                    newStyle.marginTop = '6px';
-                    newStyle.bottom = 'auto';
-                    delete newStyle.transform;
-                } else if (rect.top < dropdownHeight) {
-                    newStyle.top = '100%';
-                    newStyle.marginTop = '6px';
-                    newStyle.bottom = 'auto';
-                    delete newStyle.transform;
-                } else {
-                    newStyle.top = '50%';
-                    newStyle.transform = 'translateY(-50%)';
-                    newStyle.bottom = 'auto';
-                }
-            } else {
-                // 面板宽度随内容变化且未知，用 50% + translateX(-50%) 实现相对触发区水平居中
-                newStyle.left = '50%';
-                newStyle.right = 'auto';
-                newStyle.transform = 'translateX(-50%)';
-
-                if (spaceBelow < dropdownHeight && spaceAbove > spaceBelow) {
-                    newStyle.top = 'auto';
-                    newStyle.bottom = '100%';
-                    newStyle.marginBottom = '6px';
-                } else {
-                    newStyle.top = '100%';
-                    newStyle.bottom = 'auto';
-                    newStyle.marginTop = '6px';
-                }
-            }
-
-            setDropdownStyle(newStyle);
-            requestAnimationFrame(() => {
-                setMounted(true);
-            });
-        } else if (!open) {
-            setMounted(false);
-        }
-    }, [open, options.length, variant]);
-
-    // default 变体按内容宽度居中展开，挂载后确认没有越过视口左右边缘，越界就改为贴该侧对齐
-    useEffect(() => {
-        if (!open || !mounted || variant !== 'default' || !dropdownRef.current) return;
-        const rect = dropdownRef.current.getBoundingClientRect();
-        if (rect.left < 0) {
-            setDropdownStyle((prev) => ({ ...prev, left: 0, transform: 'none' }));
-        } else if (rect.right > window.innerWidth) {
-            setDropdownStyle((prev) => ({ ...prev, left: 'auto', right: 0, transform: 'none' }));
-        }
-    }, [open, mounted, variant]);
+    }, [showSearch, triggerRef]);
 
     // 输入框里显示 label 时（刚展开，或选中后 label 回填到已聚焦的输入框）只聚焦，不做全选，
     // 让回显文字保持未选中状态（不做高亮）
@@ -234,6 +143,13 @@ export const Select: React.FC<SelectProps> = ({
             return filteredOptions.find((o) => o.key === currentValue)?.key ?? filteredOptions[0]?.key ?? null;
         });
     }, [open, currentValue, filteredOptions]);
+
+    useEffect(() => {
+        const layer = layerRef.current;
+        if (!layer || !activeId || layer.scrollHeight <= layer.clientHeight) return;
+        const option = document.getElementById(activeId);
+        option?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    }, [activeId, layerRef, filteredOptions]);
 
     const handleSelect = useCallback(
         (key: string) => {
@@ -305,17 +221,17 @@ export const Select: React.FC<SelectProps> = ({
         'aria-haspopup': 'listbox',
         'aria-expanded': open,
         'aria-controls': open ? listboxId : undefined,
-        'aria-activedescendant': open && activeKey ? optionId(activeKey) : undefined,
+        'aria-activedescendant': activeId,
         'aria-label': ariaLabel,
         'aria-labelledby': ariaLabelledBy,
     };
 
     return (
         <div
-            ref={wrapperRef}
             className={[styles.wrapper, disabled && styles.disabled, className].filter(Boolean).join(' ')}
             style={style}
             onKeyDown={handleKeyDown}
+            onBlur={onBlur}
             onMouseEnter={() => setHovered(true)}
             onMouseLeave={() => setHovered(false)}
         >
@@ -395,11 +311,10 @@ export const Select: React.FC<SelectProps> = ({
                     </svg>
                 </span>
             </div>
-            {open && mounted && (
+            {renderPanel?.(
                 <div
-                    ref={dropdownRef}
                     className={styles.dropdown}
-                    style={dropdownStyle}
+                    onMouseDown={(e) => e.preventDefault()}
                     role="listbox"
                     id={listboxId}
                     aria-label={ariaLabel}
@@ -421,9 +336,7 @@ export const Select: React.FC<SelectProps> = ({
                                     aria-selected={selected}
                                     className={`${styles.option} ${selected ? styles.active : ''}`}
                                     onClick={() => handleSelect(option.key)}
-                                    onMouseEnter={() => {
-                                        setActiveKey(option.key);
-                                    }}
+                                    onMouseMove={() => setActiveKey(option.key)}
                                 >
                                     <span className={styles.optionDot} aria-hidden />
                                     {option.label}

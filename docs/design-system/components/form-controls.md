@@ -431,7 +431,7 @@ gap: var(--rate-gap); /* 4 / 6 / 8px by size */
 
 ## Select
 
-Controlled dropdown selector; click the trigger to open, and options support ↑/↓ keyboard navigation, Enter to confirm and Esc to cancel.
+Select supports controlled and uncontrolled values. Click the trigger to open, navigate with ↑ / ↓, press Enter to confirm or Esc to cancel.
 
 ```css
 .select {
@@ -505,11 +505,10 @@ Controlled dropdown selector; click the trigger to open, and options support ↑
 }
 
 .selectDropdown {
-    position: absolute; /* offsets are computed in JS, see the variant note below */
+    width: max-content;
     padding: 12px 0;
     background: #ffeea0;
     border-radius: 28px;
-    z-index: 100;
     animation: dropdownFadeIn 0.2s ease forwards;
 }
 .selectOption {
@@ -540,10 +539,12 @@ Controlled dropdown selector; click the trigger to open, and options support ↑
 
 > Full interaction behavior: roving keyboard focus, viewport-aware dropdown flipping, and click-outside to close. With `showSearch` the trigger's `<input>` carries `role="combobox"` (ARIA 1.2) instead of the trigger `<div>`, and an empty result set renders as a disabled `role="option"` so the `listbox` always has a valid child.
 >
-> **Dropdown placement (`variant`, default `'default'`)** — the panel's own styling is identical in both variants; only the offsets change:
+> **Placement** depends on `variant`. The dropdown sizes to its content and sits 6px from the trigger.
 >
-> - `'default'` — conventional dropdown: opens directly below the trigger, horizontally centred on it (`left: 50%` + `translateX(-50%)`), sized to its content (same width as `'game'`; it is not stretched to the trigger). Flips directly above (`bottom: 100%`, `margin-bottom: 6px`) when the space below is insufficient and the space above is larger. If the content-sized panel would cross a viewport edge, it is clamped to that edge instead of centring.
-> - `'game'` — the playful side popover: sits beside the trigger (`left: 100%` / `right: 100%` when there is no room to the right), vertically centered (`top: 50%`, `translateY(-50%)`), and falls back to below/above the trigger when there is not enough vertical space. This was the component's only behavior before `variant` existed.
+> - `'default'` centres the dropdown below the trigger. It flips above when it cannot fit below and there is more room above.
+> - `'game'` centres it vertically on the right, switching to the left if necessary. When vertical centring would overflow, it opens above or below. If neither side fits, it uses the default layout.
+>
+> A portal mounts the dropdown in the nearest modal dialog or `document.body` to avoid clipping. Its outer layer uses `position: fixed` and `z-index: 999`. It follows scrolling and visual viewport changes, shifts inward at the edges and scrolls internally when space runs out. Keyboard navigation scrolls the active option into view.
 
 ## DatePicker
 
@@ -573,7 +574,7 @@ background: #fffbe7;      /* no border, same as Input */
 
 ```css
 width: 280px;
-padding: 14px 14px 16px;
+padding: 14px;
 background: #fffdf7;
 border: 1.5px solid #e8dcc8;
 border-radius: 20px;
@@ -607,7 +608,9 @@ closes with the 0.2s exit animation.
 
 **Interaction:** picking a date only sets the pending value (shown live in the trigger); `确定` commits and closes,
 Esc / click-outside discards. Keyboard Enter/Space/ArrowDown opens, arrows move the focus date, Enter sets the pending
-date, PageUp/PageDown flips months; the panel flips upward when there is no space below the trigger.
+date, PageUp/PageDown flips months.
+
+A portal mounts the panel in the nearest modal dialog or `document.body`. It tracks scrolling and viewport changes, opens 6px below the trigger and flips above when it cannot fit below and there is more room above. The panel scrolls internally when space is limited. Tab moves from the trigger through the panel buttons to the next field. On narrow screens, scroll horizontally to reach both months in range mode.
 
 In day mode, when `disabledDate` blocks today, the `今天` button is disabled with `#d4c9b4` text and a `not-allowed` cursor. The highlight and shortcut update at local midnight while the panel is open. Confirmation checks the pending date or both range endpoints again. PageUp and PageDown clamp the focused day to the last day of shorter months. Panel buttons retain native Enter and Space activation.
 

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat.js';
+import { usePickerPanel } from '../../internal/usePickerPanel';
 import styles from './time-picker.module.less';
 
 // 严格解析插件：拒绝 24:00:00 / 09:60:00 这类越界值，而不是让宽松解析进位到次日 / 下一小时
@@ -88,9 +89,6 @@ const formatTime = (part: TimePart, format: string) => toDayjs(part).format(form
 /** 面板是否展示秒列：format 中未转义的 ss */
 const hasSeconds = (format: string) => format.replace(/\[[^\]]*]/g, '').includes('ss');
 
-/** 关闭退场动画时长，与 .panel 的 0.2s 过渡保持一致，动画结束后再卸载面板 */
-const CLOSE_ANIMATION_MS = 200;
-
 export const TimePicker: React.FC<TimePickerProps> = ({
     value,
     defaultValue,
@@ -114,13 +112,6 @@ export const TimePicker: React.FC<TimePickerProps> = ({
     const [innerValue, setInnerValue] = useState<string | null>(defaultValue ?? null);
     const [innerOpen, setInnerOpen] = useState(false);
     const [pending, setPending] = useState<TimePart | null>(() => parseTime(defaultValue));
-    const [panelStyle, setPanelStyle] = useState<React.CSSProperties>({});
-    const [mounted, setMounted] = useState(false);
-    const [closing, setClosing] = useState(false);
-    const closingRef = useRef(false);
-    const closeTimerRef = useRef<number | null>(null);
-    const wrapperRef = useRef<HTMLDivElement>(null);
-    const triggerRef = useRef<HTMLDivElement>(null);
     const hourListRef = useRef<HTMLDivElement>(null);
     const minuteListRef = useRef<HTMLDivElement>(null);
     const secondListRef = useRef<HTMLDivElement>(null);
@@ -147,88 +138,26 @@ export const TimePicker: React.FC<TimePickerProps> = ({
         [openProp, onOpenChange]
     );
 
-    // 统一关闭入口：先播放退场动效，动画结束后再卸载面板
-    const closePanel = useCallback(() => {
-        if (closingRef.current) return;
-        closingRef.current = true;
-        setClosing(true);
-        closeTimerRef.current = window.setTimeout(() => {
-            closingRef.current = false;
-            setClosing(false);
-            setOpen(false);
-            setMounted(false);
-        }, CLOSE_ANIMATION_MS);
-    }, [setOpen]);
-
-    // 组件卸载时清理未触发的关闭定时器
-    useEffect(
-        () => () => {
-            if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
-        },
-        []
+    const { triggerRef, renderPanel, visible, closing, closePanel, onBlur, onKeyDownCapture } = usePickerPanel(
+        open,
+        () => setOpen(false)
     );
 
-    // 每次展开：待选值重置为当前值，定位面板并把选中项滚动到列中央
+    const hasPanel = Boolean(renderPanel);
     useEffect(() => {
-        if (!open) return;
-        if (closeTimerRef.current !== null) {
-            window.clearTimeout(closeTimerRef.current);
-            closeTimerRef.current = null;
-        }
-        closingRef.current = false;
-        setClosing(false);
+        if (!hasPanel) return;
         const part = parseTime(valueRef.current) ?? { h: 0, m: 0, s: 0 };
         setPending(part);
-        // 条目高 28px + 间距 10px
-        const itemHeight = 38;
         const center = (list: HTMLDivElement | null, unit: number, step: number) => {
             if (!list) return;
-            const index = Math.floor(unit / Math.max(1, step));
-            list.scrollTop = index * itemHeight - list.clientHeight / 2 + itemHeight / 2;
+            const item = list.children[Math.floor(unit / Math.max(1, step))];
+            if (!(item instanceof HTMLElement)) return;
+            list.scrollTop = item.offsetTop - list.offsetTop + (item.offsetHeight - list.clientHeight) / 2;
         };
         center(hourListRef.current, part.h, hourStep);
         center(minuteListRef.current, part.m, minuteStep);
         if (hasSeconds(format)) center(secondListRef.current, part.s, secondStep);
-    }, [open, format, hourStep, minuteStep, secondStep]);
-
-    // 点击面板外部关闭
-    useEffect(() => {
-        const handleClickOutside = (e: MouseEvent) => {
-            if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
-                closePanel();
-            }
-        };
-        if (open) {
-            document.addEventListener('mousedown', handleClickOutside);
-        }
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, [open, closePanel]);
-
-    // 面板定位：优先向下展开，下方空间不足且上方更宽裕时向上翻转
-    useEffect(() => {
-        if (open && wrapperRef.current) {
-            const rect = wrapperRef.current.getBoundingClientRect();
-            const viewportHeight = window.innerHeight;
-            const panelHeight = 320;
-            const newStyle: React.CSSProperties = { position: 'absolute', left: 0 };
-            if (rect.bottom + panelHeight > viewportHeight && rect.top > viewportHeight - rect.bottom) {
-                newStyle.bottom = '100%';
-                newStyle.marginBottom = '6px';
-            } else {
-                newStyle.top = '100%';
-                newStyle.marginTop = '6px';
-            }
-            // 右侧空间不足时右对齐
-            if (rect.left + 260 > window.innerWidth) {
-                newStyle.right = 0;
-                newStyle.left = 'auto';
-            }
-            setPanelStyle(newStyle);
-            requestAnimationFrame(() => setMounted(true));
-        } else if (!open) {
-            setMounted(false);
-        }
-    }, [open]);
+    }, [hasPanel, format, hourStep, minuteStep, secondStep]);
 
     // 点击某列数值：更新待选时间（触发区实时显示）
     const pickUnit = (part: TimePart) => setPending(part);
@@ -298,17 +227,11 @@ export const TimePicker: React.FC<TimePickerProps> = ({
 
     return (
         <div
-            ref={wrapperRef}
             className={[styles.wrapper, disabled && styles['wrapper-disabled'], className].filter(Boolean).join(' ')}
             style={style}
             onKeyDown={handleKeyDown}
-            onBlur={(e) => {
-                // 仅当焦点明确移出 wrapper（如 Tab 到外部元素）时关闭；
-                // 点击面板空白区域（relatedTarget 为 null）不关闭，外部点击由 mousedown 监听处理
-                if (open && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget as Node)) {
-                    closePanel();
-                }
-            }}
+            onKeyDownCapture={onKeyDownCapture}
+            onBlur={onBlur}
         >
             <div
                 ref={triggerRef}
@@ -344,15 +267,15 @@ export const TimePicker: React.FC<TimePickerProps> = ({
                     </svg>
                 </span>
             </div>
-            {open && (
+            {renderPanel?.(
                 <div
                     id={panelId}
                     role="dialog"
+                    onMouseDown={(event) => event.preventDefault()}
                     aria-label="选择时间"
                     className={`${styles.panel} ${!hasSeconds(format) ? styles.panelNoSeconds : ''} ${
-                        closing ? styles.panelClosing : mounted ? styles.panelVisible : ''
+                        closing ? styles.panelClosing : visible ? styles.panelVisible : ''
                     }`}
-                    style={panelStyle}
                 >
                     <div className={styles.columns}>
                         <div className={styles.column}>
@@ -365,7 +288,6 @@ export const TimePicker: React.FC<TimePickerProps> = ({
                                         className={`${styles.option} ${base.h === h ? styles.optionSelected : ''}`}
                                         aria-label={`${h} 时`}
                                         onClick={() => pickUnit({ ...base, h })}
-                                        onMouseDown={(e) => e.preventDefault()}
                                     >
                                         {pad2(h)}
                                     </button>
@@ -382,7 +304,6 @@ export const TimePicker: React.FC<TimePickerProps> = ({
                                         className={`${styles.option} ${base.m === m ? styles.optionSelected : ''}`}
                                         aria-label={`${m} 分`}
                                         onClick={() => pickUnit({ ...base, m })}
-                                        onMouseDown={(e) => e.preventDefault()}
                                     >
                                         {pad2(m)}
                                     </button>
@@ -400,7 +321,6 @@ export const TimePicker: React.FC<TimePickerProps> = ({
                                             className={`${styles.option} ${base.s === s ? styles.optionSelected : ''}`}
                                             aria-label={`${s} 秒`}
                                             onClick={() => pickUnit({ ...base, s })}
-                                            onMouseDown={(e) => e.preventDefault()}
                                         >
                                             {pad2(s)}
                                         </button>
@@ -410,20 +330,10 @@ export const TimePicker: React.FC<TimePickerProps> = ({
                         )}
                     </div>
                     <div className={styles.footer}>
-                        <button
-                            type="button"
-                            className={styles.footerBtn}
-                            onClick={setNow}
-                            onMouseDown={(e) => e.preventDefault()}
-                        >
+                        <button type="button" className={styles.footerBtn} onClick={setNow}>
                             此刻
                         </button>
-                        <button
-                            type="button"
-                            className={styles.confirmBtn}
-                            onClick={confirmTime}
-                            onMouseDown={(e) => e.preventDefault()}
-                        >
+                        <button type="button" className={styles.confirmBtn} onClick={confirmTime}>
                             确定
                         </button>
                     </div>

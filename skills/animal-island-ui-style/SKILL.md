@@ -107,8 +107,8 @@ When a chart request uses an English demo label, resolve it through [Chart type 
     — never emoji, Unicode symbols (✓ ✕ →), hand-rolled SVG, or third-party icon libraries. Prefer
     `naive-icons` icon components over emoji everywhere you can. `Cursor` is the single exception: its
     artwork is hand-authored inline SVG because CSS `cursor` accepts image URLs only — leave it alone.
-11. Select is controlled-only (`options` + `value` + `onChange` all required). Controlled
-    `Input`/`Switch`/`Checkbox`/`Radio`/`Rate` need `onChange` too.
+11. Select requires `options` and accepts `defaultValue` for uncontrolled use. For controlled
+    `Select`, `Input`, `Switch`, `Checkbox`, `Radio` or `Rate`, update the value through `onChange`.
 12. Prefer library components over raw HTML: no visible native `<button>`, `<input>`,
     `<select>`, checkbox/radio — wrap or use the library equivalents.
 13. Import only from the package root and `animal-island-ui/style` — no deep imports.

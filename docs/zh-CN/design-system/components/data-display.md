@@ -853,6 +853,8 @@ background: #fffbe7;      /* 无边框，同 Input */
 /* disabled */ background: #ece8dc; box-shadow: none; opacity: 0.6;
 ```
 
+面板通过 Portal 挂到最近的模态对话框或 `document.body`，跟随触发区滚动和视口变化。默认在触发区下方 6px 展开，下方放不下且上方空间更大时向上翻转。空间不足时面板内部可滚动。Tab 按触发区、面板按钮、下一个字段的顺序移动。打开时，各列将当前选项滚动到可视区域内。
+
 **面板**（宽 248px，`format` 不含 `ss` 时收窄至 172px）：时 / 分 / 秒 三列（`format` 不含 `ss` 时隐藏秒列）；
 每列为可滚动列表，选项为胶囊（高 28px、圆角 16px）：
 
