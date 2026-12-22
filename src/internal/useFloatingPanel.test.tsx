@@ -84,6 +84,41 @@ describe('浮动面板', () => {
         await waitFor(() => expect(panel).not.toBeInTheDocument());
     });
 
+    it.each([
+        { name: 'DatePicker', Picker: DatePicker },
+        { name: 'TimePicker', Picker: TimePicker },
+    ])('$name 位于弹窗首项时 Shift+Tab 回到弹窗页脚', async ({ Picker }) => {
+        const user = setup();
+        render(
+            <Modal open typewriter={false} footer={<button>保存</button>}>
+                <Picker />
+                <button>下一项</button>
+            </Modal>
+        );
+        const trigger = screen.getByRole('combobox');
+        await user.click(trigger);
+        await user.tab({ shift: true });
+        expect(screen.getByRole('button', { name: '保存' })).toHaveFocus();
+        await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
+        await user.tab();
+        expect(trigger).toHaveFocus();
+    });
+
+    it('上方内容展开只改变触发器位置时同步面板，卸载后不再测量', async () => {
+        const { unmount } = render(<Select options={[{ key: 'a', label: 'A' }]} />);
+        const trigger = screen.getByRole('combobox');
+        const rect = vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(new DOMRect(40, 80, 100, 40));
+        await setup().click(trigger);
+        const layer = screen.getByRole('listbox').parentElement!;
+        expect(layer).toHaveStyle({ top: '126px' });
+        rect.mockReturnValue(new DOMRect(40, 170, 100, 40));
+        await waitFor(() => expect(layer).toHaveStyle({ top: '216px' }));
+        unmount();
+        rect.mockClear();
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        expect(rect).not.toHaveBeenCalled();
+    });
+
     it('受控面板响应可视视口变化，卸载后移除监听', () => {
         const viewport = Object.assign(new EventTarget(), { offsetLeft: 10, offsetTop: 30, width: 320, height: 600 });
         vi.stubGlobal('visualViewport', viewport);
@@ -106,24 +141,50 @@ describe('浮动面板', () => {
         expect(layer).not.toBeInTheDocument();
     });
 
-    it('Select 触发区滚出容器后关闭菜单并断开观察', async () => {
-        let hide!: () => void;
+    function mockVisibility() {
+        let change!: (visible: boolean) => void;
         const disconnect = vi.fn();
         vi.stubGlobal(
             'IntersectionObserver',
             class {
                 constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
-                    hide = () => callback([{ isIntersecting: false }]);
+                    change = (visible) => callback([{ isIntersecting: visible }]);
                 }
                 observe() {}
                 disconnect = disconnect;
             }
         );
+        return { report: (visible: boolean) => act(() => change(visible)), disconnect };
+    }
+
+    it('Select 触发区滚出容器后关闭菜单并断开观察', async () => {
+        const { report, disconnect } = mockVisibility();
         render(<Select options={[{ key: 'a', label: 'A' }]} />);
         await setup().click(screen.getByRole('combobox'));
         expect(screen.getByRole('listbox')).toBeInTheDocument();
-        act(hide);
+        report(true);
+        report(false);
         expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
         expect(disconnect).toHaveBeenCalled();
+    });
+
+    it('抽屉和受控面板一起入场时，首次不可见不会发出关闭请求', async () => {
+        const { report } = mockVisibility();
+        const onOpenChange = vi.fn();
+        render(
+            <Drawer open>
+                <TimePicker open onOpenChange={onOpenChange} />
+            </Drawer>
+        );
+        const panel = screen.getByRole('dialog', { name: '选择时间' });
+        await waitFor(() => expect(panel).toBeVisible());
+        report(false);
+        expect(panel).not.toBeVisible();
+        report(true);
+        expect(panel).toBeVisible();
+        expect(panel.parentElement).not.toHaveAttribute('inert');
+        report(false);
+        await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+        expect(onOpenChange).toHaveBeenCalledOnce();
     });
 });

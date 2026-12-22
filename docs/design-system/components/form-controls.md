@@ -544,7 +544,7 @@ Select supports controlled and uncontrolled values. Click the trigger to open, n
 > - `'default'` centres the dropdown below the trigger. It flips above when it cannot fit below and there is more room above.
 > - `'game'` centres it vertically on the right, switching to the left if necessary. When vertical centring would overflow, it opens above or below. If neither side fits, it uses the default layout.
 >
-> A portal mounts the dropdown in the nearest modal dialog or `document.body` to avoid clipping. Its outer layer uses `position: fixed` and `z-index: 999`. It follows scrolling and visual viewport changes, shifts inward at the edges and scrolls internally when space runs out. Keyboard navigation scrolls the active option into view.
+> A portal mounts the dropdown in the nearest modal dialog or `document.body` to avoid clipping. Its outer layer uses `position: fixed` and `z-index: 999`. It follows layout shifts, scrolling and visual viewport changes, shifts inward at the edges and scrolls internally when space runs out. Keyboard navigation scrolls the active option into view. Tab and Shift+Tab close the menu and continue past its scroll container.
 
 ## DatePicker
 
@@ -610,7 +610,7 @@ closes with the 0.2s exit animation.
 Esc / click-outside discards. Keyboard Enter/Space/ArrowDown opens, arrows move the focus date, Enter sets the pending
 date, PageUp/PageDown flips months.
 
-A portal mounts the panel in the nearest modal dialog or `document.body`. It tracks scrolling and viewport changes, opens 6px below the trigger and flips above when it cannot fit below and there is more room above. The panel scrolls internally when space is limited. Tab moves from the trigger through the panel buttons to the next field. On narrow screens, scroll horizontally to reach both months in range mode.
+A portal mounts the panel in the nearest modal dialog or `document.body`. It follows the trigger during layout changes, scrolling and resizing, opens 6px below the trigger and flips above when it cannot fit below and there is more room above. The panel scrolls internally when space is limited. Tab moves from the trigger through the panel buttons to the next field. Shift+Tab from the trigger moves to the previous control, wrapping to the last control if the trigger is first in a modal dialog. On narrow screens, scroll horizontally to reach both months in range mode.
 
 In day mode, when `disabledDate` blocks today, the `今天` button is disabled with `#d4c9b4` text and a `not-allowed` cursor. The highlight and shortcut update at local midnight while the panel is open. Confirmation checks the pending date or both range endpoints again. PageUp and PageDown clamp the focused day to the last day of shorter months. Panel buttons retain native Enter and Space activation.
 

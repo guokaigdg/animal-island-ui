@@ -175,6 +175,11 @@ export const Select: React.FC<SelectProps> = ({
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
         if (disabled) return;
+        // 页面末项 Tab 到浏览器工具栏时，blur 的 relatedTarget 可能为空。
+        if (open && e.key === 'Tab') {
+            closeDropdown();
+            return;
+        }
         // 子按钮保留原生 Enter/Space 行为，展开时 Escape 仍由下拉框处理
         const fromControl = e.target === triggerRef.current || e.target === searchRef.current;
         if (!fromControl && !(open && e.key === 'Escape')) return;

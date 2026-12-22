@@ -885,7 +885,7 @@ background: #fffbe7;      /* no border, same as Input */
 /* disabled */ background: #ece8dc; box-shadow: none; opacity: 0.6;
 ```
 
-A portal mounts the panel in the nearest modal dialog or `document.body`. It tracks scrolling and viewport changes, opens 6px below the trigger and flips above when it cannot fit below and there is more room above. The panel scrolls internally when space is limited. Tab moves from the trigger through the panel buttons to the next field. Each column scrolls its selected value into view on opening.
+A portal mounts the panel in the nearest modal dialog or `document.body`. It follows the trigger during layout changes, scrolling and resizing, opens 6px below the trigger and flips above when it cannot fit below and there is more room above. The panel scrolls internally when space is limited. Tab moves from the trigger through the panel buttons to the next field. Shift+Tab from the trigger moves to the previous control, wrapping to the last control if the trigger is first in a modal dialog. Each column scrolls its selected value into view on opening.
 
 **Panel** (248px wide, narrowing to 172px when `format` omits `ss`): three columns titled 时 / 分 / 秒 (`format`
 without `ss` hides the seconds column); each column is a scrollable list of pill options (28px tall, radius 16px):
@@ -897,7 +897,7 @@ without `ss` hides the seconds column); each column is a scrollable list of pill
 ```
 
 **Footer** — `此刻` (sets the pending value to the current time) + `确定` (commits via `onChange` and closes with the
-0.2s exit animation). Picking a column value updates the trigger live; Esc / click-outside discards the pending value.
+0.2s exit animation). Picking a column value updates the trigger live; Esc / click-outside discards the pending value. Pressing Enter during the exit animation cannot commit a cancelled time.
 
 **Interaction:** keyboard Enter/Space/ArrowDown opens, Enter confirms, Esc closes; `hourStep` / `minuteStep` /
 `secondStep` filter the column options.

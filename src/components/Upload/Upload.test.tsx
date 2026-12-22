@@ -303,6 +303,28 @@ describe('Upload', () => {
             expect(customRequest).not.toHaveBeenCalled();
         });
 
+        it('队列等待期间卸载，不为待添加文件生成缩略图或发起上传', async () => {
+            const user = setup();
+            const first = deferred<boolean>();
+            const customRequest = vi.fn();
+            const onChange = vi.fn();
+            const { container, unmount } = render(
+                <Upload
+                    maxCount={2}
+                    beforeUpload={(file) => (file.name === 'a.txt' ? first.promise : true)}
+                    customRequest={customRequest}
+                    onChange={onChange}
+                />
+            );
+            await user.upload(getInput(container), makeFile('a.txt'));
+            await user.upload(getInput(container), makeFile('b.png', 'image/png'));
+            unmount();
+            await act(async () => first.resolve(true));
+            expect(URL.createObjectURL).not.toHaveBeenCalled();
+            expect(customRequest).not.toHaveBeenCalled();
+            expect(onChange).not.toHaveBeenCalled();
+        });
+
         it('可追加多个文件时，后一次选择不取消仍在校验的文件', async () => {
             const user = setup();
             const first = deferred<boolean>();
@@ -318,8 +340,48 @@ describe('Upload', () => {
             await user.upload(getInput(container), makeFile('b.txt'));
             await act(async () => first.resolve(true));
             expect(customRequest).toHaveBeenCalledTimes(2);
+            expect(customRequest.mock.calls.map(([request]) => request.file.name)).toEqual(['a.txt', 'b.txt']);
             expect(screen.getByText('a.txt')).toBeInTheDocument();
             expect(screen.getByText('b.txt')).toBeInTheDocument();
+        });
+
+        it.each([true, false])('只剩一个名额时先选的文件校验结果为 %s，按选择顺序分配名额', async (valid) => {
+            const user = setup();
+            const first = deferred<boolean>();
+            const a = makeFile('a.txt');
+            const b = makeFile('b.png', 'image/png');
+            const beforeUpload = vi.fn((file: File) => (file === a ? first.promise : true));
+            const customRequest = vi.fn();
+            const onExceed = vi.fn();
+            const onChange = vi.fn();
+            const { container } = render(
+                <Upload
+                    maxCount={2}
+                    defaultFileList={[{ uid: 'saved', name: 'saved.txt', status: 'done' }]}
+                    beforeUpload={beforeUpload}
+                    customRequest={customRequest}
+                    onChange={onChange}
+                    onExceed={onExceed}
+                />
+            );
+            await user.upload(getInput(container), a);
+            await user.upload(getInput(container), b);
+            expect(beforeUpload).toHaveBeenCalledTimes(2);
+            expect(customRequest).not.toHaveBeenCalled();
+            expect(URL.createObjectURL).not.toHaveBeenCalled();
+
+            await act(async () => first.resolve(valid));
+            expect(customRequest).toHaveBeenCalledOnce();
+            expect(customRequest.mock.calls[0][0].file).toBe(valid ? a : b);
+            expect(onChange).toHaveBeenCalledOnce();
+            const list = onChange.mock.calls[0][0].fileList;
+            expect(list.map((file: UploadFile) => file.name)).toEqual(['saved.txt', valid ? 'a.txt' : 'b.png']);
+            if (valid) {
+                expect(onExceed).toHaveBeenCalledWith([b], list);
+                expect(URL.createObjectURL).not.toHaveBeenCalled();
+            } else {
+                expect(onExceed).not.toHaveBeenCalled();
+            }
         });
     });
 

@@ -45,6 +45,12 @@ export function usePickerPanel(open: boolean, onClose: () => void) {
         const trigger = triggerRef.current;
         const layer = layerRef.current;
         if (!trigger || !layer || event.key !== 'Tab' || closing) return;
+        if (event.shiftKey && event.target === trigger) {
+            // 弹窗在 document 的 keydown 阶段计算最后一个可聚焦元素，不能等 blur 再排除 Portal。
+            layer.setAttribute('inert', '');
+            closePanel();
+            return;
+        }
         const lastTrigger = trigger.querySelector('button') ?? trigger;
         const buttons = layer.querySelectorAll<HTMLButtonElement>('button:not(:disabled)');
         if (!buttons.length) return;

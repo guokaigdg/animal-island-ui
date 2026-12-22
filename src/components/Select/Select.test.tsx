@@ -266,6 +266,20 @@ describe('Select', () => {
             expect(trigger).toHaveAttribute('aria-expanded', 'false');
         });
 
+        it.each([false, true])('页面末项按 Tab 时收起下拉，showSearch=%s', async (showSearch) => {
+            const user = setup();
+            const onSearch = vi.fn();
+            render(<Select showSearch={showSearch} options={options} onSearch={onSearch} />);
+            const trigger = screen.getByRole('combobox');
+            await user.click(trigger);
+            if (showSearch) await user.keyboard('a');
+            expect(screen.getByRole('listbox').parentElement).toHaveAttribute('tabindex', '-1');
+            await user.tab();
+            expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+            expect(trigger).toHaveAttribute('aria-expanded', 'false');
+            if (showSearch) expect(onSearch.mock.calls).toEqual([['a'], ['']]);
+        });
+
         it('键盘：Escape 关闭下拉并把焦点交还 trigger', async () => {
             const user = userEvent.setup();
             render(<Host />);

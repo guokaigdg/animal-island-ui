@@ -89,7 +89,7 @@ export interface UploadProps {
     /**
      * 最多上传的文件数。语义如下：
      * - `1`：新文件替换已有的那个，新选择会使上一次尚未完成的 beforeUpload 失效
-     * - `>1`：保留最早的 N 个，超出的新文件直接丢弃且不触发 onChange（改用 onExceed 通知）
+     * - `>1`：在通过校验的文件中按选择顺序保留前 N 个，超出的新文件只触发 onExceed
      * 触发区 / 添加块始终可点，由消费方决定是否自行隐藏。
      * `0` 或负数视为未设置（不限量）。
      */
@@ -237,6 +237,7 @@ export const Upload: React.FC<UploadProps> = ({
 
     const inputRef = useRef<HTMLInputElement>(null);
     const selectionRef = useRef(0);
+    const pendingAppend = useRef<Promise<void> | null>(null);
     const [dragging, setDragging] = useState(false);
     const dragDepth = useRef(0);
     const [previewTarget, setPreviewTarget] = useState<UploadFile | null>(null);
@@ -282,13 +283,12 @@ export const Upload: React.FC<UploadProps> = ({
     // ref 必须在 commit 内同步更新：同一次事件里紧接着的 patchFile（如模拟进度首跳）
     // 才能读到包含新文件的列表，否则会读到旧列表把新文件「抹掉」。
     // changed 为本次变化的文件；event 仅 XHR 进度跳变时携带。
-    // notify=false 时只更新列表不上报 onChange（maxCount 满员丢弃新文件的场景）。
     const commit = useCallback(
-        (next: UploadFile[], changed?: UploadFile, event?: ProgressEvent, notify = true) => {
+        (next: UploadFile[], changed?: UploadFile, event?: ProgressEvent) => {
             if (!isMounted()) return;
             listRef.current = next;
             if (!isControlled) setInnerList(next);
-            if (notify) onChange?.({ file: changed ?? next[0], fileList: next, event });
+            if (changed) onChange?.({ file: changed, fileList: next, event });
         },
         [isControlled, isMounted, onChange]
     );
@@ -479,32 +479,17 @@ export const Upload: React.FC<UploadProps> = ({
         [customRequest, action, startRealUpload, patchFile, simulateUpload, isMounted]
     );
 
-    const handleFiles = useCallback(
-        async (rawFiles: File[]) => {
-            if (disabled || rawFiles.length === 0) return;
-            // multiple=false 时只取第一个：<input multiple={false}> 管不到拖拽进来的文件，
-            // 拖入多个必须在这里截断，否则单选语义会被绕过。
-            // directory（整文件夹选择）视为多选 —— 截断会让用户只上传到文件夹里的第一个文件。
-            const truncated = multiple || directory ? rawFiles : rawFiles.slice(0, 1);
-            // 拖拽同样绕不过 accept：<input accept> 只约束文件选择框，drop 进来的要自己过滤
-            const rawFilesIn = truncated.filter((f) => matchAccept(f, accept));
-            if (rawFilesIn.length === 0) return;
-            // 0 / 负数视为未设置（否则 `added.length >= 0` 会让组件永远加不进文件）
-            const limit = maxCount && maxCount > 0 ? maxCount : undefined;
+    const processSelection = useCallback(
+        async (rawFilesIn: File[], limit: number | undefined, previous: Promise<void> | null) => {
             // 单文件替换按选择顺序生效。异步校验可能乱序结束，此时还没有可供 isActive 检查的 uid。
             const selection = ++selectionRef.current;
             const isCurrentSelection = () => isMounted() && (limit !== 1 || selection === selectionRef.current);
 
-            const added: UploadFile[] = [];
-            const requests: Array<[File, string]> = [];
-            // 因达到 maxCount 而压根没被处理的文件（循环 break 掉的），也要通知消费方
+            const accepted: { file: File; uploadFile: File }[] = [];
             let overflow: File[] = [];
-            // uid -> 用户选择的原始 File（beforeUpload 可能返回转换后的文件，通知时回传原始的）
-            const rawByUid = new Map<string, File>();
-
             for (let i = 0; i < rawFilesIn.length; i += 1) {
                 const file = rawFilesIn[i];
-                if (limit !== undefined && added.length >= limit) {
+                if (limit !== undefined && accepted.length >= limit) {
                     overflow = rawFilesIn.slice(i);
                     break;
                 }
@@ -522,6 +507,17 @@ export const Upload: React.FC<UploadProps> = ({
                         continue;
                     }
                 }
+                accepted.push({ file, uploadFile });
+            }
+
+            // 各批可同时校验，但剩余名额必须按选择顺序分配，校验未通过的文件不占位。
+            if (previous) await previous;
+            if (!isMounted() || !accepted.length) return;
+            const current = listRef.current;
+            const existing = limit === 1 ? [] : current.slice(0, limit);
+            const available = limit === undefined ? accepted.length : Math.max(0, limit - existing.length);
+            const excess = accepted.splice(available).map(({ file }) => file);
+            const added = accepted.map(({ file, uploadFile }) => {
                 const uid = genUid();
                 const item: UploadFile = {
                     uid,
@@ -540,64 +536,37 @@ export const Upload: React.FC<UploadProps> = ({
                     blobUrlsRef.current.set(uid, url);
                     item.thumbUrl = url;
                 }
-                added.push(item);
-                requests.push([uploadFile, uid]);
-                rawByUid.set(uid, file);
-            }
-
-            if (added.length === 0 && overflow.length === 0) return;
-            const current = listRef.current;
-            // maxCount 语义如下：
-            // - 未设置：直接追加
-            // - === 1：新文件替换已有的那个（slice(-1)）
-            // - > 1：保留最早的 N 个，超出的新文件直接丢弃（slice(0, N)），且不触发 onChange
-            let dropped: UploadFile[] = [];
-            let next: UploadFile[];
-            if (limit === undefined) {
-                next = [...current, ...added];
-            } else if (limit === 1) {
-                const merged = [...current, ...added];
-                next = merged.slice(-1);
-                dropped = merged.slice(0, merged.length - 1);
-            } else {
-                const merged = [...current, ...added];
-                next = merged.slice(0, limit);
-                dropped = merged.slice(limit);
-            }
-            // 清理被丢弃项的定时器 / XHR / ObjectURL
-            dropped.forEach((f) => releaseFile(f.uid));
-            // 只保留下来的文件才发起上传；全部新文件都被丢弃时不上报 onChange。
-            const keptUids = new Set(next.map((f) => f.uid));
-            const keptAdded = added.filter((f) => keptUids.has(f.uid));
-            // 超上限被丢弃的新文件：用 onExceed 通知，否则消费方无从知晓用户选了文件却被拒。
-            // 两类来源：进了列表又被顶掉的（dropped ∩ added），以及因已达上限压根没处理的（overflow）。
-            // maxCount === 1 是替换语义，被顶掉的「旧」文件不算超限，故按「是否本次新增」过滤。
-            const addedUids = new Set(added.map((f) => f.uid));
-            const exceedFiles = [
-                ...dropped.filter((f) => addedUids.has(f.uid)).map((f) => rawByUid.get(f.uid)),
-                ...overflow,
-            ].filter((f): f is File => Boolean(f));
-            if (exceedFiles.length > 0) onExceed?.(exceedFiles, next);
-            // 一个新文件都没留下时不改列表（避免用同一个数组引用触发无意义的重渲染）
-            if (added.length > 0) {
-                commit(next, keptAdded[keptAdded.length - 1], undefined, keptAdded.length > 0);
-                requests.filter(([, uid]) => keptUids.has(uid)).forEach(([file, uid]) => runRequest(file, uid));
-            }
+                return item;
+            });
+            const next = [...existing, ...added];
+            current.slice(existing.length).forEach((file) => releaseFile(file.uid));
+            if (excess.length || overflow.length) onExceed?.([...excess, ...overflow], next);
+            if (added.length || existing.length !== current.length) commit(next, added[added.length - 1]);
+            added.forEach(({ uid }, i) => runRequest(accepted[i].uploadFile, uid));
         },
-        [
-            accept,
-            beforeUpload,
-            commit,
-            directory,
-            disabled,
-            isMounted,
-            maxCount,
-            multiple,
-            onExceed,
-            releaseFile,
-            runRequest,
-        ]
+        [beforeUpload, commit, isMounted, onExceed, releaseFile, runRequest]
     );
+
+    const handleFiles = (rawFiles: File[]) => {
+        if (disabled || rawFiles.length === 0) return;
+        // multiple=false 时只取第一个：<input multiple={false}> 管不到拖拽进来的文件，
+        // 拖入多个必须在这里截断，否则单选语义会被绕过。
+        // directory（整文件夹选择）视为多选 —— 截断会让用户只上传到文件夹里的第一个文件。
+        const truncated = multiple || directory ? rawFiles : rawFiles.slice(0, 1);
+        // 拖拽同样绕不过 accept：<input accept> 只约束文件选择框，drop 进来的要自己过滤
+        const rawFilesIn = truncated.filter((f) => matchAccept(f, accept));
+        if (rawFilesIn.length === 0) return;
+        // 0 / 负数视为未设置
+        const limit = maxCount && maxCount > 0 ? maxCount : undefined;
+        if (limit === undefined || limit === 1 || (!beforeUpload && !pendingAppend.current)) {
+            return processSelection(rawFilesIn, limit, null);
+        }
+        const pending = processSelection(rawFilesIn, limit, pendingAppend.current);
+        pendingAppend.current = pending;
+        return pending.finally(() => {
+            if (pendingAppend.current === pending) pendingAppend.current = null;
+        });
+    };
 
     const handleRemove = useCallback(
         async (file: UploadFile) => {

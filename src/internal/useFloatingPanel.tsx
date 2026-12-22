@@ -5,8 +5,7 @@ import { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect';
 type Placement = 'start' | 'center' | 'side';
 const GAP = 6;
 
-function positionPanel(trigger: HTMLElement, layer: HTMLElement, panel: HTMLElement, placement: Placement) {
-    const rect = trigger.getBoundingClientRect();
+function positionPanel(rect: DOMRect, layer: HTMLElement, panel: HTMLElement, placement: Placement) {
     const viewport = window.visualViewport;
     const left = viewport?.offsetLeft ?? 0;
     const top = viewport?.offsetTop ?? 0;
@@ -44,7 +43,12 @@ function positionPanel(trigger: HTMLElement, layer: HTMLElement, panel: HTMLElem
 export function useFloatingPanel(open: boolean, onClose: () => void, placement: Placement = 'start') {
     const triggerRef = useRef<HTMLDivElement>(null);
     const layerRef = useRef<HTMLDivElement>(null);
+    const closeRef = useRef(onClose);
     const [container, setContainer] = useState<HTMLElement | null>(null);
+
+    useIsomorphicLayoutEffect(() => {
+        closeRef.current = onClose;
+    }, [onClose]);
 
     useIsomorphicLayoutEffect(() => {
         if (!open) {
@@ -62,14 +66,44 @@ export function useFloatingPanel(open: boolean, onClose: () => void, placement: 
         const panel = layer?.firstElementChild;
         if (!open || !container || !trigger || !layer || !(panel instanceof HTMLElement)) return;
 
-        const update = () => positionPanel(trigger, layer, panel, placement);
+        let rect = trigger.getBoundingClientRect();
+        const update = () => {
+            rect = trigger.getBoundingClientRect();
+            positionPanel(rect, layer, panel, placement);
+        };
+        // 兄弟节点增高只会移动触发器，ResizeObserver 收不到这类变化。
+        const track = () => {
+            const next = trigger.getBoundingClientRect();
+            if (
+                rect.left !== next.left ||
+                rect.top !== next.top ||
+                rect.width !== next.width ||
+                rect.height !== next.height
+            ) {
+                rect = next;
+                positionPanel(rect, layer, panel, placement);
+            }
+            frame = requestAnimationFrame(track);
+        };
+        positionPanel(rect, layer, panel, placement);
+        let frame = requestAnimationFrame(track);
         const onScroll = (event: Event) => {
             if (!(event.target instanceof Node) || !layer.contains(event.target)) update();
         };
-        update();
         const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(update);
-        observer?.observe(trigger);
         observer?.observe(panel);
+        // 抽屉刚开始入场时触发器仍在屏外。只有曾经可见的触发器离开视口才表示需要关闭。
+        let seen = false;
+        const visibility =
+            typeof IntersectionObserver === 'undefined'
+                ? undefined
+                : new IntersectionObserver((entries) => {
+                      const entry = entries[entries.length - 1];
+                      layer.style.visibility = entry.isIntersecting ? '' : 'hidden';
+                      if (entry.isIntersecting) seen = true;
+                      else if (seen) closeRef.current();
+                  });
+        visibility?.observe(trigger);
         const viewport = window.visualViewport;
         window.addEventListener('resize', update);
         window.addEventListener('scroll', onScroll, true);
@@ -81,7 +115,9 @@ export function useFloatingPanel(open: boolean, onClose: () => void, placement: 
         container.addEventListener('transitionend', onMotionEnd);
         container.addEventListener('animationend', onMotionEnd);
         return () => {
+            cancelAnimationFrame(frame);
             observer?.disconnect();
+            visibility?.disconnect();
             window.removeEventListener('resize', update);
             window.removeEventListener('scroll', onScroll, true);
             viewport?.removeEventListener('resize', update);
@@ -96,21 +132,11 @@ export function useFloatingPanel(open: boolean, onClose: () => void, placement: 
         if (!open || !trigger) return;
         const outside = (event: MouseEvent) => {
             const target = event.target as Node;
-            if (!trigger.contains(target) && !layerRef.current?.contains(target)) onClose();
+            if (!trigger.contains(target) && !layerRef.current?.contains(target)) closeRef.current();
         };
-        const visibility =
-            typeof IntersectionObserver === 'undefined'
-                ? undefined
-                : new IntersectionObserver(([entry]) => {
-                      if (!entry.isIntersecting) onClose();
-                  });
-        visibility?.observe(trigger);
         document.addEventListener('mousedown', outside);
-        return () => {
-            visibility?.disconnect();
-            document.removeEventListener('mousedown', outside);
-        };
-    }, [open, onClose]);
+        return () => document.removeEventListener('mousedown', outside);
+    }, [open]);
 
     const onBlur = (event: FocusEvent<HTMLDivElement>) => {
         const next = event.relatedTarget;
@@ -122,7 +148,11 @@ export function useFloatingPanel(open: boolean, onClose: () => void, placement: 
         open && container
             ? (panel: ReactElement) =>
                   createPortal(
-                      <div ref={layerRef} style={{ position: 'fixed', width: 'max-content', zIndex: 999 }}>
+                      <div
+                          ref={layerRef}
+                          tabIndex={-1}
+                          style={{ position: 'fixed', width: 'max-content', zIndex: 999 }}
+                      >
                           {panel}
                       </div>,
                       container

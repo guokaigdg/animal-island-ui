@@ -188,7 +188,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
     };
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-        if (disabled) return;
+        if (disabled || closing) return;
         const { key } = e;
         // 面板和清除按钮自行处理原生激活键，Escape 仍可从面板内关闭。
         if (e.target !== triggerRef.current && key !== 'Escape') return;
