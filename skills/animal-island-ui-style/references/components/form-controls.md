@@ -112,14 +112,16 @@ Implements WAI-ARIA roving tabindex (Arrow / Home / End keyboard navigation). Si
 
 ```ts
 type SelectOption = { key: string; label: string };
+type SelectVariant = 'default' | 'game';
 
 interface SelectProps {
     options: SelectOption[]; // REQUIRED
-    value: string; // REQUIRED — controlled-only
-    onChange: (key: string) => void; // REQUIRED
+    value?: string;
+    onChange?: (key: string) => void;
+    defaultValue?: string;
     placeholder?: string; // default '请选择'
     disabled?: boolean; // default false
-    variant?: 'default' | 'game'; // default 'default' — dropdown placement only, panel styling is identical
+    variant?: SelectVariant; // default 'default' — dropdown placement only, panel styling is identical
     allowClear?: boolean; // default false — show a clear button on hover while a value is selected
     onClear?: () => void; // fired after onChange('')
     clearAriaLabel?: string; // default '清除'
@@ -130,6 +132,8 @@ interface SelectProps {
     notFoundContent?: React.ReactNode; // default '暂无数据'
     'aria-label'?: string;
     'aria-labelledby'?: string;
+    className?: string;
+    style?: React.CSSProperties;
 }
 ```
 
@@ -140,12 +144,33 @@ const [lang, setLang] = useState('zh');
 <Select value={lang} onChange={setLang} showSearch options={langs} placeholder="搜索语言" />
 ```
 
-- **Controlled only** — `value` / `onChange` required, no `defaultValue`. Click-outside closes. No `className` / `style` / `renderOption`; style via the descendant `.wrapper`.
-- `variant` only changes where the panel opens: `'default'` is a conventional dropdown directly below the trigger, horizontally centred on it and content-sized; `'game'` is the playful side popover beside the trigger, vertically centered, falling back to below/above when short on vertical space. Panel styling and width are identical in both.
+- Pass `value` and `onChange` for controlled use, or `defaultValue` for an initial selection. `className` and `style` target the wrapper. The listbox renders through a portal inside the nearest modal dialog or `document.body`.
+- `'default'` centres the menu below the trigger and flips above when needed. `'game'` prefers the right, then the left, then the default layout. Both follow the trigger through layout changes, scrolling and resizing. Long menus scroll internally. Tab and Shift+Tab close the menu and skip its scroll container. Clicking outside or moving focus away also closes it.
 - `allowClear` shows a clear button while hovering the Select (hidden by default, only when a value is selected); it clears through `onChange('')` and then calls `onClear`. `optionFilterProp` **defaults to `'label'`**, because a bare `key` is an identifier and matching on it would leave the label unsearchable; pass `optionFilterProp="key"` to search the key instead.
 - With `showSearch` the trigger's `<input>` carries `role="combobox"` (ARIA 1.2) and typing opens/filters the listbox; without it the trigger `<div>` keeps that role. Clicking inside the input while open keeps the listbox open, so a caret reposition does not discard the query.
 - `onSearch` fires on every query change, and once more with `''` when closing discards a non-empty query — a consumer that drives `options` from `onSearch` cannot be left holding a stale result set. An empty query filters nothing, so all options show.
 - **Not supported:** no `multiple` / `tags` / `loading` / `optionLabelProp` / `filterSort` / `searchValue` / custom `clearIcon`.
+
+## TreeSelect
+
+```ts
+type TreeSelectNode = { key: string; label: string; children?: TreeSelectNode[]; disabled?: boolean; selectable?: boolean };
+type TreeSelectValue = string | string[]; type TreeSelectVariant = 'default' | 'game';
+interface TreeSelectProps {
+    treeData: TreeSelectNode[]; // REQUIRED
+    value?: TreeSelectValue; defaultValue?: TreeSelectValue; onChange?: (value: TreeSelectValue, selectedLabels: string[]) => void;
+    placeholder?: string; disabled?: boolean; multiple?: boolean; treeCheckable?: boolean; allowClear?: boolean; onClear?: () => void; clearAriaLabel?: string;
+    showSearch?: boolean; filterTreeNode?: boolean | ((inputValue: string, node: TreeSelectNode) => boolean); onSearch?: (value: string) => void; notFoundContent?: React.ReactNode;
+    treeDefaultExpandAll?: boolean; expandedKeys?: string[]; defaultExpandedKeys?: string[]; onExpand?: (expandedKeys: string[]) => void; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; variant?: TreeSelectVariant;
+    'aria-label'?: string; 'aria-labelledby'?: string; className?: string; style?: React.CSSProperties;
+}
+```
+```tsx
+const [v, setV] = useState<TreeSelectValue>('apple');
+<TreeSelect treeData={treeData} value={v} onChange={setV} treeDefaultExpandAll allowClear /> <TreeSelect treeData={treeData} treeCheckable showSearch />
+```
+- Defaults: `placeholder` is `'请选择'`, `clearAriaLabel` is `'清除'`, `notFoundContent` is `'暂无数据'`, `variant` is `'default'`, booleans are `false`. Single value is a `string`; `multiple` and `treeCheckable` use `string[]` and keep the panel open. Checkable mode cascades to eligible descendants, shows half-checked parents, and adds a parent key only when all eligible descendants are checked. Disabled and `selectable: false` nodes never enter `value` through cascading.
+- Search keeps and expands ancestors of matches. Keyboard: arrows move, expand, collapse, and return to the parent; Home/End jump; Enter/Space activates; Esc clears search first, then closes. `variant="game"` uses the Select side placement. **Not supported:** no async `loadData`, `treeLine`, `maxTagCount`, `labelInValue`, or virtual scrolling.
 
 ## Rate
 

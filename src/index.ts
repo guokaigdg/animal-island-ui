@@ -46,6 +46,9 @@ export type { ScrollbarProps, ScrollbarDirection } from './components/Scrollbar'
 export { Select } from './components/Select';
 export type { SelectProps, SelectOption, SelectVariant } from './components/Select';
 
+export { TreeSelect } from './components/TreeSelect';
+export type { TreeSelectProps, TreeSelectNode, TreeSelectValue, TreeSelectVariant } from './components/TreeSelect';
+
 export { DatePicker } from './components/DatePicker';
 export type { DatePickerProps, DatePickerSize, DatePickerStatus, DatePickerValue } from './components/DatePicker';
 

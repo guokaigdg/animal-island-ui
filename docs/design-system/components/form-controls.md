@@ -431,7 +431,7 @@ gap: var(--rate-gap); /* 4 / 6 / 8px by size */
 
 ## Select
 
-Controlled dropdown selector; click the trigger to open, and options support ↑/↓ keyboard navigation, Enter to confirm and Esc to cancel.
+Select supports controlled and uncontrolled values. Click the trigger to open, navigate with ↑ / ↓, press Enter to confirm or Esc to cancel.
 
 ```css
 .select {
@@ -505,11 +505,10 @@ Controlled dropdown selector; click the trigger to open, and options support ↑
 }
 
 .selectDropdown {
-    position: absolute; /* offsets are computed in JS, see the variant note below */
+    width: max-content;
     padding: 12px 0;
     background: #ffeea0;
     border-radius: 28px;
-    z-index: 100;
     animation: dropdownFadeIn 0.2s ease forwards;
 }
 .selectOption {
@@ -540,10 +539,74 @@ Controlled dropdown selector; click the trigger to open, and options support ↑
 
 > Full interaction behavior: roving keyboard focus, viewport-aware dropdown flipping, and click-outside to close. With `showSearch` the trigger's `<input>` carries `role="combobox"` (ARIA 1.2) instead of the trigger `<div>`, and an empty result set renders as a disabled `role="option"` so the `listbox` always has a valid child.
 >
-> **Dropdown placement (`variant`, default `'default'`)** — the panel's own styling is identical in both variants; only the offsets change:
+> **Placement** depends on `variant`. The dropdown sizes to its content and sits 6px from the trigger.
 >
-> - `'default'` — conventional dropdown: opens directly below the trigger, horizontally centred on it (`left: 50%` + `translateX(-50%)`), sized to its content (same width as `'game'`; it is not stretched to the trigger). Flips directly above (`bottom: 100%`, `margin-bottom: 6px`) when the space below is insufficient and the space above is larger. If the content-sized panel would cross a viewport edge, it is clamped to that edge instead of centring.
-> - `'game'` — the playful side popover: sits beside the trigger (`left: 100%` / `right: 100%` when there is no room to the right), vertically centered (`top: 50%`, `translateY(-50%)`), and falls back to below/above the trigger when there is not enough vertical space. This was the component's only behavior before `variant` existed.
+> - `'default'` centres the dropdown below the trigger. It flips above when it cannot fit below and there is more room above.
+> - `'game'` centres it vertically on the right, switching to the left if necessary. When vertical centring would overflow, it opens above or below. If neither side fits, it uses the default layout.
+>
+> A portal mounts the dropdown in the nearest modal dialog or `document.body` to avoid clipping. Its outer layer uses `position: fixed` and `z-index: 999`. It follows layout shifts, scrolling and visual viewport changes, shifts inward at the edges and scrolls internally when space runs out. Keyboard navigation scrolls the active option into view. Tab and Shift+Tab close the menu and continue past its scroll container.
+
+## TreeSelect
+
+TreeSelect reuses the Select trigger and dropdown surface, with indented tree rows inside the panel. It supports single selection, `multiple`, and `treeCheckable` cascading checks with a half-checked parent state. Search keeps and expands the ancestors of matching nodes.
+
+```css
+.treeSelect {
+    position: relative;
+    display: inline-block;
+    min-width: 220px;
+    max-width: 100%;
+}
+.treeSelectTrigger {
+    /* same surface as Select: padding 8px 13px, background #fff, border 2px solid #e8dcc8, radius 12px */
+    /* hover: border-color #d4c4a8, background #fffdf7; focus-visible: outline 2px solid #ffcc00 */
+}
+.treeSelectDropdown {
+    min-width: 240px;
+    max-width: min(92vw, 420px);
+    max-height: 320px;
+    padding: 12px 8px;
+    overflow: auto;
+    background: #ffeea0;
+    border-radius: 28px;
+    animation: dropdownFadeIn 0.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+.treeSelectNode {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    /* padding-left is 14px + level * 18px, set inline per row */
+    padding-top: 7px;
+    padding-right: 16px;
+    padding-bottom: 7px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #725d42;
+    white-space: nowrap;
+    cursor: pointer;
+    border-radius: 12px;
+    /* hover / active: weight 700, background rgba(255, 255, 255, 0.45) */
+    /* selected: weight 700, color #794f27, plus the Select pill bar when not checkable */
+    /* disabled: color #c4b89e, cursor not-allowed, no hover background */
+}
+.treeSelectSwitcher {
+    /* 20px circle hit area, color #8a7b66; hover color #19c8b9 on rgba(255, 255, 255, 0.65) */
+    /* leaf rows keep a 20px placeholder so labels stay aligned */
+}
+.treeSelectCheckbox {
+    width: 18px;
+    height: 18px;
+    color: #fff;
+    background: rgb(247, 243, 223);
+    border: 2px solid #c4b89e;
+    border-radius: 50%;
+    /* checked / mixed: background #19c8b9, border #14a99c; mixed shows an 8px white dash */
+}
+```
+
+> The trigger is a combobox with `aria-haspopup="tree"` and `aria-activedescendant` pointing at the active row. The panel is a `tree` of flat `treeitem` rows carrying `aria-level`, `aria-setsize`, `aria-posinset`, `aria-expanded`, `aria-selected`, and `aria-checked` (`true`, `false`, or `mixed`) in checkable mode. Arrow keys move, expand, collapse, and return to the parent. Home and End jump to the first and last visible enabled rows. Enter or Space activates the active row, Esc clears an active search first and otherwise closes, and Tab closes. Placement, portal mounting, outside click, and the `game` side variant follow Select. Reduced motion removes the dropdown animation and transitions.
+>
+> In checkable mode a parent key enters `value` only when every eligible descendant is checked. Disabled and `selectable: false` nodes never enter `value` through cascading, and the trigger shows the topmost fully checked labels instead of repeating their descendants.
 
 ## DatePicker
 
@@ -573,7 +636,7 @@ background: #fffbe7;      /* no border, same as Input */
 
 ```css
 width: 280px;
-padding: 14px 14px 16px;
+padding: 14px;
 background: #fffdf7;
 border: 1.5px solid #e8dcc8;
 border-radius: 20px;
@@ -607,7 +670,9 @@ closes with the 0.2s exit animation.
 
 **Interaction:** picking a date only sets the pending value (shown live in the trigger); `确定` commits and closes,
 Esc / click-outside discards. Keyboard Enter/Space/ArrowDown opens, arrows move the focus date, Enter sets the pending
-date, PageUp/PageDown flips months; the panel flips upward when there is no space below the trigger.
+date, PageUp/PageDown flips months.
+
+A portal mounts the panel in the nearest modal dialog or `document.body`. It follows the trigger during layout changes, scrolling and resizing, opens 6px below the trigger and flips above when it cannot fit below and there is more room above. The panel scrolls internally when space is limited. Tab moves from the trigger through the panel buttons to the next field. Shift+Tab from the trigger moves to the previous control, wrapping to the last control if the trigger is first in a modal dialog. On narrow screens, scroll horizontally to reach both months in range mode.
 
 In day mode, when `disabledDate` blocks today, the `今天` button is disabled with `#d4c9b4` text and a `not-allowed` cursor. The highlight and shortcut update at local midnight while the panel is open. Confirmation checks the pending date or both range endpoints again. PageUp and PageDown clamp the focused day to the last day of shorter months. Panel buttons retain native Enter and Space activation.
 

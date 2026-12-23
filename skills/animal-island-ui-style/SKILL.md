@@ -12,7 +12,7 @@ description: >
 # animal-island-ui style
 
 animal-island-ui is a React + TypeScript component library with an original
-cozy island-style design — 43 components, two runtime dependencies (`naive-icons`
+cozy island-style design, 44 components, two runtime dependencies (`naive-icons`
 for icons, `dayjs` for dates), MIT License.
 
 Source & canonical design definition: https://github.com/guokaigdg/animal-island-ui
@@ -67,7 +67,7 @@ values, defaults — copied from source):
 | --- | --- | --- |
 | General | Button, Typewriter, Cursor | [general.md](references/components/general.md) |
 | Layout | Card, Title, Divider, Collapse, Tabs | [layout.md](references/components/layout.md) |
-| Form controls | Input, Switch, Checkbox, Radio, Rate, Select | [form-controls.md](references/components/form-controls.md) |
+| Form controls | Input, Switch, Checkbox, Radio, Rate, Select, TreeSelect | [form-controls.md](references/components/form-controls.md) |
 | Upload | Upload | [upload.md](references/components/upload.md) |
 | Date & time | DatePicker, TimePicker | [date-time.md](references/components/date-time.md) |
 | Form container | Form (+ FormItem, useForm) | [Form.md](references/components/Form.md) |
@@ -107,8 +107,9 @@ When a chart request uses an English demo label, resolve it through [Chart type 
     — never emoji, Unicode symbols (✓ ✕ →), hand-rolled SVG, or third-party icon libraries. Prefer
     `naive-icons` icon components over emoji everywhere you can. `Cursor` is the single exception: its
     artwork is hand-authored inline SVG because CSS `cursor` accepts image URLs only — leave it alone.
-11. Select is controlled-only (`options` + `value` + `onChange` all required). Controlled
-    `Input`/`Switch`/`Checkbox`/`Radio`/`Rate` need `onChange` too.
+11. Select requires `options`, TreeSelect requires `treeData`, and both accept `defaultValue` for
+    uncontrolled use. For controlled `Select`, `TreeSelect`, `Input`, `Switch`, `Checkbox`, `Radio`
+    or `Rate`, update the value through `onChange`.
 12. Prefer library components over raw HTML: no visible native `<button>`, `<input>`,
     `<select>`, checkbox/radio — wrap or use the library equivalents.
 13. Import only from the package root and `animal-island-ui/style` — no deep imports.

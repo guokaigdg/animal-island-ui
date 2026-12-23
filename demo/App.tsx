@@ -85,6 +85,7 @@ const MENU_ITEMS: MenuItem[] = [
             { key: 'switch', label: 'Switch 开关' },
             // 隐藏：暂不展示，恢复时取消注释
             { key: 'select', label: 'Select 选择器' },
+            { key: 'tree-select', label: 'TreeSelect 树选择', isNew: true },
             { key: 'date-picker', label: 'DatePicker 日期选择' },
             { key: 'time-picker', label: 'TimePicker 时间选择' },
             { key: 'calendar', label: 'Calendar 日历', isNew: true },
