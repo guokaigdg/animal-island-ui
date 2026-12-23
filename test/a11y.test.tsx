@@ -59,6 +59,7 @@ import { Progress } from '@/components/Progress';
 import { Radio } from '@/components/Radio';
 import { Rate } from '@/components/Rate';
 import { Select } from '@/components/Select';
+import { TreeSelect } from '@/components/TreeSelect';
 import { Switch } from '@/components/Switch';
 import { Table } from '@/components/Table';
 import { Tabs } from '@/components/Tabs';
@@ -325,6 +326,33 @@ describe('a11y smoke / 全组件 axe-core 自动检查', () => {
         await user.type(input, 'zzz', { skipClick: true });
         expect(screen.getByRole('option', { name: '暂无数据' })).toBeInTheDocument();
         await expectNoA11yViolations(document.body, 'Select showSearch empty');
+    });
+
+    it('TreeSelect (带 aria-label，展开勾选树)', async () => {
+        const user = userEvent.setup();
+        render(
+            <TreeSelect
+                aria-label="选择地点"
+                treeCheckable
+                defaultValue={['apple']}
+                treeDefaultExpandAll
+                treeData={[
+                    {
+                        key: 'orchard',
+                        label: '果园',
+                        children: [
+                            { key: 'apple', label: '苹果' },
+                            { key: 'pear', label: '梨' },
+                        ],
+                    },
+                    { key: 'beach', label: '沙滩' },
+                ]}
+            />
+        );
+        await user.click(screen.getByRole('combobox', { name: '选择地点' }));
+        expect(screen.getByRole('tree', { name: '选择地点' })).toBeInTheDocument();
+        expect(screen.getByRole('treeitem', { name: '果园' })).toHaveAttribute('aria-checked', 'mixed');
+        await expectNoA11yViolations(document.body, 'TreeSelect');
     });
 
     it('DatePicker (带 aria-label，展开面板)', async () => {

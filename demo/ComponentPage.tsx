@@ -36,6 +36,7 @@ import TypewriterDemo from './components/Typewriter';
 import DividerDemo from './components/Divider';
 import BackgroundDemo from './components/Background';
 import SelectDemo from './components/Select';
+import TreeSelectDemo from './components/TreeSelect';
 import CalendarDemo from './components/Calendar';
 import DatePickerDemo from './components/DatePicker';
 import TimePickerDemo from './components/TimePicker';
@@ -75,6 +76,7 @@ const PAGES: Record<string, React.FC> = {
     background: BackgroundDemo,
     icon: IconDemo,
     select: SelectDemo,
+    'tree-select': TreeSelectDemo,
     'date-picker': DatePickerDemo,
     'time-picker': TimePickerDemo,
     calendar: CalendarDemo,

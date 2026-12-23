@@ -151,6 +151,27 @@ const [lang, setLang] = useState('zh');
 - `onSearch` fires on every query change, and once more with `''` when closing discards a non-empty query — a consumer that drives `options` from `onSearch` cannot be left holding a stale result set. An empty query filters nothing, so all options show.
 - **Not supported:** no `multiple` / `tags` / `loading` / `optionLabelProp` / `filterSort` / `searchValue` / custom `clearIcon`.
 
+## TreeSelect
+
+```ts
+type TreeSelectNode = { key: string; label: string; children?: TreeSelectNode[]; disabled?: boolean; selectable?: boolean };
+type TreeSelectValue = string | string[]; type TreeSelectVariant = 'default' | 'game';
+interface TreeSelectProps {
+    treeData: TreeSelectNode[]; // REQUIRED
+    value?: TreeSelectValue; defaultValue?: TreeSelectValue; onChange?: (value: TreeSelectValue, selectedLabels: string[]) => void;
+    placeholder?: string; disabled?: boolean; multiple?: boolean; treeCheckable?: boolean; allowClear?: boolean; onClear?: () => void; clearAriaLabel?: string;
+    showSearch?: boolean; filterTreeNode?: boolean | ((inputValue: string, node: TreeSelectNode) => boolean); onSearch?: (value: string) => void; notFoundContent?: React.ReactNode;
+    treeDefaultExpandAll?: boolean; expandedKeys?: string[]; defaultExpandedKeys?: string[]; onExpand?: (expandedKeys: string[]) => void; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; variant?: TreeSelectVariant;
+    'aria-label'?: string; 'aria-labelledby'?: string; className?: string; style?: React.CSSProperties;
+}
+```
+```tsx
+const [v, setV] = useState<TreeSelectValue>('apple');
+<TreeSelect treeData={treeData} value={v} onChange={setV} treeDefaultExpandAll allowClear /> <TreeSelect treeData={treeData} treeCheckable showSearch />
+```
+- Defaults: `placeholder` is `'请选择'`, `clearAriaLabel` is `'清除'`, `notFoundContent` is `'暂无数据'`, `variant` is `'default'`, booleans are `false`. Single value is a `string`; `multiple` and `treeCheckable` use `string[]` and keep the panel open. Checkable mode cascades to eligible descendants, shows half-checked parents, and adds a parent key only when all eligible descendants are checked. Disabled and `selectable: false` nodes never enter `value` through cascading.
+- Search keeps and expands ancestors of matches. Keyboard: arrows move, expand, collapse, and return to the parent; Home/End jump; Enter/Space activates; Esc clears search first, then closes. `variant="game"` uses the Select side placement. **Not supported:** no async `loadData`, `treeLine`, `maxTagCount`, `labelInValue`, or virtual scrolling.
+
 ## Rate
 
 ```ts

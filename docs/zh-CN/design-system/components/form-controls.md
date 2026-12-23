@@ -544,6 +544,68 @@ gap: var(--rate-gap); /* 按尺寸 4 / 6 / 8px */
 >
 > 面板通过 Portal 挂到最近的模态对话框或 `document.body`，避开滚动区和异形裁剪。外层使用 `position: fixed` 和 `z-index: 999`，随布局、滚动和可视视口变化重新定位。面板贴近边缘时向内移动，空间不足时可在内部滚动。键盘导航会将当前选项滚入可视区域。Tab 或 Shift+Tab 收起菜单并继续移动焦点，滚动容器不占用 Tab 停靠点。
 
+## TreeSelect
+
+TreeSelect 复用 Select 的触发区与下拉面板表面，面板内是带缩进的树形行。支持单选、`multiple` 多选，以及 `treeCheckable` 父子级联勾选和父节点半选。搜索会保留并展开命中节点的祖先。
+
+```css
+.treeSelect {
+    position: relative;
+    display: inline-block;
+    min-width: 220px;
+    max-width: 100%;
+}
+.treeSelectTrigger {
+    /* 与 Select 同一表面：padding 8px 13px，背景 #fff，边框 2px solid #e8dcc8，圆角 12px */
+    /* hover：border-color #d4c4a8，背景 #fffdf7；focus-visible：outline 2px solid #ffcc00 */
+}
+.treeSelectDropdown {
+    min-width: 240px;
+    max-width: min(92vw, 420px);
+    max-height: 320px;
+    padding: 12px 8px;
+    overflow: auto;
+    background: #ffeea0;
+    border-radius: 28px;
+    animation: dropdownFadeIn 0.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+.treeSelectNode {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    /* padding-left 为 14px + level * 18px，按行内联设置 */
+    padding-top: 7px;
+    padding-right: 16px;
+    padding-bottom: 7px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #725d42;
+    white-space: nowrap;
+    cursor: pointer;
+    border-radius: 12px;
+    /* hover / active：weight 700，背景 rgba(255, 255, 255, 0.45) */
+    /* selected：weight 700，color #794f27，非勾选模式另有 Select 的 pill 标记 */
+    /* disabled：color #c4b89e，cursor not-allowed，无 hover 背景 */
+}
+.treeSelectSwitcher {
+    /* 20px 圆形点击区，color #8a7b66；hover 时 color #19c8b9，背景 rgba(255, 255, 255, 0.65) */
+    /* 叶子行保留 20px 占位，保证文案对齐 */
+}
+.treeSelectCheckbox {
+    width: 18px;
+    height: 18px;
+    color: #fff;
+    background: rgb(247, 243, 223);
+    border: 2px solid #c4b89e;
+    border-radius: 50%;
+    /* checked / mixed：背景 #19c8b9，边框 #14a99c；mixed 显示 8px 白色横线 */
+}
+```
+
+> 触发区是 combobox，带 `aria-haspopup="tree"`，`aria-activedescendant` 指向当前行。面板是 `tree`，内部为平铺的 `treeitem` 行，带 `aria-level`、`aria-setsize`、`aria-posinset`、`aria-expanded`、`aria-selected`，勾选模式下还有 `aria-checked`（`true`、`false` 或 `mixed`）。方向键负责移动、展开、收起和回到父节点。Home 和 End 跳到首尾可见的可用行。Enter 或 Space 激活当前行，Esc 先清空搜索词，否则收起，Tab 收起。弹出位置、Portal 挂载、点击外部关闭和 `game` 侧边 variant 与 Select 一致。减少动态效果时去掉下拉动画与过渡。
+>
+> 勾选模式下，父节点 key 只在全部可勾选后代都选中时才进入 `value`。禁用和 `selectable: false` 节点不会通过级联进入 `value`，触发区显示最上层全选节点的文案，不重复展示其后代。
+
 ## DatePicker
 
 日历弹层日期选择器；值为纯 `YYYY-MM-DD` 字符串（面板的日期运算走 dayjs，见 [ADR 0005](../../adr/0005-dayjs-as-the-date-layer.md)）。触发区沿用 Input 视觉规格，

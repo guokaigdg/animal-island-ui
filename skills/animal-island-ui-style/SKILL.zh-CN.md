@@ -9,7 +9,7 @@
 
 ## 正文对照
 
-animal-island-ui 是采用原创治愈系海岛风格设计的 React + TypeScript 组件库 —— 43 个组件、两个运行时依赖（`naive-icons` 图标、`dayjs` 日期）、MIT License
+animal-island-ui 是采用原创治愈系海岛风格设计的 React + TypeScript 组件库，44 个组件、两个运行时依赖（`naive-icons` 图标、`dayjs` 日期）、MIT License
 
 源码与设计规范定义：https://github.com/guokaigdg/animal-island-ui
 
@@ -50,7 +50,7 @@ props 参考按大类分组在 `references/components/` 下（props、合法取�
 | --- | --- | --- |
 | 通用 | Button, Typewriter, Cursor | [general.md](references/components/general.md) |
 | 布局 | Card, Title, Divider, Collapse, Tabs | [layout.md](references/components/layout.md) |
-| 表单控件 | Input, Switch, Checkbox, Radio, Rate, Select | [form-controls.md](references/components/form-controls.md) |
+| 表单控件 | Input, Switch, Checkbox, Radio, Rate, Select, TreeSelect | [form-controls.md](references/components/form-controls.md) |
 | 上传 | Upload | [upload.md](references/components/upload.md) |
 | 日期时间 | DatePicker, TimePicker | [date-time.md](references/components/date-time.md) |
 | 表单容器 | Form (+ FormItem, useForm) | [Form.md](references/components/Form.md) |
@@ -79,8 +79,9 @@ props 参考按大类分组在 `references/components/` 下（props、合法取�
 8. 字体 Nunito + Noto Sans SC；字重不低于 400；UI 文字不用等宽字体（CodeBlock 除外）
 9. 动效统一采用 `cubic-bezier(0.4, 0, 0.2, 1)` 缓动。交互反馈时长为 0.15–0.35s。图表数据入场动效有独立时长（默认 800 ms）。
 10. 图标一律使用外部 `naive-icons` 包（如 `import { FlowerIcon } from 'naive-icons'`）—— 不用 emoji、Unicode 符号（✓ ✕ →）、手写 SVG 或第三方图标库。能用到图标的地方优先用 `naive-icons` 图标组件，而非 emoji。唯一例外是 `Cursor`：它的图形必须手写内联 SVG，因为 CSS `cursor` 只接受图片 URL —— 别去动它
-11. Select 必须传 `options`，非受控用法可传 `defaultValue`。受控使用
-    `Select`、`Input`、`Switch`、`Checkbox`、`Radio` 或 `Rate` 时，用 `onChange` 更新值。
+11. Select 必须传 `options`，TreeSelect 必须传 `treeData`，两者非受控用法都可传 `defaultValue`。
+    受控使用 `Select`、`TreeSelect`、`Input`、`Switch`、`Checkbox`、`Radio` 或 `Rate` 时，
+    用 `onChange` 更新值。
 12. 优先用库组件而非裸 HTML：可见 UI 不允许原生 `<button>`、`<input>`、`<select>`、原生 checkbox/radio
 13. 只从包根和 `animal-island-ui/style` 导入，不做深路径导入
 14. 自定义元素用 `var(--animal-*)` token 上色，不硬编码颜色；不用 `className`/`style` 覆盖组件的颜色、圆角、阴影

@@ -1,6 +1,6 @@
 # AGENTS.md — working in this repository
 
-animal-island-ui is a React 18 / 19 + TypeScript 5.7 component library (43 components, Less
+animal-island-ui is a React 18 / 19 + TypeScript 5.7 component library (44 components, Less
 Modules, Vite 7 library build, Vitest 4) inspired by a cozy island-style UI.
 Runtime dependencies are `classnames`, `naive-icons` (icons), and `dayjs` (dates).
 Everything else is a peerDependency or devDependency. MIT License.
