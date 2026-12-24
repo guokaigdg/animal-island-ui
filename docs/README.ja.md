@@ -30,7 +30,7 @@
     はじめに
 </h2>
 
-軽量で、ゆったりとした React + TypeScript UI コンポーネントライブラリ。オリジナルのアイランドスタイルのデザイン言語を採用し、すべての視覚要素・レイアウト・アイコン・アニメーションを一からデザインしています。
+Animal Island UI は、TypeScript で書かれた軽量な React コンポーネントライブラリです。島の暮らしをイメージした温かみのあるデザインが特徴で、イラストやレイアウト、アイコン、アニメーションはすべて作者が一から制作しています。
 
 <h2>
     <img src="img/icons/monitor.svg" width="18" alt="" />
@@ -51,27 +51,27 @@
 
 <h2>
     <img src="img/icons/ai-agent.svg" width="18" alt="" />
-    AI ツールで animal-island-ui スタイルのページを生成
+    AI で Animal Island UI 風のページを生成
 </h2>
 
-### 方式 1：skill をインストール（AI コーディングエージェント推奨）
+### 方法 1：AI コーディングエージェントにスキルを追加する（推奨）
 
-AI コーディングエージェント（Claude Code / Codex / Cursor）を使っていますか？[animal-island-ui-style skill](../skills/animal-island-ui-style/README.md) をインストールするだけです：
+Claude Code、Codex、Cursor などの AI コーディングエージェントをお使いの場合は、次のコマンドで [animal-island-ui-style スキル](../skills/animal-island-ui-style/README.md)をインストールしてください。
 
 ```bash
 skills add guokaigdg/animal-island-ui
 ```
 
-### 方式 2：ワンクリックプロンプト（コード不要・インストール不要）
+### 方法 2：ワンクリックプロンプトを使う（コードの記述もインストールも不要）
 
-開発者ではない方、コードを書きたくない方はこちらへ。[ワンクリックプロンプト](./one-click-prompt.md)を使えば、npm もビルドツールも不要です。
+コードを書かずにページを作りたい方には、[ワンクリックプロンプト](./one-click-prompt.md)がおすすめです。npm もビルドツールも必要ありません。
 
-**4 ステップで利用できます：**
+**使い方**
 
-1. [`docs/one-click-prompt.md`](./one-click-prompt.md) のプロンプトコードブロックをコピーします。
-2. URL にアクセスできる任意の AI ツール（Cursor / Claude / ChatGPT / Gemini / v0 / Bolt）に貼り付けて送信します。
-3. AI がどんなページを作るか聞いてくるので、一言で答えるだけです（例：「個人ブログ」「商品一覧」「FAQ」）。
-4. AI が出力した `index.html` を保存し、ダブルクリックでプレビューできます。
+1. [`docs/one-click-prompt.md`](./one-click-prompt.md) のコードブロック内のプロンプトをすべてコピーします。
+2. URL にアクセスできる AI ツール（Cursor、Claude、ChatGPT、Gemini、v0、Bolt など）に貼り付けて送信します。
+3. AI にどんなページを作りたいか聞かれたら、「個人ブログ」「商品一覧」「FAQ」などと一言で答えます。
+4. 生成されたファイルを `index.html` として保存し、ダブルクリックしてブラウザでプレビューします。
 
 <h2>
     <img src="img/icons/download.svg" width="18" alt="" />
@@ -87,7 +87,7 @@ npm install animal-island-ui
     クイックスタート
 </h2>
 
-> ⚠️ **重要**：`import 'animal-island-ui/style'` のインポートを忘れないでください。忘れた場合、コンポーネントにスタイルとフォントが適用されません！
+> ⚠️ **アプリのエントリーポイントに `import 'animal-island-ui/style'` を追加してください。** この行がないと、コンポーネントの標準スタイルとフォントが読み込まれません。
 
 ```tsx
 import { Button, Card } from 'animal-island-ui';
@@ -108,18 +108,18 @@ function App() {
     ドキュメント
 </h2>
 
-対象読者・用途別に整理（主ドキュメントは英語、中国語ミラーは [`docs/zh-CN/`](./zh-CN/)）：
+ドキュメントは対象読者と用途に応じて分類しています。原文は英語で、中国語訳は [`docs/zh-CN/`](./zh-CN/) にあります。
 
-| ドキュメント                                                                   | 用途                                                                                                                                                                       |
-| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`docs/design-system/`](./design-system/README.md)                             | デザインシステムの基準となる定義（single source of truth）—— デザイントークン、デザインルール、コンポーネント単位のピクセル仕様、CSS 変数テンプレート。                    |
-| [`skills/animal-island-ui-style/`](../skills/animal-island-ui-style/README.md) | インストール可能な Agent skill（`skills add guokaigdg/animal-island-ui`）—— React プロジェクトでの使用 + 単一 HTML ファイル生成、コンポーネント別 props リファレンス付き。 |
-| [`docs/one-click-prompt.md`](./one-click-prompt.md)                            | 非開発者向けワンクリックプロンプト —— ブートストラッププロンプトを貼り付けるだけで、AI が仕様ファイルを取得し、ダブルクリックでプレビューできる `index.html` を返します。  |
-| [`docs/design-prompts.md`](./design-prompts.md)                                | デザイン / 画像生成ツール向けプロンプト（v0 / Figma AI / Midjourney / DALL-E）、基準となる仕様ファイルへのリンク付き。                                                     |
-| [`docs/development/`](./development/README.md)                                 | 本リポジトリの開発ドキュメント —— ディレクトリ構造、コンポーネント開発、コーディング規約、テスト、ビルド規格。                                                             |
-| [`docs/adr/`](./adr/README.md)                                                 | アーキテクチャ決定記録（ADR）。                                                                                                                                            |
-| [`AGENTS.md`](../AGENTS.md)                                                    | 本リポジトリで作業するコーディングエージェントのエントリポイント。                                                                                                         |
-| [`CONTRIBUTING.md`](../CONTRIBUTING.md)                                        | コントリビューションガイド。                                                                                                                                               |
+| ドキュメント                                                                   | 用途                                                                                                                                                  |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`docs/design-system/`](./design-system/README.md)                             | デザインシステムの基本仕様。デザイントークン、デザインルール、各コンポーネントのピクセル単位の仕様、CSS 変数のテンプレートをまとめています。          |
+| [`skills/animal-island-ui-style/`](../skills/animal-island-ui-style/README.md) | React プロジェクトでのページ作成や、単独で動作する HTML ファイルの生成に使えるスキル。コンポーネント別の props リファレンスも含まれます。             |
+| [`docs/one-click-prompt.md`](./one-click-prompt.md)                            | コードを書かずにページを作成できるワンクリックプロンプト。AI がデザイン仕様を読み取り、ブラウザでプレビューできる `index.html` ファイルを生成します。 |
+| [`docs/design-prompts.md`](./design-prompts.md)                                | v0、Figma AI、Midjourney、DALL-E などのデザイン・画像生成ツール向けのプロンプト。関連するデザイン仕様へのリンクもあります。                           |
+| [`docs/development/`](./development/README.md)                                 | リポジトリの構成、コンポーネント開発、コーディング規約、テスト、ビルド要件をまとめた開発ガイド。                                                      |
+| [`docs/adr/`](./adr/README.md)                                                 | アーキテクチャ決定記録（ADR）。                                                                                                                       |
+| [`AGENTS.md`](../AGENTS.md)                                                    | このリポジトリで作業する AI コーディングエージェント向けの手引き。                                                                                    |
+| [`CONTRIBUTING.md`](../CONTRIBUTING.md)                                        | プロジェクトへの貢献方法。                                                                                                                            |
 
 <h2>
     <img src="img/icons/terminal.svg" width="18" alt="" />
@@ -134,13 +134,13 @@ cd animal-island-ui
 # 依存パッケージをインストール
 npm install
 
-# Demo 開発サーバーを起動
+# デモサイトの開発サーバーを起動
 npm run dev
 
 # コンポーネントライブラリをビルド
 npm run build
 
-# Demo サイトをビルド
+# デモサイトをビルド
 npm run build:demo
 ```
 
@@ -150,15 +150,22 @@ npm run build:demo
 </h2>
 
 - 本プロジェクトは **MIT ライセンス** の下で公開されています —— ソフトウェアのコピーを自由に使用、複製、改変、統合、公開、配布、サブライセンス、販売できます（商用利用を含む。全文は [LICENSE](../LICENSE) ファイルを参照）。すべてのコピーまたは相当な部分に、上記の著作権表示とこの許諾表示を含める必要があります。
-- 本ソフトウェアは「現状有姿」で提供され、いかなる保証も伴いません。作者は、その使用に起因して生じた損害赔偿請求、損害、その他の責任については責任を負いません。本コンポーネントライブラリの使用に伴うリスクは利用者が負担します。
-- 本プロジェクトは独立して制作されたオープンソースプロジェクトであり、いかなるゲーム会社の公式製品でもなく、いかなる会社やその製品とも提携・許諾・協力関係にありません。
+- 本ソフトウェアは現状のまま提供され、いかなる保証も伴いません。作者は、本ソフトウェアの使用に起因する損害賠償請求や損害などについて、一切の責任を負いません。本コンポーネントライブラリの使用に伴うリスクは、すべて利用者が負担します。
+- Animal Island UI は独立して開発されたオープンソースプロジェクトです。いずれのゲーム会社の公式製品でもなく、ゲーム会社から許諾や公認を受けているものでもありません。
 - 本リポジトリ内のすべての視覚素材（アイコン、イラスト、アニメーション）は本プロジェクトのために制作されたオリジナル作品です。
+
+<h2>
+    <img src="img/icons/medal.svg" width="18" alt="" />
+    謝辞
+</h2>
+
+[Codex for Open Source](https://openai.com/form/codex-for-oss/) プログラムを通じて Animal Island UI のメンテナンスを支援してくださった [OpenAI](https://openai.com/) に心より感謝いたします。
 
 <h2>
     <img src="img/icons/heart.svg" width="18" alt="" />
     サポート
 </h2>
 
-- 一番簡単なサポートはスターを付けて共有することです。プロジェクトに関するアイデアや提案があれば、[Issue](https://github.com/guokaigdg/animal-island-ui/issues) の作成や PR の提出を歓迎します。
+- 最も手軽な応援方法は、リポジトリにスターを付けて、ほかの人にも紹介することです。アイデアやご提案があれば、ぜひ [Issue](https://github.com/guokaigdg/animal-island-ui/issues) や PR をお寄せください。
 
-- このプロジェクトが役に立った場合は、開発者の猫に缶詰をごちそうすることもできます —— ニャンスターアイランドを動かし続ける本当の燃料です。[この島への支援](https://guokaigdg.github.io/home/payment.html)
+- このプロジェクトがお役に立ったら、開発者の猫に猫缶をひとつごちそうしませんか？実は、この島を動かしているのは猫なんです！[この島を応援する](https://guokaigdg.github.io/home/payment.html)

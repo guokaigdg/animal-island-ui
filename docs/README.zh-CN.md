@@ -30,7 +30,7 @@
     介绍
 </h2>
 
-一款轻量的治愈系 React + TypeScript UI 组件库，采用原创的海岛风格设计语言，所有视觉元素、布局、图标、动画均为独立设计实现。
+Animal Island UI 是一款用 TypeScript 编写的轻量级 React 组件库，采用温馨治愈的海岛风格。所有视觉元素、布局、图标和动画均由作者独立设计与实现。
 
 <h2>
     <img src="img/icons/monitor.svg" width="18" alt="" />
@@ -41,7 +41,7 @@
 
 <h2>
     <img src="img/icons/git-branch.svg" width="18" alt="" />
-    相关
+    相关项目
 </h2>
 
 - 图标（**naive-icons**）：<https://github.com/guokaigdg/naive-icons>
@@ -51,29 +51,27 @@
 
 <h2>
     <img src="img/icons/ai-agent.svg" width="18" alt="" />
-    用 AI 工具生成 animal-island-ui 风格页面
+    用 AI 生成 Animal Island UI 风格的页面
 </h2>
 
-### 方式一：安装 skill（AI 编程 Agent 推荐）
+### 方式一：为 AI 编程助手安装 skill（推荐）
 
-在用 AI 编程 Agent（Claude Code / Codex / Cursor）？直接安装
-[animal-island-ui-style skill](../skills/animal-island-ui-style/README.md)：
+如果你使用 Claude Code、Codex 或 Cursor 等 AI 编程助手，可以运行以下命令安装 [animal-island-ui-style skill](../skills/animal-island-ui-style/README.md)。
 
 ```bash
 skills add guokaigdg/animal-island-ui
 ```
 
-### 方式二：一键提示词（无需安装代码）
+### 方式二：一键提示词（无需编写代码或安装依赖）
 
-非研发人员，不想自己写代码？用
-[一键提示词](./one-click-prompt.md)即可，不需要 npm，不需要打包工具。
+想直接生成页面？使用[一键提示词](./one-click-prompt.md)即可，无需 npm 或构建工具。
 
-**4 步使用：**
+**使用步骤**
 
-1. 复制 [`docs/one-click-prompt.md`](./one-click-prompt.md) 中的提示词代码块。
-2. 粘贴到任意可访问 URL 的 AI 工具（Cursor / Claude / ChatGPT / Gemini / v0 / Bolt）发送。
-3. AI 会反问做什么页面，用一句话回答即可（如「个人博客」「商品列表」「FAQ」）。
-4. 保存 AI 输出的 `index.html`，双击即可预览。
+1. 完整复制 [`docs/one-click-prompt.md`](./one-click-prompt.md) 代码块中的提示词。
+2. 将提示词粘贴到支持访问 URL 的 AI 工具（如 Cursor、Claude、ChatGPT、Gemini、v0 或 Bolt）中并发送。
+3. AI 会询问你想创建什么样的页面。用一句话回答即可，例如「个人博客」「商品列表」或「FAQ」。
+4. 将生成的文件保存为 `index.html`，双击即可在浏览器中预览。
 
 <h2>
     <img src="img/icons/download.svg" width="18" alt="" />
@@ -89,7 +87,7 @@ npm install animal-island-ui
     快速上手
 </h2>
 
-> ⚠️ **重要**: 请务必导入样式文件 `import 'animal-island-ui/style'`，否则组件将没有样式与字体!
+> ⚠️ **请务必在应用入口添加 `import 'animal-island-ui/style'`**，否则组件的默认样式和字体将无法加载。
 
 ```tsx
 import { Button, Card } from 'animal-island-ui';
@@ -110,18 +108,18 @@ function App() {
     文档
 </h2>
 
-按读者与场景路由（英文为主文档，中文镜像在 [`docs/zh-CN/`](./zh-CN/)）：
+文档按读者和使用场景分类。原文为英文，中文译文位于 [`docs/zh-CN/`](./zh-CN/)。
 
-| 文档                                                                           | 用途                                                                                                                       |
-| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| [`docs/design-system/`](./zh-CN/design-system/README.md)                       | 设计系统严格定义 (single source of truth) —— 设计 token、设计规则、逐组件像素级规范、CSS 变量模板。                        |
-| [`skills/animal-island-ui-style/`](../skills/animal-island-ui-style/README.md) | 可安装的 Agent skill（`skills add guokaigdg/animal-island-ui`）—— React 项目使用 + 单文件 HTML 生成，含分组件 props 参考。 |
-| [`docs/one-click-prompt.md`](./zh-CN/one-click-prompt.md)                      | 给普通用户的一键提示词 —— 粘贴一段引导提示词，AI 自行抓取规范文件并产出可直接双击预览的 `index.html`。                     |
-| [`docs/design-prompts.md`](./zh-CN/design-prompts.md)                          | 设计 / 出图工具提示词（v0 / Figma AI / Midjourney / DALL-E），指向规范文件链接。                                           |
-| [`docs/development/`](./zh-CN/development/README.md)                           | 本仓库开发文档 —— 目录结构、组件开发、代码规范、测试、构建契约。                                                           |
-| [`docs/adr/`](./zh-CN/adr/README.md)                                           | 架构决策记录 (ADR)。                                                                                                       |
-| [`AGENTS.md`](../AGENTS.md)                                                    | 在本仓库内工作的 coding agent 入口。                                                                                       |
-| [`CONTRIBUTING.md`](../CONTRIBUTING.md)                                        | 贡献指南。                                                                                                                 |
+| 文档                                                                           | 用途                                                                                                    |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| [`docs/design-system/`](./zh-CN/design-system/README.md)                       | 设计系统的权威规范，涵盖设计令牌（Design Tokens）、设计规则、各组件的像素级规范和 CSS 变量模板。        |
+| [`skills/animal-island-ui-style/`](../skills/animal-island-ui-style/README.md) | 帮助 AI 编程助手在 React 项目中搭建页面，或生成独立的 HTML 文件。附各组件的 props 参考。                |
+| [`docs/one-click-prompt.md`](./zh-CN/one-click-prompt.md)                      | 无需编写代码即可生成页面的一键提示词。AI 会读取设计规范，生成可直接在浏览器中预览的 `index.html` 文件。 |
+| [`docs/design-prompts.md`](./zh-CN/design-prompts.md)                          | 适用于 v0、Figma AI、Midjourney、DALL-E 等设计和图像生成工具的提示词，附相关设计规范的链接。            |
+| [`docs/development/`](./zh-CN/development/README.md)                           | 本仓库的开发指南，涵盖目录结构、组件开发、代码规范、测试和构建要求。                                    |
+| [`docs/adr/`](./zh-CN/adr/README.md)                                           | 架构决策记录（ADR）。                                                                                   |
+| [`AGENTS.md`](../AGENTS.md)                                                    | AI 编程助手在本仓库中应遵循的开发指南。                                                                 |
+| [`CONTRIBUTING.md`](../CONTRIBUTING.md)                                        | 项目贡献指南。                                                                                          |
 
 <h2>
     <img src="img/icons/terminal.svg" width="18" alt="" />
@@ -153,14 +151,21 @@ npm run build:demo
 
 - 本项目基于 **MIT 协议**发布 —— 可自由使用、复制、修改、合并、发布、分发、再许可及出售本软件副本，包括商业用途（完整文本见 [LICENSE](../LICENSE) 文件）。须在所有副本或实质部分中保留上述版权声明与本许可声明。
 - 本软件按「原样」提供，不附带任何担保；作者不对其使用产生的任何索赔、损失或其他责任负责，使用本组件库产生的任何风险由使用者自行承担。
-- 本项目为独立创作的开源项目，并非任何游戏公司的官方产品，与任何公司及其产品无关联、授权或合作关系。
+- 本项目为独立开发的开源项目，并非任何游戏公司的官方产品，亦未获得任何游戏公司的授权或背书。
 - 本仓库内所有视觉素材（图标、插画、动画）均为本项目原创作品。
+
+<h2>
+    <img src="img/icons/medal.svg" width="18" alt="" />
+    致谢
+</h2>
+
+特别感谢 [OpenAI](https://openai.com/) 通过 [Codex for Open Source](https://openai.com/form/codex-for-oss/) 计划支持 Animal Island UI 的维护工作。
 
 <h2>
     <img src="img/icons/heart.svg" width="18" alt="" />
     支持
 </h2>
 
-- 最直接的支持就是点个赞、转发分享；如果对项目有想法或建议，欢迎提交 [Issue](https://github.com/guokaigdg/animal-island-ui/issues) 或 PR。
+- 为项目点亮一颗 Star，再把它分享给更多人，就是对 Animal Island UI 最直接的支持。如果你有想法或建议，欢迎提交 [Issue](https://github.com/guokaigdg/animal-island-ui/issues) 或 PR。
 
 - 如果项目对你有所帮助，也可以请开发者的猫吃个罐罐——喵星人才是小岛运转的真正燃料。[赞助小岛](https://guokaigdg.github.io/home/payment.html)

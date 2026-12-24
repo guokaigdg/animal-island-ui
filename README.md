@@ -30,7 +30,7 @@
     Introduction
 </h2>
 
-A lightweight, cozy React + TypeScript UI component library with an original island-style design language. Every visual element, layout, icon, and animation is crafted from scratch.
+Animal Island UI is a lightweight React component library written in TypeScript. The author designed every visual element, layout, icon, and animation from scratch to give the library its cozy island feel.
 
 <h2>
     <img src="./docs/img/icons/monitor.svg" width="18" alt="" />
@@ -41,7 +41,7 @@ A lightweight, cozy React + TypeScript UI component library with an original isl
 
 <h2>
     <img src="./docs/img/icons/git-branch.svg" width="18" alt="" />
-    Related
+    Related Projects
 </h2>
 
 - Icons (**naive-icons**): <https://github.com/guokaigdg/naive-icons>
@@ -51,13 +51,12 @@ A lightweight, cozy React + TypeScript UI component library with an original isl
 
 <h2>
     <img src="./docs/img/icons/ai-agent.svg" width="18" alt="" />
-    Use AI to Generate animal-island-ui Pages
+    Generate Animal Island UI Pages with AI
 </h2>
 
 ### Option 1: Install the skill (recommended for AI coding agents)
 
-Using an AI coding agent (Claude Code / Codex / Cursor)? Install the
-[animal-island-ui-style skill](./skills/animal-island-ui-style/README.md):
+If you use an AI coding agent such as Claude Code, Codex, or Cursor, run the following command to install the [animal-island-ui-style skill](./skills/animal-island-ui-style/README.md).
 
 ```bash
 skills add guokaigdg/animal-island-ui
@@ -65,15 +64,14 @@ skills add guokaigdg/animal-island-ui
 
 ### Option 2: One-click prompt (no code, nothing to install)
 
-Non-developer and don't want to write code yourself? Use the
-[one-click prompt](./docs/one-click-prompt.md) — no npm, no build step.
+Prefer to create a page without writing code? Use the [one-click prompt](./docs/one-click-prompt.md). You won't need npm or a build tool.
 
-**4 steps:**
+**How to use the prompt**
 
-1. Copy the prompt block from [`docs/one-click-prompt.md`](./docs/one-click-prompt.md).
-2. Paste into any AI tool that can fetch URLs (Cursor / Claude / ChatGPT / Gemini / v0 / Bolt) and send.
-3. The AI asks what page you want — reply in one phrase (e.g. "personal blog", "product list", "FAQ").
-4. Save the `index.html` it returns and double-click to preview.
+1. Copy the entire prompt from the code block in [`docs/one-click-prompt.md`](./docs/one-click-prompt.md).
+2. Paste it into an AI tool that can open URLs (such as Cursor, Claude, ChatGPT, Gemini, v0, or Bolt) and send it.
+3. When the AI asks what kind of page you want, reply with a short phrase such as _personal blog_, _product list_, or _FAQ_.
+4. Save the generated file as `index.html` and double-click it to preview the page in your browser.
 
 <h2>
     <img src="./docs/img/icons/download.svg" width="18" alt="" />
@@ -89,7 +87,7 @@ npm install animal-island-ui
     Quick Start
 </h2>
 
-> ⚠️ **Important**: Please make sure to import the styles with `import 'animal-island-ui/style'`, otherwise the components will have no styles or fonts!
+> ⚠️ **Add `import 'animal-island-ui/style'` to your app's entry point.** Without this import, the components' default styles and fonts won't load.
 
 ```tsx
 import { Button, Card } from 'animal-island-ui';
@@ -110,18 +108,18 @@ function App() {
     Documentation
 </h2>
 
-Routed by audience and scenario (English primary; Chinese mirrors under [`docs/zh-CN/`](./docs/zh-CN/)):
+The documentation is organized by audience and use case. The original documents are in English, with Chinese translations in [`docs/zh-CN/`](./docs/zh-CN/).
 
-| Document                                                                      | Purpose                                                                                                                                                    |
-| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`docs/design-system/`](./docs/design-system/README.md)                       | Canonical design definition (single source of truth) — tokens, design rules, pixel-exact per-component specs, CSS variable template.                       |
-| [`skills/animal-island-ui-style/`](./skills/animal-island-ui-style/README.md) | Installable Agent skill (`skills add guokaigdg/animal-island-ui`) — React project usage + standalone-HTML generation, with per-component props references. |
-| [`docs/one-click-prompt.md`](./docs/one-click-prompt.md)                      | One-click prompt for non-developers — paste one bootstrap prompt, the AI fetches the specs itself and returns a ready `index.html`.                        |
-| [`docs/design-prompts.md`](./docs/design-prompts.md)                          | Prompts for design/image tools (v0 / Figma AI / Midjourney / DALL-E), linking to the canonical spec files.                                                 |
-| [`docs/development/`](./docs/development/README.md)                           | Development guide for this repository — structure, component development, coding standards, testing, build contract.                                       |
-| [`docs/adr/`](./docs/adr/README.md)                                           | Architecture decision records.                                                                                                                             |
-| [`AGENTS.md`](./AGENTS.md)                                                    | Entry point for coding agents working in this repository.                                                                                                  |
-| [`CONTRIBUTING.md`](./CONTRIBUTING.md)                                        | Contributing guide.                                                                                                                                        |
+| Document                                                                      | Purpose                                                                                                                                                 |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`docs/design-system/`](./docs/design-system/README.md)                       | The definitive guide to design tokens, design rules, pixel-level specifications for each component, and the CSS variable template.                      |
+| [`skills/animal-island-ui-style/`](./skills/animal-island-ui-style/README.md) | A skill for building pages in React projects or generating standalone HTML files. It includes a props reference for each component.                     |
+| [`docs/one-click-prompt.md`](./docs/one-click-prompt.md)                      | A prompt for creating a page without writing code. The AI reads the design specifications and generates an `index.html` file you can open in a browser. |
+| [`docs/design-prompts.md`](./docs/design-prompts.md)                          | Prompts for design and image generation tools such as v0, Figma AI, Midjourney, and DALL-E, with links to the relevant design specifications.           |
+| [`docs/development/`](./docs/development/README.md)                           | A guide to the repository structure, component development, coding standards, testing, and build requirements.                                          |
+| [`docs/adr/`](./docs/adr/README.md)                                           | Architecture decision records (ADRs).                                                                                                                   |
+| [`AGENTS.md`](./AGENTS.md)                                                    | Instructions for AI coding agents working in this repository.                                                                                           |
+| [`CONTRIBUTING.md`](./CONTRIBUTING.md)                                        | How to contribute to the project.                                                                                                                       |
 
 <h2>
     <img src="./docs/img/icons/terminal.svg" width="18" alt="" />
@@ -136,13 +134,13 @@ cd animal-island-ui
 # Install dependencies
 npm install
 
-# Start Demo development server
+# Start the demo development server
 npm run dev
 
-# Build component library
+# Build the component library
 npm run build
 
-# Build Demo site
+# Build the demo site
 npm run build:demo
 ```
 
@@ -153,14 +151,21 @@ npm run build:demo
 
 - Distributed under the **MIT License** — free to use, copy, modify, merge, publish, distribute, sublicense, and sell copies of the Software, including in commercial products (see the [LICENSE](LICENSE) file for the full text). The copyright notice and this permission notice must be included in all copies or substantial portions of the Software.
 - The Software is provided "AS IS", without warranty of any kind; the authors are not liable for any claims, damages, or other liability arising from its use. Users are solely responsible for any risks arising from the use of this component library.
-- This is an independently created open-source project. It is not an official product of any game company and has no association, authorization, or cooperation with any company or its products.
+- Animal Island UI is an independent open-source project. It is not an official product of any game company. No game company has authorized or endorsed it.
 - All visual assets (icons, illustrations, animations) in this repository are original works created for this project.
+
+<h2>
+    <img src="./docs/img/icons/medal.svg" width="18" alt="" />
+    Acknowledgments
+</h2>
+
+Special thanks to [OpenAI](https://openai.com/) for supporting the maintenance of Animal Island UI through the [Codex for Open Source](https://openai.com/form/codex-for-oss/) program.
 
 <h2>
     <img src="./docs/img/icons/heart.svg" width="18" alt="" />
     Support
 </h2>
 
-- The easiest way to support is to give it a star and share it. If you have ideas or suggestions about the project, feel free to open an [Issue](https://github.com/guokaigdg/animal-island-ui/issues) or submit a PR.
+- The easiest way to support Animal Island UI is to star the repository and share it with others. If you have an idea or suggestion, feel free to open an [issue](https://github.com/guokaigdg/animal-island-ui/issues) or submit a pull request.
 
-- If the project has been helpful to you, you could also buy the developer's cat a can of tuna — meowsters are the real fuel that keeps the island running. [Sponsor this Island](https://guokaigdg.github.io/home/payment.html)
+- If you've found the project useful, you can also treat the developer's cat to a can of tuna. After all, the cat keeps the island running! [Sponsor this Island](https://guokaigdg.github.io/home/payment.html)
