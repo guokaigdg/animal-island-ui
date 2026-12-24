@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.1.2] - 2026-12-24
+
+### Fixed
+
+- **`Form` 的过期校验结果不再覆盖当前字段的错误信息**。校验期间值或规则发生变化时，可通过 `outOfDate` 识别过期结果。修复字段切换后沿用旧错误、局部重置影响其他字段的问题。`Button` 在加载期间会阻止重复点击和提交。
+- 并行执行 `beforeUpload` 时，**`Upload` 按选择顺序保留通过校验的文件**。单文件模式下，较早的校验结果不会覆盖后选文件。请求地址解析失败或 XHR 抛错时，文件会进入错误状态。组件卸载后不再启动待处理的请求。
+- **`Select`、`Pagination`、`DatePicker` 和 `TimePicker` 的浮层会跟随触发器移动**，根据可用空间调整展开方向和高度，避免被滚动容器或弹窗裁剪。在分页快速跳转框按 Enter 不再误提交外层表单。
+- 嵌套使用 **`Modal`、`Drawer` 和图片预览**时，最上层可见弹层处理 Tab 和 Escape。关闭后焦点回到触发控件，最后一个可见弹层关闭后恢复页面滚动。修复 `Image` 开启预览时的服务端渲染问题。
+- **`DatePicker` 在确认前重新检查禁用日期和月份**，跨午夜后更新「今天」标记。取消 `TimePicker` 选择后，在面板退场期间按 Enter 不再误提交。`Time` 按组件设置的语言显示星期和月份，不修改应用的全局语言。
+- 修复 **`Table` 滚动区域和多列固定时的偏移问题**。`Radio` 的键盘导航会跳过禁用项，非受控 `Tabs` 在异步加载或移除当前项后仍可正常切换。
+- 使用相同的 `key` 更新正在退场的 **`Notification`** 时，新通知会重新计时，旧回调不会移除新内容。系统开启「减少动态效果」时，**`Loading` 的雪花保持静态可见**。
+
+### Changed
+
+- npm 发布改由版本标签触发，通过 GitHub Actions 的 Trusted Publishing 发布并生成来源证明。
+- 更新中、英、日三版 README，补充对 OpenAI「Codex for Open Source」计划的致谢。
+
 ## [4.1.1] - 2026-12-13
 
 ### Fixed
