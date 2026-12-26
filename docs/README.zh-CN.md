@@ -48,6 +48,7 @@ Animal Island UI 是一款用 TypeScript 编写的轻量级 React 组件库，�
 - Vue 版本（**animal-island-vue**）：<https://github.com/guokaigdg/animal-island-vue>
 - 微信小程序版本（**animal-island-wx**）：<https://github.com/lns567/animal-island-wx>
 - Flutter 版本（**animal-island-ui-flutter**）：<https://github.com/Ibuprofenighty/animal-island-ui-flutter>
+- 描红练习本（**TraceMe**）：<https://github.com/nujgnoix/TraceMe> —— 面向 3-7 岁儿童的离线 PWA 字母数字描红练习本，采用 Animal Island UI 配色与圆角卡片风格。
 
 <h2>
     <img src="img/icons/ai-agent.svg" width="18" alt="" />
