@@ -48,6 +48,7 @@ Animal Island UI is a lightweight React component library written in TypeScript.
 - Vue version (**animal-island-vue**): <https://github.com/guokaigdg/animal-island-vue>
 - WeChat Mini Program version (**animal-island-wx**): <https://github.com/lns567/animal-island-wx>
 - Flutter version (**animal-island-ui-flutter**): <https://github.com/Ibuprofenighty/animal-island-ui-flutter>
+- Tracing workbook (**TraceMe**): <https://github.com/nujgnoix/TraceMe> — Offline PWA alphabet & number tracing workbook for kids, styled with Animal Island UI's palette and cozy visual language.
 
 <h2>
     <img src="./docs/img/icons/ai-agent.svg" width="18" alt="" />
