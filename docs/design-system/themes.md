@@ -49,4 +49,4 @@ The default `naive-icons` ink follows `--animal-icon-color` (light `#2a2a2a`, da
 
 The DTCG color data in `src/tokens/primitives.json` supplies sRGB colors. `light.json` and `dark.json` bind the same semantic names to that palette. `components.json` maps component overrides to semantic fallbacks. For example, `--animal-button-primary-bg` falls back to `--animal-button-face` at the button itself. Component overrides may be unset. Use the generated `ThemeToken` and `ThemeTokens` types to find supported color properties.
 
-After a token change run `npm run tokens` and include the generated Less files, token types and chart palette. `npm run check:tokens` validates both palettes, generated files and component hex literals.
+After a token change run `npm run tokens` and include the generated Less files, token types and chart palette. `npm run check:tokens` validates both palettes, generated files and component hex literals. See [theme checks](../development/testing.md#theme-checks).

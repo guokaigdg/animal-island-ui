@@ -33,6 +33,7 @@ npm run test         # vitest watch
 npm run test:run     # vitest run（单次：先跑单元测试，再跑无障碍测试）
 npm run test:cov     # 覆盖率 + json 输出
 npm run test:a11y    # axe-core 无障碍冒烟测试（独立的 vitest 配置）
+npm run test:themes  # 在 Chromium 中检查主题及亮色回归（设置 THEME_BASELINE 后对比）
 npm run lint         # eslint .
 npm run lint:fix     # eslint . --fix
 npm run format       # prettier --write .

@@ -49,4 +49,4 @@ export function App() {
 
 `src/tokens/primitives.json` 使用 DTCG 颜色数据记录 sRGB 色板。`light.json` 和 `dark.json` 将相同的语义名称映射到色板。`components.json` 为组件覆盖项指定语义回退值。例如 `--animal-button-primary-bg` 在按钮使用处回退至 `--animal-button-face`。组件覆盖项可以不设置。可通过生成的 `ThemeToken` 和 `ThemeTokens` 类型查询支持的颜色变量。
 
-修改 Token 后运行 `npm run tokens`，并保留生成的 Less 文件、Token 类型和图表色板。`npm run check:tokens` 校验两套色板、生成文件和组件中的十六进制色值。
+修改 Token 后运行 `npm run tokens`，并保留生成的 Less 文件、Token 类型和图表色板。`npm run check:tokens` 校验两套色板、生成文件和组件中的十六进制色值。详见[主题检查](../development/testing.md#主题检查)。

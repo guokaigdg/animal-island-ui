@@ -85,6 +85,22 @@ jobs:
             - run: npm run check:bundle
 
             - run: npm run build:demo
+            - uses: actions/checkout@v4
+              with:
+                  # v4.1.2 是引入主题前的亮色基线，不能随 main 自动前移。
+                  ref: 45cd6e49b232cb83b17aaae043ed2f533e630742
+                  path: .theme-baseline
+                  persist-credentials: false
+            - name: Build the light theme baseline
+              working-directory: .theme-baseline
+              run: |
+                  # 两次构建共用锁定的依赖，避免 naive-icons 的图标重绘被判为亮色样式回归。
+                  ln -s ../node_modules node_modules
+                  npm run build:demo
+            - run: npx playwright-core install --with-deps chromium --only-shell
+            - run: node scripts/check-themes.mjs
+              env:
+                  THEME_BASELINE: .theme-baseline/demo-dist
             - uses: actions/upload-artifact@v4
               with:
                   name: demo-dist

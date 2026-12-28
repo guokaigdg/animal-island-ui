@@ -37,6 +37,7 @@ npm run test         # vitest watch
 npm run test:run     # vitest run (single pass: unit tests, then the a11y suite)
 npm run test:cov     # coverage + json output
 npm run test:a11y    # axe-core accessibility smoke tests (separate vitest config)
+npm run test:themes  # test themes in Chromium and compare light mode when THEME_BASELINE is set
 npm run lint         # eslint .
 npm run lint:fix     # eslint . --fix
 npm run format       # prettier --write .
