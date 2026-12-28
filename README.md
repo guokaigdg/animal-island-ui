@@ -50,6 +50,13 @@ Animal Island UI is a lightweight React component library written in TypeScript.
 - Flutter version (**animal-island-ui-flutter**): <https://github.com/Ibuprofenighty/animal-island-ui-flutter>
 
 <h2>
+    <img src="./docs/img/icons/users.svg" width="18" alt="" />
+    Community Showcase
+</h2>
+
+Share your work and discover new ideas from the community in [Discussions → Show and tell](https://github.com/guokaigdg/animal-island-ui/discussions/categories/show-and-tell).
+
+<h2>
     <img src="./docs/img/icons/ai-agent.svg" width="18" alt="" />
     Generate Animal Island UI Pages with AI
 </h2>

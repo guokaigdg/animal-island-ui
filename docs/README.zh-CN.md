@@ -50,6 +50,13 @@ Animal Island UI 是一款用 TypeScript 编写的轻量级 React 组件库，�
 - Flutter 版本（**animal-island-ui-flutter**）：<https://github.com/Ibuprofenighty/animal-island-ui-flutter>
 
 <h2>
+    <img src="img/icons/users.svg" width="18" alt="" />
+    社区作品
+</h2>
+
+在 [Discussions → Show and tell](https://github.com/guokaigdg/animal-island-ui/discussions/categories/show-and-tell) 分享你的作品，发现更多社区创意。
+
+<h2>
     <img src="img/icons/ai-agent.svg" width="18" alt="" />
     用 AI 生成 Animal Island UI 风格的页面
 </h2>

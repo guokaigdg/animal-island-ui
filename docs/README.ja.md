@@ -50,6 +50,13 @@ Animal Island UI は、TypeScript で書かれた軽量な React コンポーネ
 - Flutter 版（**animal-island-ui-flutter**）：<https://github.com/Ibuprofenighty/animal-island-ui-flutter>
 
 <h2>
+    <img src="img/icons/users.svg" width="18" alt="" />
+    コミュニティ作品
+</h2>
+
+[Discussions → Show and tell](https://github.com/guokaigdg/animal-island-ui/discussions/categories/show-and-tell) で作品を共有し、コミュニティのさまざまなアイデアに触れてみましょう。
+
+<h2>
     <img src="img/icons/ai-agent.svg" width="18" alt="" />
     AI で Animal Island UI 風のページを生成
 </h2>
