@@ -48,13 +48,13 @@ const frameStyle: React.CSSProperties = {
 const rowStyle: React.CSSProperties = {
     padding: '9px 0',
     borderBottom: '1px dashed #e0d8c8',
-    color: '#794f27',
+    color: 'var(--animal-text-color)',
     fontWeight: 500,
 };
 
 const hintStyle: React.CSSProperties = {
     fontSize: 12,
-    color: '#a0936e',
+    color: 'var(--animal-text-placeholder)',
     marginTop: 8,
 };
 
@@ -66,7 +66,7 @@ const columnStyle: React.CSSProperties = {
 const columnTitleStyle: React.CSSProperties = {
     fontSize: 13,
     fontWeight: 600,
-    color: '#8a7b66',
+    color: 'var(--animal-text-label)',
     marginBottom: 8,
 };
 

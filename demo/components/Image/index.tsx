@@ -76,24 +76,29 @@ const ImageDemo: React.FC = () => (
 
         {/* 相框类型 */}
         <div style={labelStyle}>
-            相框类型（variant）— <code style={{ color: '#a09080' }}>default</code> 卡片大阴影+大圆角（默认），
-            <code style={{ color: '#a09080' }}>bordered</code> 柔和阴影+小圆角（原样式）
+            相框类型（variant）— <code style={{ color: 'var(--animal-text-hint)' }}>default</code>{' '}
+            卡片大阴影+大圆角（默认），
+            <code style={{ color: 'var(--animal-text-hint)' }}>bordered</code> 柔和阴影+小圆角（原样式）
         </div>
         <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
             <div style={{ textAlign: 'center' }}>
                 <Image src={pick(1)} alt="默认类型" width={330} height={200} variant="default" lazy />
-                <div style={{ fontSize: 12, color: '#a0936e', marginTop: 6 }}>default（默认）</div>
+                <div style={{ fontSize: 12, color: 'var(--animal-text-placeholder)', marginTop: 6 }}>
+                    default（默认）
+                </div>
             </div>
             <div style={{ textAlign: 'center' }}>
                 <Image src={pick(2)} alt="边框类型" width={330} height={200} variant="bordered" lazy />
-                <div style={{ fontSize: 12, color: '#a0936e', marginTop: 6 }}>bordered（边框）</div>
+                <div style={{ fontSize: 12, color: 'var(--animal-text-placeholder)', marginTop: 6 }}>
+                    bordered（边框）
+                </div>
             </div>
         </div>
 
         {/* 邮票类型 */}
         <div style={labelStyle}>
             邮票类型（variant=&quot;stamp&quot;）— 四周齿孔 + 暖白底纸 + 半色调网点；可选
-            <code style={{ color: '#a09080' }}>stampYear</code> 在右上角印发行年份
+            <code style={{ color: 'var(--animal-text-hint)' }}>stampYear</code> 在右上角印发行年份
         </div>
         <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
             <div style={{ textAlign: 'center' }}>
@@ -106,11 +111,13 @@ const ImageDemo: React.FC = () => (
                     stampYear="2026"
                     lazy
                 />
-                <div style={{ fontSize: 12, color: '#a0936e', marginTop: 6 }}>带年份</div>
+                <div style={{ fontSize: 12, color: 'var(--animal-text-placeholder)', marginTop: 6 }}>带年份</div>
             </div>
             <div style={{ textAlign: 'center' }}>
                 <Image src={pick(2)} alt="纯邮票边框" width={210} height={154} variant="stamp" lazy />
-                <div style={{ fontSize: 12, color: '#a0936e', marginTop: 6 }}>仅齿孔边框（无文字）</div>
+                <div style={{ fontSize: 12, color: 'var(--animal-text-placeholder)', marginTop: 6 }}>
+                    仅齿孔边框（无文字）
+                </div>
             </div>
         </div>
 
@@ -135,7 +142,7 @@ const ImageDemo: React.FC = () => (
                         variant="bordered"
                         lazy
                     />
-                    <div style={{ fontSize: 12, color: '#a0936e', marginTop: 6 }}>{c.label}</div>
+                    <div style={{ fontSize: 12, color: 'var(--animal-text-placeholder)', marginTop: 6 }}>{c.label}</div>
                 </div>
             ))}
         </div>

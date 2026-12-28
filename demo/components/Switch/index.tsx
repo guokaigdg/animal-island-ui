@@ -63,23 +63,23 @@ const SwitchDemo: React.FC = () => {
             <div style={demoBodyStyle}>
                 <div style={labelStyle}>基础用法</div>
                 <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-                    <Switch checked={switchChecked} onChange={setSwitchChecked} />
+                    <Switch aria-label="基础开关" checked={switchChecked} onChange={setSwitchChecked} />
                     <span style={{ fontSize: 13 }}>{switchChecked ? 'ON' : 'OFF'}</span>
                 </div>
                 <div style={labelStyle}>checkedChildren / unCheckedChildren 自定义文案</div>
                 <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-                    <Switch defaultChecked checkedChildren="开" unCheckedChildren="关" />
-                    <Switch defaultChecked checkedChildren="开" unCheckedChildren="关" />
+                    <Switch aria-label="消息提醒" defaultChecked checkedChildren="开" unCheckedChildren="关" />
+                    <Switch aria-label="提示音" defaultChecked checkedChildren="开" unCheckedChildren="关" />
                 </div>
                 <div style={labelStyle}>size 尺寸</div>
                 <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-                    <Switch defaultChecked />
-                    <Switch size="small" defaultChecked />
+                    <Switch aria-label="默认尺寸" defaultChecked />
+                    <Switch aria-label="小尺寸" size="small" defaultChecked />
                 </div>
                 <div style={labelStyle}>disabled / loading 状态</div>
                 <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-                    <Switch disabled />
-                    <Switch loading defaultChecked />
+                    <Switch aria-label="禁用示例" disabled />
+                    <Switch aria-label="加载示例" loading defaultChecked />
                 </div>
             </div>
             <CodeBlock

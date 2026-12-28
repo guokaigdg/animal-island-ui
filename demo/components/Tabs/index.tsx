@@ -91,9 +91,9 @@ const TabsDemo: React.FC = () => {
             <div style={demoBoxStyle}>
                 <Tabs items={items} activeKey={activeKey} onChange={setActiveKey} />
             </div>
-            <div style={{ marginTop: 16, fontSize: 13, color: '#a08060' }}>
+            <div style={{ marginTop: 16, fontSize: 13, color: 'var(--demo-caption, #a08060)' }}>
                 当前选中:{' '}
-                <span style={{ color: '#19c8b9', fontWeight: 600 }}>
+                <span style={{ color: 'var(--animal-primary-color)', fontWeight: 600 }}>
                     {items.find((i) => i.key === activeKey)?.label}
                 </span>
             </div>
@@ -108,7 +108,9 @@ const TabsDemo: React.FC = () => {
                         defaultActiveKey="a"
                         leafAnimation={true}
                     />
-                    <div style={{ fontSize: 12, color: '#a0936e', marginTop: 8 }}>leafAnimation=true (默认)</div>
+                    <div style={{ fontSize: 12, color: 'var(--animal-text-placeholder)', marginTop: 8 }}>
+                        leafAnimation=true (默认)
+                    </div>
                 </div>
                 <div style={demoBoxStyle}>
                     <Tabs
@@ -119,7 +121,9 @@ const TabsDemo: React.FC = () => {
                         defaultActiveKey="a"
                         leafAnimation={false}
                     />
-                    <div style={{ fontSize: 12, color: '#a0936e', marginTop: 8 }}>leafAnimation=false</div>
+                    <div style={{ fontSize: 12, color: 'var(--animal-text-placeholder)', marginTop: 8 }}>
+                        leafAnimation=false
+                    </div>
                 </div>
             </div>
             <CodeBlock

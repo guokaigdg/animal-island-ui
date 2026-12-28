@@ -41,12 +41,12 @@ const acBox = (bg: string, dot1: string, dot2: string, border: string): React.CS
 });
 
 // 各 section 主题
-const bgGreen = acBox('#e8f5d8', 'rgba(120,200,80,0.18)', 'rgba(180,230,120,0.12)', '#b8d890'); // 草地
-const bgSky = acBox('#ddf0fa', 'rgba(80,170,230,0.15)', 'rgba(140,210,250,0.10)', '#90cce8'); // 天空
-const bgSand = acBox('#fdf3d8', 'rgba(220,180,80,0.15)', 'rgba(240,210,120,0.10)', '#e8d090'); // 沙滩
-const bgLavender = acBox('#ede8f8', 'rgba(160,120,230,0.15)', 'rgba(200,170,250,0.10)', '#c0a8e8'); // 薰衣草
-const bgCoral = acBox('#fce8e0', 'rgba(240,120,90,0.15)', 'rgba(250,170,140,0.10)', '#e8b0a0'); // 珊瑚
-const bgMint = acBox('#d8f5f0', 'rgba(60,190,170,0.18)', 'rgba(120,230,210,0.12)', '#88d8c8'); // 薄荷
+const bgGreen = acBox('var(--demo-green, #e8f5d8)', 'rgba(120,200,80,0.18)', 'rgba(180,230,120,0.12)', '#b8d890'); // 草地
+const bgSky = acBox('var(--demo-blue, #ddf0fa)', 'rgba(80,170,230,0.15)', 'rgba(140,210,250,0.10)', '#90cce8'); // 天空
+const bgSand = acBox('var(--demo-yellow, #fdf3d8)', 'rgba(220,180,80,0.15)', 'rgba(240,210,120,0.10)', '#e8d090'); // 沙滩
+const bgLavender = acBox('var(--demo-purple, #ede8f8)', 'rgba(160,120,230,0.15)', 'rgba(200,170,250,0.10)', '#c0a8e8'); // 薰衣草
+const bgCoral = acBox('var(--demo-pink, #fce8e0)', 'rgba(240,120,90,0.15)', 'rgba(250,170,140,0.10)', '#e8b0a0'); // 珊瑚
+const bgMint = acBox('var(--demo-teal, #d8f5f0)', 'rgba(60,190,170,0.18)', 'rgba(120,230,210,0.12)', '#88d8c8'); // 薄荷
 
 // 配色变体：prop 值 + 展示文案 + 飘带正面色（与 title.module.less 的 --rf 一致）
 const COLOR_VARIANTS: [TitleColor, string, string][] = [
@@ -90,7 +90,7 @@ const TitleDemo: React.FC = () => (
                     <span
                         style={{
                             fontSize: 12,
-                            color: '#8b7355',
+                            color: 'var(--animal-text-caption)',
                             fontWeight: 600,
                             fontFamily: "'Nunito', 'Noto Sans SC', sans-serif",
                         }}
@@ -109,7 +109,7 @@ const TitleDemo: React.FC = () => (
                     <span
                         style={{
                             fontSize: 12,
-                            color: ribbonColor,
+                            color: `var(--demo-hero, ${ribbonColor})`,
                             fontWeight: 600,
                             fontFamily: "'Nunito', 'Noto Sans SC', sans-serif",
                         }}

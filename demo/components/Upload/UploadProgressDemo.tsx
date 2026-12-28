@@ -26,7 +26,7 @@ export const UploadProgressDemo: React.FC = () => {
                             <Upload
                                 key={listType}
                                 listType={listType}
-                                progress={{ type: mode.type, wave: true, color: '#19c8b9' }}
+                                progress={{ type: mode.type, wave: true, color: 'var(--animal-primary-color)' }}
                                 defaultFileList={[
                                     {
                                         uid: `${mode.type}-${listType}`,

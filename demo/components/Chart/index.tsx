@@ -97,8 +97,8 @@ const API: ApiRow[] = [
     },
     {
         prop: 'onDataClick',
-        desc: '点击、Enter 或 Space 触发，携带原数据与下标',
-        type: '(event: ChartDataEvent) => void',
+        desc: '点击、Enter 或 Space 触发，携带原始数据、下标和颜色（color）',
+        type: '(event: ChartDataEvent & { color: string }) => void',
         defaultVal: '-',
     },
 ];

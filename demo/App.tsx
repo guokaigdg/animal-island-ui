@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useCallback, Suspense, lazy } from 'react';
+import { ArrowLeftIcon, MenuIcon } from 'naive-icons';
 import { Cursor, Loading } from '../src';
 import '../src/styles/index.less';
 import backgroundStyles from '../src/components/Background/background.module.less';
 import bgSweetCorner from '../src/assets/image/sweet-corner.svg';
 import bgCoffeeBreak from '../src/assets/image/coffee-break.svg';
 import './fonts.css';
+import { ThemeSwitch } from './ThemeSwitch';
 import HomePage from './HomePage';
-import { PAGE_INFO } from './pageInfo';
 import { useIsMobile } from './tools';
 import logo from './assets/logo.png';
 
@@ -150,9 +151,9 @@ const S = {
             "Nunito, 'Noto Sans SC', 'Zen Maru Gothic', -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif",
         // 波点壁纸（与首页 page 容器一致）：两层错位绿点 + 底色 #88c9a1
         background: `
-            radial-gradient(circle, rgba(90, 160, 105, 0.4) 1.5px, transparent 1.5px) 0 0 / 28px 28px,
-            radial-gradient(circle, rgba(110, 180, 125, 0.3) 1px, transparent 1px) 7px 7px / 14px 14px,
-            #88c9a1
+            radial-gradient(circle, var(--demo-dots, rgba(90, 160, 105, 0.4)) 1.5px, transparent 1.5px) 0 0 / 28px 28px,
+            radial-gradient(circle, var(--demo-specks, rgba(110, 180, 125, 0.3)) 1px, transparent 1px) 7px 7px / 14px 14px,
+            var(--demo-page, #88c9a1)
         `,
     } as React.CSSProperties,
     sidebar: {
@@ -160,25 +161,25 @@ const S = {
         minWidth: 220,
         // 拼色底部：雾蓝 #a2b0e7ff 色块，顶部为平滑正弦曲线（谷峰高 75px、谷底高 60px，较上版整体上移 20px），上部保持奶油色
         background:
-            "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='130' viewBox='0 0 220 130'%3E%3Cpath fill='%23a2b0e7ff' d='M0 70 Q55 40 110 70 T220 70 V130 H0 Z'/%3E%3C/svg%3E\") left bottom / 220px 130px no-repeat",
-        backgroundColor: '#faf8f3',
+            "var(--demo-wave, url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='130' viewBox='0 0 220 130'%3E%3Cpath fill='%23a2b0e7ff' d='M0 70 Q55 40 110 70 T220 70 V130 H0 Z'/%3E%3C/svg%3E\")) left bottom / 220px 130px no-repeat",
+        backgroundColor: 'var(--demo-sidebar, #faf8f3)',
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
         margin: '12px 0 12px 12px',
         borderRadius: 16,
-        border: '2px solid rgba(250, 250, 250, 1)',
+        border: '2px solid var(--demo-frame, rgba(250, 250, 250, 1))',
         boxShadow: '0 4px 16px rgba(61, 52, 40, 0.10)',
         height: 'calc(100dvh - 20px)',
     } as React.CSSProperties,
     sidebarHeader: {
         padding: '20px 20px 12px',
-        borderBottom: '1px solid #e8e2d6',
+        borderBottom: '1px solid var(--animal-border-color-light)',
         fontFamily:
             "'GROBOLD', Nunito, 'Zen Maru Gothic', -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif",
         fontWeight: 700,
         fontSize: 15,
-        color: '#725d42',
+        color: 'var(--animal-text-body)',
         letterSpacing: 0,
         display: 'flex',
         alignItems: 'center',
@@ -204,8 +205,8 @@ const S = {
             fontWeight: 600,
             fontSize: 14,
             paddingLeft: 26,
-            color: active ? '#fff' : '#8a7b66',
-            background: active ? '#B7C6E5' : 'transparent',
+            color: active ? '#fff' : 'var(--animal-text-label)',
+            background: active ? 'var(--demo-active, #B7C6E5)' : 'transparent',
             borderRadius: 12,
             borderRight: 'none',
             transition: 'all 0.15s',
@@ -217,7 +218,7 @@ const S = {
             fontSize: 9,
             fontWeight: 800,
             letterSpacing: 0.6,
-            color: active ? '#fc736d' : '#fff',
+            color: active ? 'var(--demo-new-active-ink, #fc736d)' : 'var(--demo-new-ink, #fff)',
             background: active ? '#fff' : 'linear-gradient(135deg, #fc736d, #f7825a)',
             borderRadius: 8,
             lineHeight: '14px',
@@ -263,7 +264,7 @@ const SidebarContent: React.FC<{
                                 style={{
                                     padding: '12px 16px 4px',
                                     fontSize: 11,
-                                    color: '#a0936e',
+                                    color: 'var(--animal-text-placeholder)',
                                     fontWeight: 600,
                                     letterSpacing: 0.5,
                                 }}
@@ -285,7 +286,8 @@ const SidebarContent: React.FC<{
                                         }
                                     }}
                                     onMouseEnter={(e) => {
-                                        if (activeKey !== child.key) e.currentTarget.style.background = '#d6dff0';
+                                        if (activeKey !== child.key)
+                                            e.currentTarget.style.background = 'var(--demo-hover, #d6dff0)';
                                     }}
                                     onMouseLeave={(e) => {
                                         if (activeKey !== child.key) e.currentTarget.style.background = 'transparent';
@@ -293,7 +295,7 @@ const SidebarContent: React.FC<{
                                 >
                                     <span
                                         style={{
-                                            color: activeKey === child.key ? '#fff' : '#8a7b66',
+                                            color: activeKey === child.key ? '#fff' : 'var(--animal-text-label)',
                                         }}
                                     >
                                         {child.label}
@@ -310,13 +312,15 @@ const SidebarContent: React.FC<{
                         style={S.menuItem(activeKey === item.key)}
                         onClick={() => onNavigate(`/${item.key}`)}
                         onMouseEnter={(e) => {
-                            if (activeKey !== item.key) e.currentTarget.style.background = '#d6dff0';
+                            if (activeKey !== item.key) e.currentTarget.style.background = 'var(--demo-hover, #d6dff0)';
                         }}
                         onMouseLeave={(e) => {
                             if (activeKey !== item.key) e.currentTarget.style.background = 'transparent';
                         }}
                     >
-                        <span style={{ color: activeKey === item.key ? '#fff' : '#8a7b66' }}>{item.label}</span>
+                        <span style={{ color: activeKey === item.key ? '#fff' : 'var(--animal-text-label)' }}>
+                            {item.label}
+                        </span>
                     </div>
                 );
             })}
@@ -330,6 +334,7 @@ const SidebarContent: React.FC<{
 const App: React.FC = () => {
     const { hash, navigate } = useHash();
     const isMobile = useIsMobile();
+    const compactToolbar = useIsMobile(1061);
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [skillIntro, setSkillIntro] = useState(false);
     const mainRef = React.useRef<HTMLElement>(null);
@@ -430,6 +435,9 @@ const App: React.FC = () => {
                         justifyContent: 'center',
                     }}
                 >
+                    <div style={{ position: 'fixed', top: 20, right: 24, zIndex: 10 }}>
+                        <ThemeSwitch />
+                    </div>
                     <HomePage onNavigate={handleHomeNavigate} />
                 </div>
             ) : (
@@ -458,67 +466,30 @@ const App: React.FC = () => {
                     {!isMobile && (
                         <aside style={{ ...S.sidebar, position: 'relative' }}>
                             <SidebarContent activeKey={activeKey} onNavigate={handleNavigate} />
+                            {compactToolbar && <ThemeSwitch />}
                         </aside>
                     )}
 
-                    {/* Mobile top bar */}
                     {isMobile && (
-                        <div
-                            style={{
-                                position: 'fixed',
-                                top: 0,
-                                left: 0,
-                                right: 0,
-                                height: 52,
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                                padding: '0 12px',
-                                background: 'rgba(255,252,244,0.92)',
-                                backdropFilter: 'blur(8px)',
-                                borderBottom: '1px solid #e8e2d6',
-                                zIndex: 50,
-                                fontFamily: S.layout.fontFamily,
-                            }}
-                        >
-                            <button
-                                onClick={() => navigate('/')}
-                                style={{
-                                    background: 'none',
-                                    border: 'none',
-                                    fontSize: 20,
-                                    color: '#725d42',
-                                    padding: '4px 8px',
-                                    borderRadius: 8,
-                                    lineHeight: 1,
-                                }}
-                            >
-                                ←
+                        <header className="demo-mobile-bar">
+                            <button type="button" aria-label="返回首页" onClick={() => navigate('/')}>
+                                <ArrowLeftIcon
+                                    className="demo-back-icon"
+                                    size={28}
+                                    color="var(--animal-icon-color)"
+                                    aria-hidden
+                                />
                             </button>
-                            <span
-                                style={{
-                                    fontWeight: 700,
-                                    fontSize: 15,
-                                    color: '#725d42',
-                                }}
-                            >
-                                {PAGE_INFO[activeKey]?.title ?? '组件文档'}
-                            </span>
+                            <span style={{ fontFamily: S.sidebarHeader.fontFamily }}>Animal Island UI</span>
                             <button
+                                type="button"
+                                aria-label="打开菜单"
+                                aria-expanded={drawerOpen}
                                 onClick={() => setDrawerOpen(true)}
-                                style={{
-                                    background: 'none',
-                                    border: 'none',
-                                    fontSize: 20,
-                                    color: '#725d42',
-                                    padding: '4px 8px',
-                                    borderRadius: 8,
-                                    lineHeight: 1,
-                                }}
                             >
-                                ☰
+                                <MenuIcon size={24} color="var(--animal-icon-color)" aria-hidden />
                             </button>
-                        </div>
+                        </header>
                     )}
 
                     {/* Mobile drawer overlay */}
@@ -545,6 +516,7 @@ const App: React.FC = () => {
                                     boxShadow: '4px 0 24px rgba(0,0,0,0.15)',
                                 }}
                             >
+                                <ThemeSwitch />
                                 <SidebarContent activeKey={activeKey} onNavigate={handleNavigate} />
                             </aside>
                         </>
@@ -560,6 +532,11 @@ const App: React.FC = () => {
                             paddingTop: isMobile ? 68 : 32,
                         }}
                     >
+                        {!compactToolbar && (
+                            <div className="demo-theme-toolbar">
+                                <ThemeSwitch />
+                            </div>
+                        )}
                         <Suspense fallback={<Loading type="circle" active />}>
                             <ComponentPage activeKey={activeKey} skillIntro={skillIntro} />
                         </Suspense>

@@ -67,8 +67,9 @@ const DatePickerDemo: React.FC = () => {
                 DatePicker <DemoTag>基础用法</DemoTag>
             </div>
             <div style={labelStyle}>受控模式</div>
-            <div style={{ marginBottom: 8, fontSize: 13, color: '#a08060' }}>
-                当前选中: <span style={{ color: '#19c8b9', fontWeight: 600 }}>{value ?? '未选择'}</span>
+            <div style={{ marginBottom: 8, fontSize: 13, color: 'var(--demo-caption, #a08060)' }}>
+                当前选中:{' '}
+                <span style={{ color: 'var(--animal-primary-color)', fontWeight: 600 }}>{value ?? '未选择'}</span>
             </div>
             <div style={S.demoBox}>
                 <DatePicker value={value ?? undefined} onChange={(v) => setValue(typeof v === 'string' ? v : null)} />
@@ -105,9 +106,11 @@ const DatePickerDemo: React.FC = () => {
                 <DatePicker picker="month" defaultValue="2026-08" />
             </div>
             <div style={labelStyle}>范围选择（开始日期 ~ 结束日期）</div>
-            <div style={{ marginBottom: 8, fontSize: 13, color: '#a08060' }}>
+            <div style={{ marginBottom: 8, fontSize: 13, color: 'var(--demo-caption, #a08060)' }}>
                 当前范围:{' '}
-                <span style={{ color: '#19c8b9', fontWeight: 600 }}>{rangeValue?.join(' ~ ') ?? '未选择'}</span>
+                <span style={{ color: 'var(--animal-primary-color)', fontWeight: 600 }}>
+                    {rangeValue?.join(' ~ ') ?? '未选择'}
+                </span>
             </div>
             <div style={S.demoBox}>
                 <DatePicker

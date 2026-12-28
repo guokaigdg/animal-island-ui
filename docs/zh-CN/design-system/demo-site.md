@@ -1,5 +1,7 @@
 # Demo Site
 
+组件页的[主题切换](./themes.md)在宽度超过 1060px 时位于右上角，768px 至 1060px 时位于侧栏，更窄时位于导航抽屉中。示例站使用 `animal-island-ui:theme` 保存偏好。
+
 以下规范描述的是 Demo 与文档站，不属于发布的组件库。它们是 `demo/App.tsx` 的实际布局数值，保留下来用于还原完整页面效果。
 
 ## 整体布局
@@ -89,7 +91,13 @@ backdrop-filter: blur(8px);
 border-bottom: 1px solid #e8e2d6;
 z-index: 50;
 
-/* 按钮 */ font-size: 20px; color: #725d42; padding: 4px 8px; border-radius: 8px;
+/* 居中的 Animal Island UI 标题 */
+font-family: 'GROBOLD', Nunito, sans-serif;
+font-size: 18px; font-weight: 800; color: var(--animal-text-body);
+
+/* 返回按钮使用 28px 的 ArrowLeftIcon，菜单按钮使用 24px 的 MenuIcon */
+width: 44px; height: 44px; padding: 0; border-radius: 50%;
+/* ArrowLeftIcon */ fill: var(--animal-bg-highlight);
 
 /* 主内容区 padding-top */ 68px;
 

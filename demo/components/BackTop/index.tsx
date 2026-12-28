@@ -124,10 +124,24 @@ const BackTopDemo: React.FC = () => {
                 BackTop <DemoTag>返回顶部</DemoTag> <DemoTag>上箭头</DemoTag>
             </div>
             <div style={demoBodyStyle}>
-                <div style={{ fontSize: 14, color: '#9f927d', marginBottom: 16, lineHeight: 1.6 }}>
+                <div
+                    style={{
+                        fontSize: 14,
+                        color: 'var(--animal-text-color-secondary)',
+                        marginBottom: 16,
+                        lineHeight: 1.6,
+                    }}
+                >
                     页面已自动滚动到底部，点击右下角的上箭头返回顶部。
                     <br />
-                    <code style={{ background: '#f0e8d8', padding: '2px 8px', borderRadius: 6, fontSize: 12 }}>
+                    <code
+                        style={{
+                            background: 'var(--animal-bg-color-secondary)',
+                            padding: '2px 8px',
+                            borderRadius: 6,
+                            fontSize: 12,
+                        }}
+                    >
                         visibilityHeight=400
                     </code>{' '}
                     意味着滚动超过 400px 后图标出现。
@@ -147,13 +161,13 @@ const BackTopDemo: React.FC = () => {
                                     width: 48,
                                     height: 48,
                                     borderRadius: '50%',
-                                    background: 'rgba(255,255,255,0.45)',
+                                    background: 'var(--demo-bubble, rgba(255,255,255,0.45))',
                                     display: 'flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
                                     fontSize: 20,
                                     fontWeight: 700,
-                                    color: '#725d42',
+                                    color: 'var(--animal-text-body)',
                                     flexShrink: 0,
                                     backdropFilter: 'blur(2px)',
                                 }}
@@ -177,7 +191,7 @@ const BackTopDemo: React.FC = () => {
                                             fontSize: 11,
                                             fontWeight: 400,
                                             opacity: 0.65,
-                                            background: 'rgba(255,255,255,0.35)',
+                                            background: 'var(--demo-bubble, rgba(255,255,255,0.35))',
                                             padding: '1px 8px',
                                             borderRadius: 8,
                                         }}

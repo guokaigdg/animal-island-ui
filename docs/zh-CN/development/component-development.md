@@ -10,7 +10,7 @@
     - `index.ts` —— 导出入口
     - `<ComponentName>.test.tsx` —— 单测，与组件同目录
 2. 在 `src/index.ts` 中重新导出组件值与类型。
-3. 注册 demo —— 四处，见 [Demo 注册](#demo-注册)。
+3. [注册 demo](#demo-注册)。
 4. 同步文档 —— 见 [文档同步](#文档同步)。
 5. 提交前跑 `npm run ci`。
 
@@ -130,14 +130,13 @@ Demo 站点面向中文用户，demo 文案保持中文，与周边页面一致�
 
 ## Demo 注册
 
-一个 demo 页只有在四处都注册了 key 之后才可达。这四处是彼此独立的字面量，没有任何一处是从另一处推导出来的。
+菜单项、页面信息和 demo 组件使用同一个 key。
 
 1. `demo/App.tsx` → `MENU_ITEMS`：在对应分类下加 `{ key, label }`，否则侧边栏没有入口。
-2. `demo/pageInfo.ts` → `PAGE_INFO[key] = { title, desc }`：驱动主区域标题与移动端顶栏。
+2. 在 `demo/pageInfo.ts` 中设置 `PAGE_INFO[key] = { title, desc }`，用于显示主内容区的标题和描述。
 3. `demo/ComponentPage.tsx` → import demo 组件并添加 `PAGES[key]`：挂载页面主体。
-4. `demo/HomePage.tsx` → `components` 数组：首页的卡片。
 
-诊断提示：`PAGES[activeKey]` 与 `PAGE_INFO[activeKey]` 任一缺失时，`ComponentPage` 直接返回 `null`（`demo/ComponentPage.tsx:108`）。所以菜单项能高亮但主区域空白时，第一反应是查这个 key 在 `PAGES` 和 `PAGE_INFO` 里是否都存在，而不是查组件代码。`npm run check:docs` 不校验 demo 注册，这一步靠人工。
+如果菜单项高亮但主区域空白，请检查 `PAGES[activeKey]` 和 `PAGE_INFO[activeKey]`。任一缺失时，`ComponentPage` 都会返回 `null`。`npm run check:docs` 不校验 demo 注册，需要手动验证。
 
 ## 文档同步
 
@@ -146,7 +145,7 @@ Demo 站点面向中文用户，demo 文案保持中文，与周边页面一致�
 | 新增 / 修改组件 API          | `skills/animal-island-ui-style/references/components/<category>.md` —— props 逐字抄源码        |
 | 新增 / 修改组件样式          | `docs/design-system/components/<category>.md` 及其 `docs/zh-CN` 镜像                           |
 | 视觉 token 或规则变化        | `docs/design-system/design-tokens.md` / `design-rules.md` 及其 `docs/zh-CN` 镜像                |
-| 新增组件                     | 以上全部 + 四处 demo 注册点 + README 徽章（`npm run badges`）                                   |
+| 新增组件                     | 以上全部 + [Demo 注册](#demo-注册) + README 徽章（`npm run badges`）                            |
 | 改动 `docs/` 下任意英文文件  | `docs/zh-CN/` 下的对应文件                                                                     |
 
 `npm run check:docs`（`scripts/check-docs-sync.mjs`，已挂在 `npm run ci` 上）强制校验：`src/components/` 下每个组件都被设计体系文档与 skill references 收录，skill 的组件 reference 文件不超过 200 行上限，以及 `docs/zh-CN/` 与 `docs/` 一一对应。任何漂移都会让构建失败。
@@ -157,7 +156,7 @@ Demo 站点面向中文用户，demo 文案保持中文，与周边页面一致�
 - [ ] 有状态组件同时支持受控（`value`）与非受控（`defaultValue`）
 - [ ] 样式符合 [../design-system/design-rules.md](../design-system/design-rules.md)（圆角、焦点、阴影、禁用态、hover/active 动效），引用 token 而非硬编码数值
 - [ ] 组件已从 `src/index.ts` 导出，且值与类型分开写
-- [ ] 已在 `demo/components/` 下创建 demo 页并完成四处注册
+- [ ] 已在 `demo/components/` 下创建 demo 页，且能从菜单进入
 - [ ] 单测与组件同目录且全部通过，覆盖无障碍角色与键盘支持 —— 见 [testing.md](./testing.md)
 - [ ] 按上表同步文档；组件数或覆盖率有变化时重跑 `npm run badges`
 - [ ] `npm run ci` 全绿

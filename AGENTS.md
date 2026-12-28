@@ -57,11 +57,10 @@ by repo-relative path.
 
 `npm run check:docs` enforces: every component in `src/components/` is covered in both
 `docs/design-system/components/` and the skill's `references/components/` (which are also
-capped at 200 lines per file), and `docs/zh-CN/` mirrors `docs/`. Demo pages have **no**
-automated check — a new component must be registered in three places by hand:
-`demo/pageInfo.ts`, `demo/ComponentPage.tsx` (`PAGE_INFO` + `PAGES`), and
-`demo/HomePage.tsx` (`components` list). If a demo menu click shows a blank main area,
-check `ComponentPage.tsx`'s internal `PAGE_INFO` first.
+capped at 200 lines per file), and `docs/zh-CN/` mirrors `docs/`. Check
+[demo registration](docs/development/component-development.md#demo-registration)
+manually. If a menu click shows a blank main area, check the key in both
+`demo/pageInfo.ts` (`PAGE_INFO`) and `demo/ComponentPage.tsx` (`PAGES`).
 
 ## Comments
 

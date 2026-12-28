@@ -49,9 +49,9 @@ const CheckboxDemo: React.FC = () => {
             </div>
 
             <div style={labelStyle}>默认水平排列（受控）</div>
-            <div style={{ marginBottom: 8, fontSize: 13, color: '#a08060' }}>
+            <div style={{ marginBottom: 8, fontSize: 13, color: 'var(--demo-caption, #a08060)' }}>
                 已选中:{' '}
-                <span style={{ color: '#19c8b9', fontWeight: 600 }}>
+                <span style={{ color: 'var(--animal-primary-color)', fontWeight: 600 }}>
                     {selected1.length > 0
                         ? islandOptions
                               .filter((o) => selected1.includes(o.value))

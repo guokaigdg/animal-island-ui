@@ -111,7 +111,7 @@ const FeatureCard: React.FC<{ feature: (typeof features)[0] }> = ({ feature }) =
                     animation: hovered ? 'iconBounce 0.4s ease forwards' : 'none',
                 }}
             >
-                {IconCmp && <IconCmp size={42} />}
+                {IconCmp && <IconCmp color="var(--animal-icon-color)" size={42} />}
             </div>
             <style>
                 {`
@@ -192,12 +192,12 @@ const BG_ICONS: string[] = [
 const S = {
     page: {
         width: '100%',
-        minHeight: '100vh',
+        height: '100%',
         overflowY: 'auto',
         overflowX: 'hidden',
         position: 'relative',
         // 首页壁纸：图案由低透明度 Icon 背景层提供，此处置纯色底
-        background: '#88c9a1',
+        background: 'var(--demo-page, #88c9a1)',
     } as React.CSSProperties,
 
     // 背景装饰层：各种 Icon 随机散落（固定种子定位 + 轻微旋转，漂浮动画在图标上）；fixed 铺满全屏，滚动时保持不动
@@ -215,7 +215,7 @@ const S = {
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        minHeight: '100vh',
+        minHeight: '100%',
         padding: '60px 40px 40px',
         position: 'relative',
         zIndex: 1,
@@ -266,8 +266,8 @@ const S = {
         fontWeight: 600,
         padding: '4px 10px',
         borderRadius: 10,
-        background: '#e6f9f6',
-        color: '#19c8b9',
+        background: 'var(--animal-primary-color-bg)',
+        color: 'var(--animal-primary-color)',
         marginLeft: 8,
         verticalAlign: 'middle',
         textShadow: 'none',
@@ -275,7 +275,7 @@ const S = {
     heroSubtitle: {
         fontSize: 17,
         fontWeight: 500,
-        color: '#7c5734',
+        color: 'var(--demo-hero, #7c5734)',
         lineHeight: 1.7,
         margin: '0 0 28px',
         maxWidth: 520,
@@ -299,13 +299,13 @@ const S = {
             "Nunito, 'Zen Maru Gothic', -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif",
         fontSize: 24,
         fontWeight: 700,
-        color: '#725d42',
+        color: 'var(--animal-text-body)',
         margin: '0 0 8px',
         textAlign: 'center' as const,
     } as React.CSSProperties,
     sectionDesc: {
         fontSize: 14,
-        color: '#7c5734',
+        color: 'var(--demo-hero, #7c5734)',
         textAlign: 'center' as const,
         marginBottom: 32,
     } as React.CSSProperties,
@@ -324,39 +324,18 @@ const S = {
     featureTitle: {
         fontSize: 15,
         fontWeight: 700,
-        color: '#725d42',
+        color: 'var(--animal-text-body)',
         marginBottom: 6,
     } as React.CSSProperties,
     featureDesc: {
         fontSize: 13,
-        color: '#7c5734',
+        color: 'var(--demo-hero, #7c5734)',
         lineHeight: 1.6,
         display: '-webkit-box' as const,
         WebkitLineClamp: 3,
         WebkitBoxOrient: 'vertical' as const,
         overflow: 'hidden',
         textOverflow: 'ellipsis' as const,
-    } as React.CSSProperties,
-
-    // Component grid
-    compGrid: {
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-        gap: 12,
-    } as React.CSSProperties,
-    compCard: {
-        padding: '16px 20px',
-    } as React.CSSProperties,
-    compName: {
-        fontSize: 15,
-        fontWeight: 700,
-        color: '#725d42',
-        marginBottom: 4,
-    } as React.CSSProperties,
-    compDesc: {
-        fontSize: 12,
-        color: '#7c5734',
-        lineHeight: 1.5,
     } as React.CSSProperties,
 
     // Code block
@@ -383,7 +362,7 @@ const S = {
         padding: '32px 40px',
         textAlign: 'center' as const,
         fontSize: 12,
-        color: '#7c5734',
+        color: 'var(--demo-hero, #7c5734)',
         marginTop: 32,
         position: 'relative',
         zIndex: 999,
@@ -399,7 +378,7 @@ const S = {
         alignItems: 'center',
         gap: 4,
         fontSize: 13,
-        color: '#7c5734',
+        color: 'var(--demo-hero, #7c5734)',
         cursor: 'pointer',
     } as React.CSSProperties,
 };
@@ -428,49 +407,6 @@ const features: Array<{ icon: string; title: string; desc: string }> = [
         title: '开箱即用',
         desc: 'ESM + CJS 双格式输出，TypeScript 类型声明完整',
     },
-];
-
-const components = [
-    { key: 'charts', name: 'Chart', desc: '19 种海岛统计图，趋势、占比、分布、仪表盘与地图' },
-    { key: 'input', name: 'Input', desc: '前后缀、一键清空、校验状态' },
-    {
-        key: 'form',
-        name: 'Form',
-        desc: '校验规则 / useForm 命令式 / 三种布局',
-    },
-    {
-        key: 'switch',
-        name: 'Switch',
-        desc: '受控/非受控、自定义文案、加载状态',
-    },
-    { key: 'checkbox', name: 'Checkbox', desc: '多选框组件，支持水平/垂直排列' },
-    { key: 'rate', name: 'Rate', desc: '评分组件，支持悬停预览与只读展示' },
-    { key: 'date-picker', name: 'DatePicker', desc: '日期选择与范围选择，年/月/日面板、禁用日期、键盘导航' },
-    { key: 'time-picker', name: 'TimePicker', desc: '时间选择，时/分/秒滚选、此刻/确定、步进' },
-    { key: 'calendar', name: 'Calendar', desc: '轻量月面板日历，事项通知与跨日期连续条' },
-    { key: 'time', name: 'Time', desc: '实时时钟卡片，星期 + 月日 + HH:MM 每秒刷新' },
-    { key: 'countup', name: 'CountUp', desc: '计分数字滚动，缓动可调，结束可庆祝动效' },
-    {
-        key: 'pagination',
-        name: 'Pagination',
-        desc: '分页组件，每页条数切换、快速跳转',
-    },
-    { key: 'drawer', name: 'Drawer', desc: '下沉景深抽屉，四方向 + 背景下沉' },
-    {
-        key: 'notification',
-        name: 'Notification',
-        desc: '命令式通知，4 种 type × 6 个 position',
-    },
-    { key: 'loading', name: 'Loading', desc: '全屏落雪，结束渐变消失' },
-    { key: 'no-data', name: 'NoData', desc: '海岛空态、搜索无结果、自定义文案与恢复操作' },
-    { key: 'card', name: 'Card', desc: '默认/标题两种卡片风格' },
-    { key: 'codeblock', name: 'CodeBlock', desc: '代码语法高亮组件' },
-    { key: 'scrollbar', name: 'Scrollbar', desc: '原生滚动条的岛国风外观，纵向 / 横向 / 双向，保留原生滚动行为' },
-    { key: 'background', name: 'Background', desc: '奶油/深绿波点 + 彩色针糖 + 12 色 Card pattern 底色壁纸' },
-    { key: 'image', name: 'Image', desc: '白色衬板图片，支持懒加载 / 点击预览' },
-    { key: 'avatar', name: 'Avatar', desc: '图片/图标/文字头像，圆形方形，头像组叠加与折叠' },
-    { key: 'badge', name: 'Badge', desc: '图标/头像右上角角标，封顶数字、小红点、独立使用' },
-    { key: 'carousel', name: 'Carousel', desc: '自动播放、箭头/圆点与键盘导航' },
 ];
 
 // ============================================
@@ -569,7 +505,7 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                                     size={g.size}
                                     color="#ffffff"
                                     style={{
-                                        opacity: 0.68, // Home Icon 透明度
+                                        opacity: 'var(--demo-icons-opacity, 0.68)',
                                         animation: `iconFloat ${5.5 + (i % 3)}s ease-in-out ${-i * 1.2}s infinite`,
                                     }}
                                 />
@@ -678,20 +614,6 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                 </div>
             </div>
 
-            {/* Components */}
-            <div style={{ ...S.section, padding: isMobile ? '32px 16px' : '48px 40px' }}>
-                <div style={S.sectionTitle}>组件一览</div>
-                <div style={S.sectionDesc}>详细文档与在线演示请从左侧菜单进入</div>
-                <div style={S.compGrid}>
-                    {components.map((c) => (
-                        <Card key={c.key} style={S.compCard}>
-                            <div style={S.compName}>{c.name}</div>
-                            <div style={S.compDesc}>{c.desc}</div>
-                        </Card>
-                    ))}
-                </div>
-            </div>
-
             {/* Install */}
             <div style={{ ...S.section, padding: isMobile ? '32px 16px' : '48px 40px' }}>
                 <div style={S.sectionTitle}>安装</div>
@@ -718,7 +640,7 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             </div>
 
             {/* Footer */}
-            <div style={{ ...S.footer, padding: isMobile ? '24px 16px' : '32px 40px' }}>
+            <footer style={{ ...S.footer, padding: isMobile ? '24px 16px' : '32px 40px' }}>
                 <div style={S.footerLinks}>
                     <span style={S.footerLink} onClick={() => onNavigate?.('/button')}>
                         组件文档
@@ -744,7 +666,7 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                     </span>
                 </div>
                 <div>© 2026 Animal Island. All Rights Reserved · MIT License</div>
-            </div>
+            </footer>
         </div>
     );
 };

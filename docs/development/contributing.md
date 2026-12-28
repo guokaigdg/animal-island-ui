@@ -64,7 +64,7 @@ The full script list is in [repository-structure.md](./repository-structure.md).
 ## Before You Open the PR
 
 - New or changed component? Follow [component-development.md](./component-development.md), including its documentation
-  sync matrix and the four demo registration points.
+  sync matrix and demo registration steps.
 - Changed component count or coverage? Run `npm run badges` so `README.md` and `docs/README.zh-CN.md` stay in sync.
 - Changed an English file under `docs/`? Update its `docs/zh-CN/` counterpart in the same commit — `npm run check:docs`
   fails otherwise.

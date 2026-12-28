@@ -1,5 +1,5 @@
 .note {
-    color: #8a7b66;
+    color: var(--animal-text-label);
     font-size: 13px;
     line-height: 1.8;
     margin: 12px 0 20px;
@@ -17,9 +17,9 @@
     gap: 8px;
     margin-bottom: 20px;
     padding: 12px 16px;
-    border: 1px solid #e8e2d6;
+    border: 1px solid var(--animal-border-color-light);
     border-radius: 12px;
-    background: #fff;
+    background: var(--animal-bg-paper);
     // 吸顶后导航上沿与视口顶部之间仍有一段空隙（桌面 12px / 移动 8px），
     // 滚动内容会从那里直接穿出；补一层磨砂把经过的文字虚化掉。
     // 高度比空隙多 2px 并左右各溢出 1px，越过视口边界，避免亚像素舍入留下细缝。
@@ -36,10 +36,10 @@
 }
 .switcher-button {
     padding: 6px 14px;
-    border: 1.5px solid #e8e2d6;
+    border: 1.5px solid var(--animal-border-color-light);
     border-radius: 50px;
-    background: #f8f8f0;
-    color: #725d42;
+    background: var(--animal-bg-color);
+    color: var(--animal-text-body);
     font-family: inherit;
     font-size: 13px;
     font-weight: 600;
@@ -51,23 +51,23 @@
         color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .switcher-button-active {
-    background: #19c8b9;
-    border-color: #19c8b9;
-    color: #fff;
+    background: var(--animal-primary-color);
+    border-color: var(--animal-primary-color);
+    color: var(--animal-text-on-accent);
 }
 .switcher-button:focus-visible {
-    outline: 2px solid #19c8b9;
+    outline: 2px solid var(--animal-primary-color);
     outline-offset: 2px;
 }
 @media (hover: hover) {
     .switcher-button:hover {
-        border-color: #19c8b9;
-        color: #19c8b9;
+        border-color: var(--animal-primary-color);
+        color: var(--animal-primary-color);
     }
     .switcher-button-active:hover {
-        background: #14b6a8;
-        border-color: #14b6a8;
-        color: #fff;
+        background: var(--animal-progress-base);
+        border-color: var(--animal-progress-base);
+        color: var(--animal-text-on-accent);
     }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -84,14 +84,14 @@
 .interaction-demo {
     margin: 32px 0;
     padding-top: 24px;
-    border-top: 1px solid #e8e2d6;
+    border-top: 1px solid var(--animal-border-color-light);
 }
 .toggle {
     display: inline-flex;
     align-items: center;
     gap: 8px;
     font-size: 13px;
-    color: #725d42;
+    color: var(--animal-text-body);
 }
 .overview {
     display: grid;

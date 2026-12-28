@@ -268,8 +268,8 @@ const UploadDemo: React.FC = () => {
                                 fontSize: 13,
                                 padding: '8px 16px',
                                 borderRadius: 50,
-                                background: '#f8f8f0',
-                                color: '#794f27',
+                                background: 'var(--animal-bg-color)',
+                                color: 'var(--animal-text-color)',
                                 display: 'inline-flex',
                                 gap: 8,
                                 alignItems: 'center',
@@ -295,11 +295,11 @@ const UploadDemo: React.FC = () => {
                                     gap: 6,
                                     fontFamily: 'Nunito',
                                     fontWeight: 700,
-                                    color: '#794f27',
+                                    color: 'var(--animal-text-color)',
                                     fontSize: 18,
                                 }}
                             >
-                                <UploadIcon size={22} />
+                                <UploadIcon color="var(--animal-icon-color)" size={22} />
                                 拖拽上传
                             </span>
                             <span>把文件拖进这片空地</span>
@@ -354,7 +354,9 @@ const UploadDemo: React.FC = () => {
                             }}
                         />
                     ) : (
-                        <p style={{ textAlign: 'center', color: '#9f927d' }}>该文件暂无可预览的图片</p>
+                        <p style={{ textAlign: 'center', color: 'var(--animal-text-color-secondary)' }}>
+                            该文件暂无可预览的图片
+                        </p>
                     )}
                 </Modal>
             </div>

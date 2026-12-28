@@ -12,7 +12,7 @@ pixel specs live in [../design-system/components/](../design-system/components/)
     - `index.ts` — export entry
     - `<ComponentName>.test.tsx` — unit test, colocated
 2. Re-export the value and the types from `src/index.ts`.
-3. Register the demo — four places, see [Demo registration](#demo-registration).
+3. [Register the demo](#demo-registration).
 4. Sync documentation — see [Documentation sync](#documentation-sync).
 5. Run `npm run ci` before committing.
 
@@ -141,18 +141,14 @@ The demo site is Chinese-facing; keep demo copy in Chinese to match the surround
 
 ## Demo Registration
 
-A demo page is only reachable once its key is registered in all four places. They are independent literals — nothing
-derives one from another.
+Use the same key for the menu entry, page metadata and demo component.
 
 1. `demo/App.tsx` → `MENU_ITEMS`: add `{ key, label }` under the right category, otherwise the sidebar has no entry.
-2. `demo/pageInfo.ts` → `PAGE_INFO[key] = { title, desc }`: drives the main-area heading and the mobile top bar.
+2. Set `PAGE_INFO[key] = { title, desc }` in `demo/pageInfo.ts` for the main heading and description.
 3. `demo/ComponentPage.tsx` → import the demo component and add `PAGES[key]`: mounts the page body.
-4. `demo/HomePage.tsx` → the `components` array: the card on the home page.
 
-Diagnostic tip: `ComponentPage` returns `null` when either `PAGES[activeKey]` or `PAGE_INFO[activeKey]` is missing
-(`demo/ComponentPage.tsx:108`). So if the menu item highlights but the main area stays blank, the first thing to check
-is whether the key exists in both `PAGES` and `PAGE_INFO` — not the component code. `npm run check:docs` does not cover
-demo registration; this check is manual.
+If the menu item highlights but the main area stays blank, check both `PAGES[activeKey]` and `PAGE_INFO[activeKey]`.
+`ComponentPage` returns `null` if either is missing. Verify registration manually because `npm run check:docs` skips it.
 
 ## Documentation Sync
 
@@ -161,7 +157,7 @@ demo registration; this check is manual.
 | Component API added or changed        | `skills/animal-island-ui-style/references/components/<category>.md` — props copied verbatim from source |
 | Component style added or changed      | `docs/design-system/components/<category>.md` + its `docs/zh-CN` mirror                                 |
 | Visual token or rule changed          | `docs/design-system/design-tokens.md` / `design-rules.md` + their `docs/zh-CN` mirrors                  |
-| New component                         | all of the above + the four demo registration points + README badges (`npm run badges`)                 |
+| New component                         | all of the above + [demo registration](#demo-registration) + README badges (`npm run badges`)           |
 | Any change to an English `docs/` file | the matching file under `docs/zh-CN/`                                                                   |
 
 `npm run check:docs` (`scripts/check-docs-sync.mjs`, wired into `npm run ci`) enforces that every component in
@@ -175,7 +171,7 @@ stay within their 200-line cap, and that `docs/zh-CN/` mirrors `docs/`. Any drif
 - [ ] Styles conform to [../design-system/design-rules.md](../design-system/design-rules.md) (radii, focus, shadows,
       disabled state, hover/active motion) and reference tokens instead of hardcoded values
 - [ ] Component exported from `src/index.ts` with the value/type split
-- [ ] Demo page created under `demo/components/` and registered in all four places
+- [ ] Demo page created under `demo/components/` and reachable from the menu
 - [ ] Unit tests colocated and passing, accessibility roles and keyboard support covered — see
       [testing.md](./testing.md)
 - [ ] Documentation synced per the matrix above, `npm run badges` re-run if component count or coverage changed

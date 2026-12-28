@@ -1,5 +1,7 @@
 # Demo Site
 
+On component pages the [theme switch](./themes.md) sits at the top right above 1060px, in the sidebar from 768px through 1060px and in the navigation drawer on smaller screens. The demo saves the preference under `animal-island-ui:theme`.
+
 These specs describe the demo and documentation site, not the shipped library. They are the actual layout values of `demo/App.tsx`, kept so the full page effect can be reproduced.
 
 ## Overall layout
@@ -89,7 +91,13 @@ backdrop-filter: blur(8px);
 border-bottom: 1px solid #e8e2d6;
 z-index: 50;
 
-/* Button */ font-size: 20px; color: #725d42; padding: 4px 8px; border-radius: 8px;
+/* Centered Animal Island UI title */
+font-family: 'GROBOLD', Nunito, sans-serif;
+font-size: 18px; font-weight: 800; color: var(--animal-text-body);
+
+/* Back and menu buttons with a 28px ArrowLeftIcon and a 24px MenuIcon */
+width: 44px; height: 44px; padding: 0; border-radius: 50%;
+/* ArrowLeftIcon */ fill: var(--animal-bg-highlight);
 
 /* Main content padding-top */ 68px;
 

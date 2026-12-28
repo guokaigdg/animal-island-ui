@@ -11,6 +11,22 @@ import {
     labelStyle,
 } from '../../tools';
 
+const hobbyStyles: Record<string, React.CSSProperties> = {
+    音乐: hobbyStyle('purple', '#ece7f8', '#7b5cd6'),
+    运动: hobbyStyle('orange', '#fff0dc', '#d97a00'),
+    唱歌: hobbyStyle('red', '#ffe8e4', '#dd5040'),
+    钓鱼: hobbyStyle('blue', '#e2effd', '#1d7fd6'),
+    画画: hobbyStyle('pink', '#ffe8f1', '#dd5096'),
+};
+const defaultHobbyStyle = hobbyStyle('teal', '#e0f7f4', '#129a8e');
+
+function hobbyStyle(tone: string, background: string, color: string): React.CSSProperties {
+    return {
+        background: `var(--demo-hobby-bg-${tone}, ${background})`,
+        color: `var(--demo-hobby-ink-${tone}, ${color})`,
+    };
+}
+
 const TableDemo: React.FC = () => {
     const [striped, setStriped] = useState(true);
     const [loading, setLoading] = useState(false);
@@ -40,21 +56,12 @@ const TableDemo: React.FC = () => {
             dataIndex: 'hobby',
             render: (value: unknown) => {
                 const hobby = value as string;
-                const tagStyles: Record<string, { bg: string; color: string }> = {
-                    音乐: { bg: '#ece7f8', color: '#7b5cd6' },
-                    运动: { bg: '#fff0dc', color: '#d97a00' },
-                    唱歌: { bg: '#ffe8e4', color: '#dd5040' },
-                    钓鱼: { bg: '#e2effd', color: '#1d7fd6' },
-                    画画: { bg: '#ffe8f1', color: '#dd5096' },
-                };
-                const style = tagStyles[hobby] || { bg: '#e0f7f4', color: '#129a8e' };
                 return (
                     <span
                         style={{
+                            ...(hobbyStyles[hobby] ?? defaultHobbyStyle),
                             padding: '4px 12px',
-                            background: style.bg,
                             borderRadius: 20,
-                            color: style.color,
                             fontWeight: 600,
                             fontSize: 12,
                         }}

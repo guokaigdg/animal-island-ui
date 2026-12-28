@@ -171,7 +171,7 @@ Props：
 
 | name        | type            | default | 说明                                                                     |
 | ----------- | --------------- | ------- | ------------------------------------------------------------------------ |
-| `code`      | `string`        | —       | **必填**；原始源码字符串。JSX/TS 代码自动分词高亮；以 shell 命令（`npm/yarn/pnpm/npx/node/git/...`）开头的行则按 shell 高亮 |
+| `code`      | `string`        | —       | **必填**。原始源码，自动识别 JSX/TS 或 shell 并高亮。 |
 | `style`     | `CSSProperties` | —       | 会合并覆盖默认深色主题                               |
 | `className` | `string`        | —       | 自定义类名                                           |
 | `copyable`  | `boolean`       | `true`  | 是否显示复制按钮                                     |
@@ -211,7 +211,9 @@ tab-size: 4;
 | operator  | `#d4b896` | `{}[]();,` 和 `+-\*/=<>&\|^~?:` 等                                 |
 | default   | `#e8d5bc` | 其余文本                                                           |
 
-右上角复制按钮使用 Clipboard API，并显示“已复制”或“复制失败”反馈；传入 `copyable={false}` 可隐藏。不支持 `language` prop、行号或折行。当首行以 shell 命令（`npm/yarn/pnpm/npx/node/git/cd/ls/...`）开头时，代码块自动切换为 shell 高亮：命令名用 `jsx` 色，已知子命令（`install/add/build/git commit/...`）用 `string` 色，flag（`-x` / `--flag`）用 `operator` 色，`//` 注释为斜体 `comment` 色；包名/参数保持默认色。其他非 JS/TS 代码会按通用规则着色，显示可能不准确。
+右上角复制按钮使用 Clipboard API，显示“已复制”或“复制失败”反馈。传入 `copyable={false}` 可隐藏按钮。组件不提供 `language` 属性和行号，默认不折行。
+
+只要有一行以可识别的命令（如 `npm install`、`git clone` 或 `skills add`）开头，整个代码块就使用 shell 高亮。命令名用 `jsx` 色，已知子命令用 `string` 色，选项用 `operator` 色，`//` 注释用斜体和 `comment` 色。包名和参数保持默认色。其他语言使用通用的 JSX/TS 规则，着色可能不准确。
 
 ## Tag（胶囊标签，12 色调色板）
 

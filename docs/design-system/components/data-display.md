@@ -171,7 +171,7 @@ Props:
 
 | name        | type            | default | description                                                                                    |
 | ----------- | --------------- | ------- | ---------------------------------------------------------------------------------------------- |
-| `code`      | `string`        | —       | **required**; raw source string. JSX/TS code is tokenized and highlighted; lines starting with a shell command (`npm/yarn/pnpm/npx/node/git/...`) are highlighted as shell instead |
+| `code`      | `string`        | —       | **required**. Raw source with automatic JSX/TS or shell highlighting. |
 | `style`     | `CSSProperties` | —       | merged over the default dark theme                                              |
 | `className` | `string`        | —       | custom class name                                                               |
 | `copyable`  | `boolean`       | `true`  | shows the copy button                                                           |
@@ -211,7 +211,9 @@ When the copy button is visible and the consumer has not supplied custom `paddin
 | operator  | `#d4b896` | `{}[]();,` and `+-\*/=<>&\|^~?:` etc.                                     |
 | default   | `#e8d5bc` | everything else                                                           |
 
-The top-right copy button uses the Clipboard API and reports `已复制` or `复制失败`; set `copyable={false}` to hide it. There is no `language` prop, line numbers or soft wrapping. When the first line starts with a shell command (`npm/yarn/pnpm/npx/node/git/cd/ls/...`), the block switches to shell highlighting: command names in the `jsx` colour, known subcommands (`install/add/build/git commit/...`) in `string`, flags (`-x` / `--flag`) in `operator`, `//` comments in italic `comment`; package/argument names stay in the default colour. Other non-JS/TS code is coloured by the generic rules and may render inaccurately.
+The top-right copy button uses the Clipboard API and reports `已复制` or `复制失败`. Set `copyable={false}` to hide it. There is no `language` prop or line numbering. Lines do not wrap by default.
+
+If any line starts with a recognised command such as `npm install`, `git clone` or `skills add`, the entire block uses shell highlighting. Command names use the `jsx` colour, known subcommands use `string`, flags use `operator` and `//` comments use italic `comment`. Package names and arguments keep the default colour. Other languages use the generic JSX/TS rules and may render inaccurately.
 
 ## Tag (pill, 12-colour palette)
 

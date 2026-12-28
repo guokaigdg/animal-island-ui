@@ -108,7 +108,7 @@ const NotificationDemo: React.FC = () => {
                 Notification <DemoTag>命令式</DemoTag> <DemoTag>4 types</DemoTag>
                 <DemoTag>6 positions</DemoTag>
             </div>
-            <p style={{ ...labelStyle, marginBottom: 12, color: '#7c5734' }}>
+            <p style={{ ...labelStyle, marginBottom: 12, color: 'var(--demo-hero, #7c5734)' }}>
                 Notification 采用命令式 API — 在任意位置调用 <code>Notification.success(...)</code>{' '}
                 即可触发,组件会自动挂到 body 根容器。
             </p>
@@ -455,7 +455,9 @@ const App = () => {
 export default App;`}
             />
             <ApiTable rows={NOTIFICATION_API} />
-            <div style={{ ...labelStyle, marginTop: 16, color: '#794f27', fontWeight: 700 }}>静态方法</div>
+            <div style={{ ...labelStyle, marginTop: 16, color: 'var(--animal-text-color)', fontWeight: 700 }}>
+                静态方法
+            </div>
             <ApiTable rows={STATIC_API} />
         </div>
     );

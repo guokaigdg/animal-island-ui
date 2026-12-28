@@ -66,8 +66,8 @@ const centerMarkStyle: React.CSSProperties = {
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 16,
-    background: '#f0e8d8',
-    color: '#a0936e',
+    background: 'var(--animal-bg-color-secondary)',
+    color: 'var(--animal-text-placeholder)',
     fontSize: 12,
     fontWeight: 600,
     textAlign: 'center',
@@ -231,10 +231,10 @@ const TooltipDemo: React.FC = () => {
                             padding: '8px 16px',
                             borderRadius: 50,
                             border: '2px solid #c4b89e',
-                            background: 'rgb(247, 243, 223)',
+                            background: 'var(--animal-bg-surface)',
                             fontFamily: 'inherit',
                             fontSize: 14,
-                            color: '#725d42',
+                            color: 'var(--animal-text-body)',
                             outline: 'none',
                         }}
                     />

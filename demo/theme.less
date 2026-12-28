@@ -1,0 +1,150 @@
+.night() {
+    --demo-page: #223b31;
+    --demo-dots: rgba(126, 197, 147, 0.13);
+    --demo-specks: rgba(126, 197, 147, 0.08);
+    --demo-sidebar: #302922;
+    --demo-bar: rgba(48, 41, 34, 0.94);
+    --demo-frame: #594b3e;
+    --demo-active: #365f54;
+    --demo-hover: #494031;
+    --demo-new-ink: var(--animal-text-on-accent);
+    --demo-new-active-ink: var(--animal-solid-red);
+    --demo-section: #302922;
+    --demo-inset: #382f27;
+    --demo-code-background: #1b2136;
+    --demo-bubble: rgba(255, 230, 190, 0.09);
+    --demo-green: var(--animal-tint-green);
+    --demo-purple: var(--animal-tint-purple);
+    --demo-pink: var(--animal-tint-pink);
+    --demo-teal: var(--animal-tint-teal);
+    --demo-yellow: var(--animal-tint-yellow);
+    --demo-blue: var(--animal-tint-blue);
+    --demo-caption: #d7be97;
+    --demo-hero: #f5e8d0;
+    --demo-icons-opacity: 0.25;
+    --demo-wave: linear-gradient(transparent, transparent);
+    each(purple orange red blue pink teal, {
+        --demo-hobby-bg-@{value}: var(--animal-tag-bg-@{value});
+        --demo-hobby-ink-@{value}: var(--animal-tag-ink-@{value});
+    });
+    color: var(--animal-text-color);
+    background: var(--animal-bg-page);
+}
+
+html[data-animal-theme='dark'] {
+    .night();
+}
+
+@media (prefers-color-scheme: dark) {
+    html[data-animal-theme='system'] {
+        .night();
+    }
+}
+
+.demo-icon-tile {
+    content-visibility: auto;
+    overflow-clip-margin: 14px;
+    background: var(--demo-inset, #fff);
+    border: 1px solid transparent;
+    transition: transform 0.15s ease;
+
+    &:hover {
+        transition-property: transform, border-color, background-color;
+        transform: translateY(-2px);
+        border-color: var(--animal-border-subtle);
+        background: var(--demo-hover, #faf7f0);
+    }
+}
+
+.demo-mobile-bar {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 52px;
+    padding: 0 var(--animal-spacing-md);
+    background: var(--demo-bar, rgba(255, 252, 244, 0.92));
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--animal-border-color-light);
+    color: var(--animal-text-body);
+    font-size: 18px;
+    font-weight: 800;
+
+    button {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+
+        &:focus-visible {
+            outline: 2px solid var(--animal-primary-color);
+            outline-offset: 2px;
+        }
+    }
+
+    // naive-icons 在路径上指定了填充和描边，单独设置 SVG 根节点无法覆盖。
+    .demo-back-icon path {
+        fill: var(--animal-bg-highlight);
+    }
+
+    svg [stroke='#264653'] {
+        stroke: inherit;
+    }
+}
+
+.demo-theme-switch {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 24px;
+    background: var(--animal-bg-surface);
+    box-shadow: var(--animal-shadow-sm);
+    border: 1px solid var(--animal-border-color-light);
+
+    button {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 32px;
+        border: 0;
+        border-radius: 18px;
+        background: transparent;
+        color: var(--animal-text-body);
+        transition: background-color 0.2s var(--animal-motion-ease);
+
+        &:hover {
+            background: var(--animal-bg-color-secondary);
+        }
+
+        &[aria-pressed='true'] {
+            --animal-icon-color: var(--animal-icon-on-accent);
+            background: var(--animal-bg-highlight);
+            color: #432f1a;
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--animal-primary-color);
+            outline-offset: 2px;
+        }
+    }
+}
+
+aside .demo-theme-switch {
+    flex-shrink: 0;
+    align-self: center;
+    margin: 10px 0;
+}
+
+.demo-theme-toolbar {
+    position: absolute;
+    top: 32px;
+    right: 40px;
+    z-index: 2;
+}

@@ -32,8 +32,8 @@ const SCORE_TEXT: Record<number, string> = {
     5: '超级喜欢！',
 };
 
-const scoreStyle: React.CSSProperties = { marginBottom: 8, fontSize: 13, color: '#a08060' };
-const scoreValueStyle: React.CSSProperties = { color: '#19c8b9', fontWeight: 600 };
+const scoreStyle: React.CSSProperties = { marginBottom: 8, fontSize: 13, color: 'var(--demo-caption, #a08060)' };
+const scoreValueStyle: React.CSSProperties = { color: 'var(--animal-primary-color)', fontWeight: 600 };
 
 const RateDemo: React.FC = () => {
     const [score, setScore] = useState(3);

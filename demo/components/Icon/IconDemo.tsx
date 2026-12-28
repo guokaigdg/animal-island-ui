@@ -731,15 +731,15 @@ const INSTALL_CODE = `npm install naive-icons
 yarn add naive-icons
 pnpm add naive-icons`;
 
-const USAGE_CODE = `import React from 'react';
-import { FlowerIcon, HeartIcon } from 'naive-icons';
+const USAGE_CODE = `import { CoffeeIcon, FlowerIcon, HeartIcon } from 'naive-icons';
+import 'animal-island-ui/style';
 
 export default function App() {
     return (
         <>
-            <CoffeeIcon />
+            <CoffeeIcon color="var(--animal-icon-color)" />
             <FlowerIcon size={32} color="#e05260" strokeWidth={3} />
-            <HeartIcon size={32} />
+            <HeartIcon size={32} color="currentColor" />
         </>
     );
 }`;
@@ -755,7 +755,7 @@ const IconDemo: React.FC = () => (
                 href="https://github.com/guokaigdg/naive-icons"
                 target="_blank"
                 rel="noreferrer"
-                style={{ color: '#725d42' }}
+                style={{ color: 'var(--animal-text-body)' }}
             >
                 naive-icons
             </a>
@@ -772,7 +772,7 @@ const IconDemo: React.FC = () => (
                 href="https://github.com/guokaigdg/naive-icons"
                 target="_blank"
                 rel="noreferrer"
-                style={{ color: '#725d42' }}
+                style={{ color: 'var(--animal-text-body)' }}
             >
                 https://github.com/guokaigdg/naive-icons
             </a>
@@ -780,22 +780,22 @@ const IconDemo: React.FC = () => (
 
         <div style={labelStyle}>基础用法</div>
         <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap' as const, alignItems: 'center' }}>
-            <Icons.FlowerIcon size={32} />
-            <Icons.MicIcon size={32} />
-            <Icons.StarIcon size={32} />
-            <Icons.SunIcon size={32} />
-            <Icons.UmbrellaIcon size={32} />
-            <Icons.WifiIcon size={32} />
-            <Icons.MapIcon size={32} />
-            <Icons.CameraIcon size={32} />
+            <Icons.FlowerIcon color="var(--animal-icon-color)" size={32} />
+            <Icons.MicIcon color="var(--animal-icon-color)" size={32} />
+            <Icons.StarIcon color="var(--animal-icon-color)" size={32} />
+            <Icons.SunIcon color="var(--animal-icon-color)" size={32} />
+            <Icons.UmbrellaIcon color="var(--animal-icon-color)" size={32} />
+            <Icons.WifiIcon color="var(--animal-icon-color)" size={32} />
+            <Icons.MapIcon color="var(--animal-icon-color)" size={32} />
+            <Icons.CameraIcon color="var(--animal-icon-color)" size={32} />
         </div>
 
         <div style={labelStyle}>size 尺寸</div>
         <div style={{ display: 'flex', gap: 20, alignItems: 'center' }}>
-            <Icons.HeartIcon size={16} />
-            <Icons.HeartIcon size={24} />
-            <Icons.HeartIcon size={32} />
-            <Icons.HeartIcon size={48} />
+            <Icons.HeartIcon color="var(--animal-icon-color)" size={16} />
+            <Icons.HeartIcon color="var(--animal-icon-color)" size={24} />
+            <Icons.HeartIcon color="var(--animal-icon-color)" size={32} />
+            <Icons.HeartIcon color="var(--animal-icon-color)" size={48} />
         </div>
 
         <div style={labelStyle}>color / strokeWidth 自定义</div>
@@ -808,7 +808,7 @@ const IconDemo: React.FC = () => (
         <div style={labelStyle}>全部图标</div>
         <div
             style={{
-                border: '1px solid #e8e2d6',
+                border: '1px solid var(--animal-border-color-light)',
                 borderRadius: 12,
                 overflow: 'hidden',
                 padding: '18px 16px',
@@ -820,9 +820,11 @@ const IconDemo: React.FC = () => (
         >
             {ALL_ICONS.map((IconCmp, i) => {
                 const name = fetchIconName(IconCmp);
+                const translation = ZH_NAMES[name];
                 return (
                     <div
                         key={i}
+                        className="demo-icon-tile"
                         style={{
                             display: 'flex',
                             flexDirection: 'column',
@@ -830,33 +832,22 @@ const IconDemo: React.FC = () => (
                             gap: 8,
                             padding: '14px 6px',
                             borderRadius: 10,
-                            background: '#fff',
-                            border: '1px solid transparent',
-                            transition: 'transform 0.15s ease, border-color 0.15s ease, background 0.15s ease',
-                        }}
-                        onMouseEnter={(e) => {
-                            e.currentTarget.style.transform = 'translateY(-2px)';
-                            e.currentTarget.style.border = '1px solid #e8dec7';
-                            e.currentTarget.style.background = '#faf7f0';
-                        }}
-                        onMouseLeave={(e) => {
-                            e.currentTarget.style.transform = 'none';
-                            e.currentTarget.style.border = '1px solid transparent';
-                            e.currentTarget.style.background = '#fff';
+                            // 英文回退标签的行高少 2px，窄屏整行都是英文时也要预留对应高度。
+                            containIntrinsicBlockSize: translation ? 'auto 94px' : 'auto 92px',
                         }}
                     >
-                        <IconCmp size={45} />
+                        <IconCmp color="var(--animal-icon-color)" size={45} />
                         <span
                             style={{
                                 fontSize: 11,
-                                color: '#a0936e',
+                                color: 'var(--animal-text-placeholder)',
                                 fontFamily: "'SF Mono', 'Fira Code', Consolas, monospace",
                             }}
                         >
                             {name}Icon
                         </span>
-                        <span style={{ fontSize: 13, color: '#725d42', fontWeight: 600 }}>
-                            {ZH_NAMES[name] ?? name}
+                        <span style={{ fontSize: 13, color: 'var(--animal-text-body)', fontWeight: 600 }}>
+                            {translation ?? name}
                         </span>
                     </div>
                 );
@@ -869,7 +860,12 @@ const IconDemo: React.FC = () => (
         <ApiTable
             rows={[
                 { prop: 'size', desc: '图标尺寸，宽高相等', type: 'number | string', defaultVal: '24' },
-                { prop: 'color', desc: '描边颜色', type: 'string', defaultVal: 'currentColor' },
+                {
+                    prop: 'color',
+                    desc: '描边颜色，传 var(--animal-icon-color) 跟随主题',
+                    type: 'string',
+                    defaultVal: '#2A2A2A',
+                },
                 { prop: 'strokeWidth', desc: '描边粗细', type: 'number | string', defaultVal: '3.5' },
                 { prop: 'fill', desc: '填充色', type: 'string', defaultVal: 'none' },
                 {

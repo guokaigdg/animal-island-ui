@@ -57,9 +57,9 @@ const RadioDemo: React.FC = () => {
             </div>
 
             <div style={labelStyle}>水平排列（受控）— 支持方向键 ↑↓←→ 切换</div>
-            <div style={{ marginBottom: 8, fontSize: 13, color: '#a08060' }}>
+            <div style={{ marginBottom: 8, fontSize: 13, color: 'var(--demo-caption, #a08060)' }}>
                 已选中:{' '}
-                <span style={{ color: '#19c8b9', fontWeight: 600 }}>
+                <span style={{ color: 'var(--animal-primary-color)', fontWeight: 600 }}>
                     {seasonOptions.find((o) => o.value === selected1)?.label ?? '无'}
                 </span>
             </div>
@@ -94,9 +94,9 @@ const RadioDemo: React.FC = () => {
             </div>
 
             <div style={labelStyle}>3D 按键感 — 点击体验下压反馈</div>
-            <div style={{ marginBottom: 8, fontSize: 13, color: '#a08060' }}>
+            <div style={{ marginBottom: 8, fontSize: 13, color: 'var(--demo-caption, #a08060)' }}>
                 已选中:{' '}
-                <span style={{ color: '#19c8b9', fontWeight: 600 }}>
+                <span style={{ color: 'var(--animal-primary-color)', fontWeight: 600 }}>
                     {timeOptions.find((o) => o.value === selected3)?.label ?? '无'}
                 </span>
             </div>

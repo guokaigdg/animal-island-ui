@@ -33,7 +33,11 @@ const FooterDemo: React.FC = () => {
 
             <div style={labelStyle}>自定义年份 / 样式</div>
             <div style={demoBodyStyle}>
-                <FooterComponent text="Acme Ltd." year={2020} style={{ background: '#f7f3ea', borderRadius: 8 }} />
+                <FooterComponent
+                    text="Acme Ltd."
+                    year={2020}
+                    style={{ background: 'var(--demo-inset, #f7f3ea)', borderRadius: 8 }}
+                />
             </div>
 
             <CodeBlock

@@ -188,7 +188,9 @@ const FormDemo: React.FC = () => {
                     maxWidth: 360,
                 }}
             >
-                <div style={{ fontSize: 12, color: '#a08060', marginBottom: 4 }}>layout="horizontal"</div>
+                <div style={{ fontSize: 12, color: 'var(--demo-caption, #a08060)', marginBottom: 4 }}>
+                    layout="horizontal"
+                </div>
                 <Form
                     layout="horizontal"
                     style={{ maxWidth: 300 }}
@@ -205,7 +207,7 @@ const FormDemo: React.FC = () => {
                     </FormItem>
                 </Form>
 
-                <div style={{ fontSize: 12, color: '#a08060', marginTop: 12, marginBottom: 4 }}>
+                <div style={{ fontSize: 12, color: 'var(--demo-caption, #a08060)', marginTop: 12, marginBottom: 4 }}>
                     layout=&quot;vertical&quot;
                 </div>
                 <Form layout="vertical" style={{ maxWidth: 300 }} initialValues={{ b: '' }}>
@@ -214,7 +216,7 @@ const FormDemo: React.FC = () => {
                     </FormItem>
                 </Form>
 
-                <div style={{ fontSize: 12, color: '#a08060', marginTop: 12, marginBottom: 4 }}>
+                <div style={{ fontSize: 12, color: 'var(--demo-caption, #a08060)', marginTop: 12, marginBottom: 4 }}>
                     layout=&quot;inline&quot;
                 </div>
                 <Form layout="inline" style={{ maxWidth: 300 }} initialValues={{ c: '' }}>

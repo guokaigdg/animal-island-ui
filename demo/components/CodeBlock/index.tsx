@@ -55,7 +55,7 @@ import { CodeBlock } from 'animal-island-ui';
     style={{ borderRadius: 5, backgroundColor: '#242c46ff' }}
     className="custom-code"
 />`}
-                    style={{ borderRadius: 5, backgroundColor: '#242c46ff' }}
+                    style={{ borderRadius: 5, backgroundColor: 'var(--demo-code-background, #242c46ff)' }}
                 />
             </div>
             <CodeBlockBase

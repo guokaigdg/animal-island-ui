@@ -1,295 +1,415 @@
-// ============================================
-// Skill 介绍页专属样式
-// 颜色/圆角/间距一律取 --animal-* 令牌，不写死 hex —— 与技能自身的硬性规则保持一致
-// ============================================
-
 .page {
-    display: flex;
-    flex-direction: column;
-    gap: var(--animal-spacing-lg);
-}
-
-// ---------- 通用文字 ----------
-.lead {
-    margin: 0;
-    font-size: var(--animal-font-size-sm);
-    line-height: 1.8;
-    color: var(--animal-text-color-secondary);
-}
-
-.leadSpaced {
-    margin: 0 0 14px;
-}
-
-.tagRow {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--animal-spacing-xs);
-    margin-top: var(--animal-spacing-sm);
-}
-
-// 行内路径/命令片段
-.pathChip {
-    padding: 3px 10px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--animal-text-color);
-    background: var(--animal-bg-color);
-    border: 1px solid var(--animal-border-color-light);
-    border-radius: 12px;
-}
-
-.pathChipQuiet {
-    padding: 2px 8px;
-    font-size: 12px;
-    color: var(--animal-text-color-secondary);
-    background: var(--animal-bg-color-secondary);
-    border-radius: 12px;
-}
-
-// ---------- 快速开始 ----------
-.quickList {
-    display: flex;
-    flex-direction: column;
-    gap: var(--animal-spacing-md);
-    margin: var(--animal-spacing-md) 0 0;
-    padding: 0;
-    list-style: none;
-}
-
-.quickItem {
-    display: flex;
-    gap: var(--animal-spacing-sm);
-}
-
-.quickBody {
-    flex: 1;
-    min-width: 0;
-}
-
-.quickTitle {
-    margin: 0 0 6px;
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--animal-text-color);
-}
-
-// ---------- 序号圆点（快速开始 / 工作原理共用）----------
-.index {
-    display: inline-flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    width: 26px;
-    height: 26px;
-    font-size: 13px;
-    font-weight: 800;
-    color: #fff;
-    background: var(--animal-primary-color);
-    border-radius: 50%;
-}
-
-// ---------- 工作原理步骤卡 ----------
-.stepGrid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 20px;
-}
-
-.step {
-    position: relative;
-}
-
-.stepCard {
-    height: 100%;
-    padding: 18px;
-}
-
-.cardHead {
-    display: flex;
-    align-items: center;
-    gap: var(--animal-spacing-sm);
-    margin-bottom: var(--animal-spacing-xs);
-}
-
-.cardTitle {
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--animal-text-color);
-}
-
-.cardDesc {
-    margin: 0;
-    font-size: var(--animal-font-size-sm);
-    line-height: 1.7;
-    margin-bottom: 10px;
-    color: var(--animal-text-color-secondary);
-}
-
-// ---------- 使用场景 ----------
-.scenarioGrid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: var(--animal-spacing-md);
-}
-
-.scenarioCard {
-    padding: 20px;
-}
-
-.scenarioTitle {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--animal-spacing-xl);
+    color: var(--animal-text-body);
     font-size: var(--animal-font-size-base);
-    font-weight: 700;
-    color: var(--animal-text-color);
-}
+    line-height: 1.7;
+    overflow-wrap: anywhere;
 
-.scenarioDesc {
-    margin: 0 0 var(--animal-spacing-sm);
-    color: var(--animal-text-color);
-}
+    h2,
+    h3,
+    p,
+    pre {
+        margin: 0;
+    }
 
-.agentRow {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: var(--animal-spacing-sm);
-}
+    h2,
+    h3,
+    summary {
+        display: flex;
+        align-items: center;
+        gap: var(--animal-spacing-sm);
+        font-size: var(--animal-font-size-lg);
+        font-weight: 700;
+        line-height: 1.4;
+    }
 
-// ---------- 组件目录 ----------
-.catalogList {
-    display: flex;
-    flex-direction: column;
-    gap: var(--animal-spacing-sm);
-}
+    h2 {
+        font-size: 19px;
+    }
 
-.catalogRow {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--animal-spacing-sm);
-    padding: 12px var(--animal-spacing-md);
-    background: var(--animal-bg-color);
-    border: 1px solid var(--animal-border-color-light);
-    border-radius: 14px;
-}
+    code {
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        user-select: all;
+    }
 
-.catalogCategory {
-    min-width: 128px;
-    justify-content: center;
-}
+    a,
+    summary {
+        border-radius: var(--animal-border-radius-sm);
+        cursor: pointer;
 
-.catalogComponents {
-    display: flex;
-    flex: 1;
-    flex-wrap: wrap;
-    gap: 6px;
-}
+        &:focus-visible {
+            outline: 2px solid var(--animal-primary-color);
+            outline-offset: 2px;
+        }
+    }
 
-// ---------- 设计令牌 ----------
-.tokenGroup {
-    margin-bottom: 18px;
-}
+    summary {
+        list-style: none;
+        user-select: none;
 
-.swatchRow {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, 116px);
-    gap: 12px;
-    padding-bottom: 4px;
-}
-
-.swatch {
-    overflow: hidden;
-    width: 116px;
-    background: var(--animal-bg-color);
-    border-radius: 16px;
-}
-
-.swatchChip {
-    height: 56px;
-    border-radius: 16px 16px 0 0;
-    border-bottom: 1px solid var(--animal-border-color-light);
-}
-
-.swatchMeta {
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-    padding: 7px 9px 9px;
-}
-
-.swatchName,
-.swatchValue {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.swatchName {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--animal-text-color);
-}
-
-.swatchValue {
-    font-size: 10px;
-    color: var(--animal-text-color-secondary);
-}
-
-.tokenTagRow {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--animal-spacing-xs);
-    margin-bottom: var(--animal-spacing-sm);
-}
-
-.tokenTagLabel {
-    min-width: 48px;
-    font-size: var(--animal-font-size-sm);
-    font-weight: 600;
-    color: var(--animal-text-color);
-}
-
-// ---------- 硬性规则 ----------
-.ruleGrid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: var(--animal-spacing-md);
-}
-
-.ruleCard {
-    padding: 18px;
-}
-
-.ruleList {
-    margin: 0;
-    padding-left: 18px;
-    font-size: var(--animal-font-size-sm);
-    line-height: 1.9;
-    color: var(--animal-text-color-secondary);
-
-    li + li {
-        margin-top: 6px;
+        &::-webkit-details-marker {
+            display: none;
+        }
     }
 }
 
-// ---------- Shell 代码块 ----------
-// 库的 CodeBlock 只做 JSX/TS 词法高亮，不识别 shell 的 `#` 注释与目录树字符，
-// 这里沿用它的深色底与配色，仅替换词法规则
-.shell {
-    box-sizing: border-box;
-    width: 100%;
-    margin: 0;
-    padding: 20px 24px;
-    overflow: auto;
-    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace;
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 1.7;
-    color: #e8d5bc;
-    white-space: pre;
-    background: #2b2118;
-    border: 1px solid #3d3028;
-    border-radius: 20px;
-    tab-size: 4;
+.panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--animal-spacing-lg);
+    padding: var(--animal-spacing-xl);
+    border: 1px solid var(--animal-border-color-light);
+    border-radius: var(--animal-border-radius-base);
+    background: var(--demo-section, var(--animal-bg-paper));
+}
+
+.header,
+.actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--animal-spacing-sm);
+}
+
+.link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--animal-spacing-xs);
+    width: fit-content;
+    min-height: 28px;
+    color: var(--animal-text-body);
+    font-weight: 700;
+    font-size: 13px;
+    text-decoration: none;
+    text-underline-offset: 3px;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
+.command {
+    --skill-command-padding: 16px 84px 16px 18px;
+}
+
+.manual {
+    summary {
+        width: fit-content;
+        font-size: 13px;
+        line-height: 16px;
+        min-height: 32px;
+    }
+
+    p {
+        margin-top: var(--animal-spacing-sm);
+    }
+}
+
+.scenarios {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: var(--animal-spacing-lg);
+}
+
+.scenario {
+    display: flex;
+    flex-direction: column;
+    gap: var(--animal-spacing-md);
+    min-width: 0;
+    padding: 20px;
+
+    h3,
+    p {
+        color: var(--animal-text-body);
+    }
+
+    p {
+        flex: 1;
+        user-select: all;
+    }
+}
+
+.sectionTitle,
+.reference summary {
+    // 中文标题用 Noto Sans SC 的行框，避免 Nunito 的基线让文字看起来比图标高。
+    font-family: 'Noto Sans SC', var(--animal-font-family);
+}
+
+.reference {
+    & + & {
+        border-top: 1px dashed var(--animal-border-strong);
+    }
+
+    summary {
+        padding-block: var(--animal-spacing-lg);
+        padding-inline-end: var(--animal-spacing-sm);
+        font-size: 15px;
+        line-height: 22px;
+    }
+
+    &[open] .chevron {
+        transform: rotate(180deg);
+    }
+}
+
+.referenceContent {
+    padding-block: var(--animal-spacing-sm) var(--animal-spacing-lg);
+}
+
+.chevron {
+    margin-left: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .chevron {
+        transition: transform var(--animal-motion-duration-base) var(--animal-motion-ease);
+    }
+
+    // 收起时保留内容直到过渡结束，避免浏览器立即隐藏原生 details 的正文。
+    .page details::details-content {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 0fr);
+        overflow: hidden;
+        opacity: 0;
+        transition:
+            grid-template-rows var(--animal-motion-duration-base) var(--animal-motion-ease),
+            opacity var(--animal-motion-duration-base) var(--animal-motion-ease),
+            content-visibility var(--animal-motion-duration-base) allow-discrete;
+    }
+
+    .page details[open]::details-content {
+        grid-template-rows: minmax(0, 1fr);
+        opacity: 1;
+    }
+}
+
+.catalog,
+.tokens,
+.rules {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--animal-spacing-lg);
+    padding: var(--animal-spacing-lg);
+    border-radius: var(--animal-border-radius-sm);
+    background: var(--animal-bg-inset);
+}
+
+.category {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    align-items: start;
+    gap: var(--animal-spacing-sm);
+}
+
+.components,
+.scale {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--animal-spacing-sm);
+
+    a,
+    code {
+        padding: 3px 12px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--animal-text-color);
+        border-radius: var(--animal-border-radius-base);
+        background: var(--animal-bg-paper);
+        border: 1px solid var(--animal-border-color-light);
+        text-decoration: none;
+    }
+
+    a:hover {
+        border-color: var(--animal-primary-color);
+        background: var(--animal-primary-color-bg);
+    }
+}
+
+.tokens h3,
+.rules h3 {
+    margin-bottom: var(--animal-spacing-sm);
+    font-size: var(--animal-font-size-base);
+}
+
+.swatches {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: var(--animal-spacing-sm);
+}
+
+.swatch {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    column-gap: var(--animal-spacing-md);
+    padding: var(--animal-spacing-sm) var(--animal-spacing-md);
+    border-radius: var(--animal-border-radius-sm);
+    background: var(--animal-bg-paper);
+    font-size: 13px;
+}
+
+.chip {
+    grid-row: span 2;
+    align-self: center;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--animal-border-color-light);
+}
+
+.rules {
+    ul {
+        margin: 0;
+        padding-left: 20px;
+    }
+
+    li + li {
+        margin-top: var(--animal-spacing-xs);
+    }
+}
+
+.page .tree {
+    margin-top: var(--animal-spacing-md);
+    padding: var(--animal-spacing-lg);
+    font-size: 13px;
+    font-family: 'SF Mono', 'Fira Code', Consolas, monospace;
+    color: var(--animal-code-text);
+    background: var(--animal-code-panel);
+    border-radius: var(--animal-border-radius-sm);
+    white-space: pre-wrap;
+
+    > span {
+        display: grid;
+        grid-template-columns: 28ch 1fr;
+
+        span {
+            color: light-dark(var(--animal-code-text), var(--animal-code-comment));
+        }
+    }
+}
+
+.license {
+    padding-top: var(--animal-spacing-md);
+    border-top: 1px solid var(--animal-border-color-light);
+}
+
+@media (max-width: 767px) {
+    .page {
+        gap: var(--animal-spacing-lg);
+
+        :is(a, button, summary) {
+            scroll-margin-top: 68px;
+        }
+    }
+
+    .panel,
+    .scenarios {
+        gap: var(--animal-spacing-md);
+    }
+
+    .panel,
+    .scenarios .scenario {
+        padding: var(--animal-spacing-lg);
+    }
+
+    .panel > p strong {
+        white-space: nowrap;
+    }
+
+    .link,
+    .manual summary,
+    .actions button,
+    .command + button {
+        min-height: var(--animal-height-base);
+    }
+
+    .command {
+        --skill-command-padding: 16px 88px 16px 12px;
+
+        & + button {
+            top: var(--animal-spacing-sm);
+            right: var(--animal-spacing-sm);
+        }
+    }
+
+    .manual summary {
+        width: 100%;
+    }
+
+    .catalog,
+    .rules {
+        padding: var(--animal-spacing-md);
+    }
+
+    .category {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--animal-spacing-xs);
+    }
+
+    .components a {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--animal-height-base);
+        padding-inline: var(--animal-spacing-sm);
+    }
+
+    .reference summary {
+        padding: var(--animal-spacing-md) 0;
+    }
+
+    .page .tree {
+        font-size: 12px;
+        padding: var(--animal-spacing-md);
+    }
+}
+
+@media (max-width: 480px) {
+    .panel,
+    .scenarios .scenario {
+        padding: var(--animal-spacing-md);
+    }
+
+    .command {
+        --skill-command-padding: var(--animal-spacing-sm) var(--animal-spacing-md) var(--animal-spacing-md);
+
+        // 只在首行为复制按钮留位，让第二行能完整显示仓库名。
+        &::before {
+            content: '';
+            float: right;
+            width: 50%;
+            height: 1em;
+        }
+
+        &::first-line {
+            line-height: var(--animal-height-base);
+        }
+    }
+
+    .tokens {
+        padding: 0;
+        background: transparent;
+    }
+
+    .swatch {
+        grid-template-columns: 28px minmax(0, 1fr);
+        column-gap: var(--animal-spacing-sm);
+        padding: var(--animal-spacing-sm);
+        background: var(--animal-bg-inset);
+    }
+
+    .chip {
+        height: 28px;
+    }
+
+    .page .tree > span {
+        grid-template-columns: minmax(0, 1fr);
+
+        span {
+            padding-left: 4ch;
+        }
+    }
 }

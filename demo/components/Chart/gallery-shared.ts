@@ -13,9 +13,9 @@ export const meadow = ['#48a891', '#97bc76', '#e4b75c', '#ce9271', '#aa91ba'];
 export const sunset = ['#dc886b', '#e4b75c', '#c993a5', '#ab8cba', '#8dab9b'];
 export const forest = ['#408f7c', '#68a18b', '#8fb6a0', '#b3cbb4', '#d2dfc8'];
 export const flowers = ['#a88abb', '#d38ba3', '#e9b782', '#92b7a0', '#c1b979'];
-export const creamSurface = { background: '#fffaf0', borderColor: '#eadfc9' };
-export const mintSurface = { background: '#f3f8ef', borderColor: '#dce6d6' };
-export const blossomSurface = { background: '#fcf5f1', borderColor: '#eadcd4' };
+export const creamSurface = { background: 'var(--demo-inset, #fffaf0)', borderColor: 'var(--demo-frame, #eadfc9)' };
+export const mintSurface = { background: 'var(--demo-green, #f3f8ef)', borderColor: 'var(--demo-frame, #dce6d6)' };
+export const blossomSurface = { background: 'var(--demo-pink, #fcf5f1)', borderColor: 'var(--demo-frame, #eadcd4)' };
 
 /** 创建紧凑的图表示例，保留各类型自行指定高度的能力。 */
 export function galleryExample(id: string, title: string, description: string, props: ChartProps): ChartGalleryExample {

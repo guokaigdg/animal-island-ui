@@ -52,6 +52,20 @@ describe('CodeBlock', () => {
         expect(pre.textContent).toContain('npm install naive-icons');
     });
 
+    it('单独展示 skills add 时区分命令、子命令和仓库名', () => {
+        const code = 'skills add guokaigdg/animal-island-ui';
+        const { container } = render(<CodeBlock code={code} />);
+        expect(screen.getByText('skills')).toHaveStyle({ color: '#f0a870' });
+        expect(screen.getByText('add')).toHaveStyle({ color: '#a8d4a0' });
+        expect(screen.getByText('guokaigdg/animal-island-ui').style.color).toBe('var(--animal-code-text)');
+        expect(container.querySelector('pre')?.textContent).toBe(code);
+    });
+
+    it('行首的 skills.map 仍按 JSX 高亮', () => {
+        render(<CodeBlock code="skills.map(skill => <Card />)" />);
+        expect(screen.getByText('<Card')).toHaveStyle({ color: '#f0a870' });
+    });
+
     it('shell 注释渲染为斜体淡色', () => {
         const { container } = render(<CodeBlock code={'// 使用 npm 安装\nnpm install animal-island-ui'} />);
         const pre = container.querySelector('pre')!;

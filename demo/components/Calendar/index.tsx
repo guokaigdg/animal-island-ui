@@ -55,7 +55,7 @@ const S = {
         borderRadius: 18,
         fontWeight: 500,
         marginBottom: 20,
-        background: '#faf8f3',
+        background: 'var(--demo-inset, #faf8f3)',
     } as React.CSSProperties,
     /* 把容器收到面板的实际宽度，避免卡片右侧留一大片空地 */
     calendarBox: {
@@ -64,7 +64,7 @@ const S = {
     statusLine: {
         marginBottom: 8,
         fontSize: 13,
-        color: '#a08060',
+        color: 'var(--demo-caption, #a08060)',
     } as React.CSSProperties,
 };
 
@@ -111,7 +111,7 @@ const CalendarDemo: React.FC = () => {
 
             <div style={labelStyle}>受控模式：点击日期选中</div>
             <div style={S.statusLine}>
-                当前选中: <span style={{ color: '#19c8b9', fontWeight: 600 }}>{date}</span>
+                当前选中: <span style={{ color: 'var(--animal-primary-color)', fontWeight: 600 }}>{date}</span>
             </div>
             <div style={{ ...S.demoBox, ...S.calendarBox }}>
                 <Calendar value={date} panelValue={panel} onChange={setDate} onPanelChange={setPanel} />
@@ -120,7 +120,7 @@ const CalendarDemo: React.FC = () => {
             <div style={labelStyle}>拖拽跨日期创建事项（draggableEvents）</div>
             <div style={S.statusLine}>
                 新建事项:{' '}
-                <span style={{ color: '#19c8b9', fontWeight: 600 }}>
+                <span style={{ color: 'var(--animal-primary-color)', fontWeight: 600 }}>
                     {created.length > 0
                         ? created.map((item) => `${String(item.title)}（${item.start} ~ ${item.end}）`).join('，')
                         : '在日期上按住并横向拖动'}

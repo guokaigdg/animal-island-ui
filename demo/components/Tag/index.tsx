@@ -297,7 +297,9 @@ const TagDemo: React.FC = () => {
                             {it.name}
                         </Tag>
                     ))}
-                    {items.length === 0 && <span style={{ fontSize: 12, color: '#a0936e' }}>所有标签都已关闭</span>}
+                    {items.length === 0 && (
+                        <span style={{ fontSize: 12, color: 'var(--animal-text-placeholder)' }}>所有标签都已关闭</span>
+                    )}
                 </div>
 
                 <div style={labelStyle}>onClick 可点击（hover + 键盘 Enter / Space 触发）</div>

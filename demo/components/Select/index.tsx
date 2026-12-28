@@ -117,9 +117,9 @@ const SelectDemo: React.FC = () => {
                 </div>
             </div>
             <div style={labelStyle}>默认状态</div>
-            <div style={{ marginBottom: 8, fontSize: 13, color: '#a08060' }}>
+            <div style={{ marginBottom: 8, fontSize: 13, color: 'var(--demo-caption, #a08060)' }}>
                 当前选中:{' '}
-                <span style={{ color: '#19c8b9', fontWeight: 600 }}>
+                <span style={{ color: 'var(--animal-primary-color)', fontWeight: 600 }}>
                     {fishOptions.find((o) => o.key === value1)?.label}
                 </span>
             </div>

@@ -43,8 +43,9 @@ const TimePickerDemo: React.FC = () => {
                 TimePicker <DemoTag>基础用法</DemoTag>
             </div>
             <div style={labelStyle}>受控模式</div>
-            <div style={{ marginBottom: 8, fontSize: 13, color: '#a08060' }}>
-                当前选中: <span style={{ color: '#19c8b9', fontWeight: 600 }}>{value ?? '未选择'}</span>
+            <div style={{ marginBottom: 8, fontSize: 13, color: 'var(--demo-caption, #a08060)' }}>
+                当前选中:{' '}
+                <span style={{ color: 'var(--animal-primary-color)', fontWeight: 600 }}>{value ?? '未选择'}</span>
             </div>
             <div style={S.demoBox}>
                 <TimePicker value={value ?? undefined} onChange={setValue} />

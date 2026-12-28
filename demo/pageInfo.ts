@@ -1,5 +1,5 @@
 import { CHART_PAGES } from './chartPages';
-// 独立的轻量页面元信息，供 App 等场景静态导入，避免拉入整个 ComponentPage bundle
+
 export const PAGE_INFO: Record<string, { title: string; desc: string }> = {
     charts: { title: '图表统计', desc: '海岛风格图表，覆盖趋势、对比、占比、分布与指标统计。' },
     'no-data': { title: 'NoData 空状态', desc: '温暖的空数据提示，支持搜索无结果、简洁模式、自定义图标与操作区。' },
@@ -174,6 +174,6 @@ export const PAGE_INFO: Record<string, { title: string; desc: string }> = {
     },
     skill: {
         title: 'Skill 介绍',
-        desc: '项目配套的 animal-island-ui-style 技能 — 可安装到 AI 编码代理（Claude Code / Codex / Cursor），教模型按治愈系海岛风格搭建 React 页面或单文件 HTML',
+        desc: '让 AI 编程助手按 Animal Island UI 的风格搭建 React 页面或生成单文件 HTML。',
     },
 };

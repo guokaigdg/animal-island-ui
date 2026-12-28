@@ -35,7 +35,7 @@ const S = {
     trackLabel: {
         minWidth: 56,
         fontSize: 13,
-        color: '#725d42',
+        color: 'var(--animal-text-body)',
         fontWeight: 600,
     } as React.CSSProperties,
     input: {
@@ -44,9 +44,9 @@ const S = {
         padding: '0 12px',
         borderRadius: 14,
         border: '1.5px solid #c4b89e',
-        background: 'rgb(247, 243, 223)',
-        color: '#725d42',
-        accentColor: '#725d42',
+        background: 'var(--animal-bg-surface)',
+        color: 'var(--animal-text-body)',
+        accentColor: 'var(--animal-text-body)',
         fontFamily: 'inherit',
         fontSize: 13,
         fontWeight: 600,
@@ -133,7 +133,14 @@ const ProgressDemo: React.FC = () => {
                 <div style={S.barRow}>
                     {/* 上传进度 */}
                     <div>
-                        <div style={{ fontSize: 12, color: '#9f927d', marginBottom: 4, fontWeight: 600 }}>
+                        <div
+                            style={{
+                                fontSize: 12,
+                                color: 'var(--animal-text-color-secondary)',
+                                marginBottom: 4,
+                                fontWeight: 600,
+                            }}
+                        >
                             岛屿截图上传
                         </div>
                         <Progress
@@ -157,7 +164,14 @@ const ProgressDemo: React.FC = () => {
 
                     {/* 岛屿经验 */}
                     <div>
-                        <div style={{ fontSize: 12, color: '#9f927d', marginBottom: 4, fontWeight: 600 }}>
+                        <div
+                            style={{
+                                fontSize: 12,
+                                color: 'var(--animal-text-color-secondary)',
+                                marginBottom: 4,
+                                fontWeight: 600,
+                            }}
+                        >
                             岛屿评价经验
                         </div>
                         <Progress
@@ -176,7 +190,14 @@ const ProgressDemo: React.FC = () => {
 
                     {/* 任务进度 (自定义格式化) */}
                     <div>
-                        <div style={{ fontSize: 12, color: '#9f927d', marginBottom: 4, fontWeight: 600 }}>
+                        <div
+                            style={{
+                                fontSize: 12,
+                                color: 'var(--animal-text-color-secondary)',
+                                marginBottom: 4,
+                                fontWeight: 600,
+                            }}
+                        >
                             今日 DIY 任务
                         </div>
                         <Progress percent={taskPct} infoFormat={(p: number) => `${Math.round((p / 100) * 10)} / 10`} />
@@ -218,9 +239,18 @@ const ProgressDemo: React.FC = () => {
                         max={100}
                         value={pct}
                         onChange={(e) => setPct(parseInt(e.target.value, 10))}
-                        style={{ flex: 1, accentColor: '#725d42' }}
+                        style={{ flex: 1, accentColor: 'var(--animal-text-body)' }}
                     />
-                    <span style={{ minWidth: 48, textAlign: 'right', fontWeight: 700, color: '#19c8b9' }}>{pct}%</span>
+                    <span
+                        style={{
+                            minWidth: 48,
+                            textAlign: 'right',
+                            fontWeight: 700,
+                            color: 'var(--animal-primary-color)',
+                        }}
+                    >
+                        {pct}%
+                    </span>
                 </div>
                 <Progress percent={pct} />
 

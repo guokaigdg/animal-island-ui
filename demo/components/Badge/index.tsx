@@ -33,7 +33,7 @@ const S = {
     } as React.CSSProperties,
     colorLabel: {
         fontSize: 11,
-        color: '#a0936e',
+        color: 'var(--animal-text-placeholder)',
         fontWeight: 500,
     } as React.CSSProperties,
 };
@@ -168,7 +168,7 @@ const BadgeDemo: React.FC = () => (
                     <BellIcon size={26} />
                 </Badge>
                 <Badge dot color="app-teal">
-                    <span style={{ fontSize: 14, color: '#725d42', fontWeight: 600 }}>一段文字</span>
+                    <span style={{ fontSize: 14, color: 'var(--animal-text-body)', fontWeight: 600 }}>一段文字</span>
                 </Badge>
             </div>
 
