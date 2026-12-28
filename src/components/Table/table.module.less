@@ -1,7 +1,7 @@
 .wrapper {
     position: relative;
     width: 100%;
-    background: rgb(247, 243, 223);
+    background: @animal-table-bg;
     border-radius: 20px;
     padding: 6px;
     box-sizing: border-box;
@@ -25,7 +25,7 @@
 }
 
 .thead {
-    background: rgb(247, 243, 223);
+    background: @animal-table-bg;
 }
 
 .headerRow {
@@ -40,8 +40,8 @@
         height: 1px;
         background: repeating-linear-gradient(
             90deg,
-            rgb(240, 232, 216) 0,
-            rgb(240, 232, 216) 6px,
+            @animal-table-header-bg 0,
+            @animal-table-header-bg 6px,
             transparent 6px,
             transparent 12px
         );
@@ -53,7 +53,7 @@
     padding: 16px 20px;
     font-size: 14px;
     font-weight: 700;
-    color: #725d42;
+    color: var(--animal-text-body);
     text-align: left;
     white-space: nowrap;
     letter-spacing: 0.02em;
@@ -61,7 +61,7 @@
 }
 
 .tbody {
-    background: rgb(247, 243, 223);
+    background: @animal-table-bg;
 }
 
 .row {
@@ -78,8 +78,8 @@
         height: 1px;
         background: repeating-linear-gradient(
             90deg,
-            rgb(240, 232, 216) 0,
-            rgb(240, 232, 216) 6px,
+            @animal-table-header-bg 0,
+            @animal-table-header-bg 6px,
             transparent 6px,
             transparent 12px
         );
@@ -87,7 +87,7 @@
 
     // hover 背景为纯色暖沙米，深棕文字无需换色即可读，避免字色切换闪烁
     &:hover {
-        background-color: #ece4cc;
+        background-color: var(--animal-table-header);
         border-radius: 30px;
 
         &::after {
@@ -103,10 +103,10 @@
 }
 
 .striped {
-    background: rgba(248, 248, 240, 0.6);
+    background: var(--animal-table-row);
 
     &:hover {
-        background-color: #ece4cc;
+        background-color: var(--animal-table-header);
         border-radius: 30px;
 
         &::after {
@@ -119,23 +119,23 @@
     padding: 14px 20px;
     font-size: 14px;
     font-weight: 500;
-    color: #725d42;
+    color: var(--animal-text-body);
     line-height: 1.6;
     transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .fixed {
     z-index: 1;
-    background-color: rgb(247, 243, 223);
+    background-color: @animal-table-bg;
     transition-property: background-color;
 }
 
 .striped .fixed {
-    background-color: rgb(248, 246, 233);
+    background-color: var(--animal-table-stripe);
 }
 
 .row:hover .fixed {
-    background-color: #ece4cc;
+    background-color: var(--animal-table-header);
 }
 
 .emptyCell {
@@ -148,7 +148,7 @@
     flex-direction: column;
     align-items: center;
     gap: 16px;
-    color: #9f927d;
+    color: var(--animal-text-supporting);
     font-size: 14px;
 
     svg {
@@ -157,7 +157,7 @@
 }
 
 .emptyIcon {
-    color: #9f927d;
+    color: var(--animal-text-supporting);
     opacity: 0.5;
 }
 
@@ -178,12 +178,12 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(247, 243, 223, 0.8);
+    background: var(--animal-table-sticky);
     backdrop-filter: blur(2px);
 }
 
 .loadingSpinner {
-    color: #19c8b9;
+    color: var(--animal-accent);
     animation: spin 1s linear infinite;
 
     svg {

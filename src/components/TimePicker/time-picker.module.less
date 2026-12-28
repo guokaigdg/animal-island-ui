@@ -11,13 +11,13 @@
     -webkit-user-select: none;
 }
 
-/* 触发区 —— 视觉对齐 Input：奶油底、胶囊圆角、无边框 */
 .trigger {
+    .animal-control-outline();
     display: flex;
     width: 100%;
     align-items: center;
     gap: 8px;
-    background: #fffbe7;
+    background: var(--animal-bg-control);
     border-radius: 50px;
     cursor: pointer;
     transition: box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -42,40 +42,40 @@
 }
 
 .trigger:hover {
-    box-shadow: 0 3px 0 0 #c4b89e;
+    box-shadow: 0 3px 0 0 var(--animal-shadow-input-hover);
 }
 
 .trigger-open {
     box-shadow:
-        0 3px 0 0 #e0b800,
-        0 0 0 3px rgba(255, 204, 0, 0.15);
+        0 3px 0 0 var(--animal-focus-border),
+        0 0 0 3px var(--animal-focus-glow);
 }
 
 .trigger-error {
-    box-shadow: 0 3px 0 0 #c94444;
+    box-shadow: 0 3px 0 0 var(--animal-status-error-active);
 }
 
 .trigger-warning {
-    box-shadow: 0 3px 0 0 #dba90e;
+    box-shadow: 0 3px 0 0 var(--animal-status-warning-active);
 }
 
 .value {
     flex: 1;
-    color: #8a7b66;
+    color: var(--animal-text-label);
     font-weight: 500;
     letter-spacing: 0.01em;
 }
 
 .placeholder {
     flex: 1;
-    color: #c4b89e;
+    color: var(--animal-input-hint);
     font-weight: 400;
 }
 
 .clockIcon {
     display: flex;
     align-items: center;
-    color: #a0936e;
+    color: var(--animal-text-placeholder);
 }
 
 .clear {
@@ -88,7 +88,7 @@
     border: none;
     background: transparent;
     border-radius: 50%;
-    color: #c4b89e;
+    color: var(--animal-text-subdued);
     font-size: 13px;
     font-weight: 700;
     line-height: 1;
@@ -97,8 +97,8 @@
 }
 
 .clear:hover {
-    color: #725d42;
-    background: rgba(114, 93, 66, 0.1);
+    color: var(--animal-text-body);
+    background: var(--animal-action-subtle);
 }
 
 .wrapper-disabled {
@@ -108,14 +108,14 @@
 
 .wrapper-disabled .trigger,
 .wrapper-disabled .trigger:hover {
-    background: #ece8dc;
+    background: var(--animal-bg-disabled);
     box-shadow: none;
     cursor: not-allowed;
 }
 
 .wrapper-disabled .value,
 .wrapper-disabled .placeholder {
-    color: #c4b89e;
+    color: var(--animal-text-subdued);
 }
 
 /* 弹出面板 */
@@ -123,10 +123,10 @@
     position: relative;
     width: 248px;
     padding: 14px 14px 14px;
-    background: #fffdf7;
-    border: 1.5px solid #e8dcc8;
+    background: @animal-picker-panel-bg;
+    border: 1.5px solid var(--animal-border-panel);
     border-radius: 20px;
-    box-shadow: 0 6px 18px rgba(61, 52, 40, 0.12);
+    box-shadow: 0 6px 18px var(--animal-shadow-popup);
     opacity: 0;
     transform: translateY(-6px);
     transition:
@@ -164,7 +164,7 @@
 .columnTitle {
     margin-bottom: 6px;
     text-align: center;
-    color: #a09080;
+    color: var(--animal-text-hint);
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 1px;
@@ -191,7 +191,7 @@
     background: transparent;
     border-radius: 16px;
     appearance: none;
-    color: #725d42;
+    color: var(--animal-text-body);
     font-family: inherit;
     font-size: 13px;
     font-weight: 500;
@@ -200,14 +200,14 @@
 }
 
 .option:hover {
-    background: #ffd54f;
-    color: #725d42;
+    background: var(--animal-bg-menu-hover);
+    color: var(--animal-text-body);
 }
 
 .optionSelected,
 .optionSelected:hover {
-    background: #ffb400;
-    color: #fff;
+    background: var(--animal-bg-highlight-active);
+    color: var(--animal-text-on-accent);
     font-weight: 700;
 }
 
@@ -218,7 +218,7 @@
     gap: 6px;
     margin-top: 10px;
     padding-top: 10px;
-    border-top: 1px solid #f0e8d8;
+    border-top: 1px solid var(--animal-surface-secondary);
 }
 
 .footerBtn {
@@ -226,7 +226,7 @@
     border: none;
     background: transparent;
     border-radius: 10px;
-    color: #8a7b66;
+    color: var(--animal-text-label);
     font-family: inherit;
     font-size: 12px;
     font-weight: 700;
@@ -235,16 +235,16 @@
 }
 
 .footerBtn:hover {
-    background: rgba(114, 93, 66, 0.1);
-    color: #725d42;
+    background: var(--animal-action-subtle);
+    color: var(--animal-text-body);
 }
 
 .confirmBtn {
     padding: 6px 16px;
     border: none;
-    background: rgba(114, 93, 66, 0.1);
+    background: var(--animal-action-subtle);
     border-radius: 12px;
-    color: #8a7b66;
+    color: var(--animal-text-label);
     font-family: inherit;
     font-size: 12px;
     font-weight: 700;
@@ -253,6 +253,6 @@
 }
 
 .confirmBtn:hover {
-    background: #8a7b66;
-    color: #fff;
+    background: var(--animal-action-filled);
+    color: var(--animal-text-on-solid);
 }

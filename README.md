@@ -110,6 +110,8 @@ function App() {
 }
 ```
 
+Light is the default. Set `data-animal-theme="dark"` or `"system"` on `html`. See [color themes](./docs/design-system/themes.md) for React, scoped overrides and SSR.
+
 <h2>
     <img src="./docs/img/icons/copy.svg" width="18" alt="" />
     Documentation

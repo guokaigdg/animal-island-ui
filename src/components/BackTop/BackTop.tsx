@@ -89,7 +89,7 @@ export const BackTop: React.FC<BackTopProps> = ({
                 }
             }}
         >
-            <RocketIcon size={64} className={styles.img} />
+            <RocketIcon color="var(--animal-icon-color)" size={64} className={styles.img} />
         </div>
     );
 };

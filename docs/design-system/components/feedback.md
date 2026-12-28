@@ -1,5 +1,7 @@
 # Feedback — pixel spec
 
+[Theme behavior](../themes.md) · Skeleton surfaces and progress tracks follow the theme. Custom progress colors retain priority. The default progress gradient uses `--animal-accent` for its middle stop. In dark mode the Time separator uses the placeholder color. Color literals below describe light mode.
+
 Exact values for the components that report progress or pending state: Progress, Skeleton and BackTop.
 
 ## Progress (outlined track, gradient or scene fill)
@@ -358,7 +360,7 @@ SkeletonAvatarProps { size?: 'small'|'middle'|'large'; shape?: 'circle'|'square'
 
 Source: `src/components/BackTop/BackTop.tsx` + `back-top.module.less`.
 
-A fixed bottom-right back-to-top button, rendering `RocketIcon` from `naive-icons` (48×48 viewBox: cream `#FAEDCD` fuselage, teal `#2A9D8F` porthole, `#E76F51` flame and fins, ink `#2A2A2A` stroke) at `size={64}`; clicking it scrolls smoothly to the top with easeInOutQuad. The icon is decorative and carries `aria-hidden` — the accessible name comes from the button's own `aria-label`.
+A fixed bottom-right back-to-top button, rendering `RocketIcon` from `naive-icons` (48×48 viewBox: cream `#FAEDCD` fuselage, teal `#2A9D8F` porthole, `#E76F51` flame and fins, `--animal-icon-color` stroke) at `size={64}`; clicking it scrolls smoothly to the top with easeInOutQuad. The icon is decorative and carries `aria-hidden` — the accessible name comes from the button's own `aria-label`.
 
 **props**:
 ```ts

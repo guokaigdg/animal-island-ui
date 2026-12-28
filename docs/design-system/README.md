@@ -1,5 +1,7 @@
 # Design System
 
+See [color themes](./themes.md) for light, dark and system modes.
+
 This directory is the single source of truth for the animal-island-ui design language. The component library source code is its implementation; every other usage document is a derived summary of what is written here.
 
 ## Design language
@@ -11,7 +13,7 @@ The core of the design language: **warm earth-tone palette + large-radius pill s
 - Source: `src/components/<ComponentName>/`
 - Demo site: `demo/`
 - Build: Vite (library mode), `vite.config.ts` for the library and `vite.config.demo.ts` for the demo
-- Style system: Less Modules + design tokens in `src/styles/variables.less`
+- Style system: Less Modules + design tokens in `src/tokens/` + `src/styles/variables.less`
 
 ## Full export inventory
 

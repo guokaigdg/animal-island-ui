@@ -53,7 +53,9 @@
         "typecheck": "tsc --noEmit",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
-        "ci": "npm run format:check && npm run check:docs && npm run lint && npm run typecheck && npm run test:run && npm run build && npm run check:bundle && npm run check:types",
+        "tokens": "node scripts/theme-tokens.mjs",
+        "check:tokens": "node scripts/theme-tokens.mjs --check",
+        "ci": "npm run format:check && npm run check:tokens && npm run check:docs && npm run lint && npm run typecheck && npm run test:run && npm run build && npm run check:bundle && npm run check:types",
         "setup:hooks": "git config core.hooksPath .githooks",
         "prepare": "npm run setup:hooks"
     },
@@ -64,7 +66,7 @@
     "dependencies": {
         "classnames": "^2.5.1",
         "dayjs": "^1.11.23",
-        "naive-icons": "^1.18.0"
+        "naive-icons": "^1.19.0"
     },
     "engines": {
         "node": ">=18"

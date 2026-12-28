@@ -21,6 +21,19 @@ const PRESET_FONT: Record<AvatarSize, number> = {
     large: 20,
 };
 
+function isForwardRefIcon(type: unknown): boolean {
+    // naive-icons 的 forwardRef 保留 *Icon 名称。memo 包装的文字组件也有 type，不能仅凭对象类型判定。
+    const inner = type && typeof type === 'object' && 'type' in type ? type.type : type;
+    return (
+        typeof inner === 'object' &&
+        inner !== null &&
+        'render' in inner &&
+        'displayName' in inner &&
+        typeof inner.displayName === 'string' &&
+        inner.displayName.endsWith('Icon')
+    );
+}
+
 export interface AvatarProps extends Omit<React.HTMLAttributes<HTMLSpanElement>, 'onError'> {
     /** 形状：circle 圆形 / square 圆角方形 */
     shape?: AvatarShape;
@@ -75,7 +88,6 @@ export const Avatar: React.FC<AvatarProps> & { Group: React.FC<AvatarGroupProps>
     const px = typeof size === 'number' ? size : PRESET_SIZE[size];
     const fontPx = typeof size === 'number' ? Math.max(12, Math.round(px * 0.4)) : PRESET_FONT[size];
 
-    // 文字/图标超宽时按 available = px - gap*2 等比缩小字号
     useIsomorphicLayoutEffect(() => {
         const el = textRef.current;
         if (!el) return;
@@ -85,9 +97,11 @@ export const Avatar: React.FC<AvatarProps> & { Group: React.FC<AvatarGroupProps>
     }, [children, icon, gap, px]);
 
     const hasImage = !!src && isImgLoaded;
-    // naive-icons 图标组件元素（type 为函数组件）→ 图标头像；字符串/数字 → 文字头像
-    const firstChild = React.Children.toArray(children)[0];
-    const isIconChild = React.isValidElement(firstChild) && typeof firstChild.type === 'function';
+    const nodes = React.Children.toArray(children);
+    const firstChild = nodes[0];
+    const isIconChild =
+        React.isValidElement(firstChild) &&
+        (typeof firstChild.type === 'function' || (nodes.length === 1 && isForwardRefIcon(firstChild.type)));
     const hasTextContent = React.Children.count(children) > 0 && !isIconChild;
 
     const cls = classNames(
@@ -109,9 +123,9 @@ export const Avatar: React.FC<AvatarProps> & { Group: React.FC<AvatarGroupProps>
     let content: React.ReactNode;
     if (hasImage) {
         content = <img className={styles.img} src={src} alt={alt ?? ''} onError={handleImgError} />;
-    } else if (icon || isIconChild || !hasTextContent) {
+    } else if (icon || !hasTextContent) {
         const iconNode = icon ?? (isIconChild ? firstChild : null) ?? (
-            <UserIcon size={Math.round(px * 0.5)} aria-hidden="true" />
+            <UserIcon color="var(--animal-icon-color)" size={Math.round(px * 0.5)} aria-hidden="true" />
         );
         content = <span className={styles.string}>{iconNode}</span>;
     } else {

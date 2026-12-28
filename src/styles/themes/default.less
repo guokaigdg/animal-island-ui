@@ -1,44 +1,61 @@
-// ============================================
-// animal-island-ui Default Theme
-// Maps Less variables → CSS Custom Properties
-// ============================================
+@import './colors.less';
+
+// 宿主可能仍使用 naive-icons 1.18，其 color 只修改根节点，内层路径会保留默认墨色。
+:where(svg[stroke='var(--animal-icon-color)'] [stroke='#2A2A2A']) {
+    stroke: inherit;
+}
+
+:root,
+[data-animal-theme='light'],
+[data-animal-theme='system'] {
+    .animal-light();
+    --animal-scene-blend: normal;
+    // 显式亮色子树也要恢复浏览器的键盘焦点，不能继承外层暗色的轮廓。
+    --animal-control-rest-outline: initial;
+    --animal-control-rest-offset: initial;
+    --animal-control-focus-outline: initial;
+    --animal-control-focus-offset: initial;
+    --animal-tab-marker: initial;
+    --animal-time-separator: initial;
+    --animal-chart-label-halo: initial;
+}
+
+[data-animal-theme='light'],
+[data-animal-theme='system'] {
+    color-scheme: light;
+}
+
+.dark-theme() {
+    .animal-dark();
+    --animal-scene-blend: multiply;
+    --animal-control-rest-outline: 1.5px solid var(--animal-control-outline);
+    --animal-control-rest-offset: -1.5px;
+    --animal-control-focus-outline: 2px solid var(--animal-control-focus);
+    --animal-control-focus-offset: 1px;
+    --animal-tab-marker: var(--animal-tab-content);
+    --animal-time-separator: var(--animal-text-placeholder);
+    --animal-chart-label-halo: var(--animal-bg-inset);
+    color-scheme: dark;
+}
+
+[data-animal-theme='dark'] {
+    .dark-theme();
+}
+
+@media (prefers-color-scheme: dark) {
+    [data-animal-theme='system'] {
+        .dark-theme();
+    }
+}
+
+:root,
+[data-animal-theme] {
+    --animal-shadow-sm: 0 2px 4px 0 var(--animal-shadow-soft);
+    --animal-shadow-base: 0 3px 10px 0 var(--animal-shadow-base-color);
+    --animal-shadow-lg: 0 8px 24px 0 var(--animal-shadow-deep);
+}
 
 :root {
-    // Color
-    --animal-primary-color: @primary-color;
-    --animal-primary-color-hover: @primary-color-hover;
-    --animal-primary-color-active: @primary-color-active;
-    --animal-primary-color-bg: @primary-color-bg;
-
-    --animal-success-color: @success-color;
-    --animal-success-color-hover: @success-color-hover;
-    --animal-success-color-active: @success-color-active;
-
-    --animal-warning-color: @warning-color;
-    --animal-warning-color-hover: @warning-color-hover;
-    --animal-warning-color-active: @warning-color-active;
-
-    --animal-error-color: @error-color;
-    --animal-error-color-hover: @error-color-hover;
-    --animal-error-color-active: @error-color-active;
-
-    // Neutral
-    --animal-text-color: @text-color;
-    --animal-text-color-secondary: @text-color-secondary;
-    --animal-text-color-muted: @text-color;
-    --animal-text-color-disabled: @text-color-disabled;
-
-    --animal-border-color: @border-color;
-    --animal-border-color-hover: @border-color-hover;
-    --animal-border-color-light: @border-color-light;
-
-    --animal-bg-color: @bg-color;
-    --animal-bg-color-secondary: @bg-color-secondary;
-    --animal-bg-color-disabled: @bg-color-disabled;
-
-    // Overlay
-    --animal-mask-bg: @mask-bg;
-
     // Typography
     --animal-font-family: @font-family;
     --animal-font-size-sm: @font-size-sm;
@@ -58,11 +75,6 @@
     --animal-border-radius-base: @border-radius-base;
     --animal-border-radius-lg: @border-radius-lg;
     --animal-border-width: @border-width;
-
-    // Shadow
-    --animal-shadow-sm: @shadow-sm;
-    --animal-shadow-base: @shadow-base;
-    --animal-shadow-lg: @shadow-lg;
 
     // Motion
     --animal-motion-duration-fast: @motion-duration-fast;

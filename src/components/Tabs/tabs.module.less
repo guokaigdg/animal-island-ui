@@ -1,7 +1,7 @@
 .tabs {
-    background: @bg-color;
+    background: var(--animal-surface-base);
     border-radius: @border-radius-lg;
-    border: @border-width solid @border-color-light;
+    border: @border-width solid var(--animal-border-divider);
     overflow: hidden;
 }
 
@@ -9,8 +9,8 @@
     display: flex;
     gap: @spacing-xs;
     padding: @spacing-lg;
-    background: rgba(255, 255, 255, 0.6);
-    border-bottom: 2px solid @border-color-light;
+    background: var(--animal-tab-bg);
+    border-bottom: 2px solid var(--animal-border-divider);
 }
 
 .tabItem {
@@ -26,23 +26,23 @@
     font-family: @font-family;
     font-size: @font-size-base;
     font-weight: 500;
-    color: @text-color;
+    color: var(--animal-text-heading);
     transition: all @motion-duration-base @motion-ease;
 
     &:hover {
         background: rgba(25, 200, 185, 0.1);
-        color: @text-color;
+        color: var(--animal-text-heading);
     }
 
     &.active {
-        background: #0cc0b5;
-        color: #fff9e3;
+        background: var(--animal-tab-active);
+        color: var(--animal-tab-content);
         font-weight: 600;
         border-radius: @border-radius-lg;
     }
 
     &.active-shadow {
-        box-shadow: 0 3px 0 0 @shadow-color-light;
+        box-shadow: 0 3px 0 0 var(--animal-shadow-light);
     }
 }
 
@@ -51,6 +51,7 @@
     transition: transform @motion-duration-base @motion-ease;
 
     .active & {
+        color: var(--animal-tab-marker, var(--animal-text-color));
         transform: scale(1.2);
     }
 }
@@ -60,7 +61,7 @@
     color: inherit;
 
     .active & {
-        color: #fff9e3;
+        color: var(--animal-tab-content);
     }
 }
 

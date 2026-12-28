@@ -1,3 +1,4 @@
+import { usePortalTheme } from '../theme/context';
 import { useEffect, useRef, useState, type FocusEvent, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect';
@@ -41,6 +42,7 @@ function positionPanel(rect: DOMRect, layer: HTMLElement, panel: HTMLElement, pl
 }
 
 export function useFloatingPanel(open: boolean, onClose: () => void, placement: Placement = 'start') {
+    const portalTheme = usePortalTheme();
     const triggerRef = useRef<HTMLDivElement>(null);
     const layerRef = useRef<HTMLDivElement>(null);
     const closeRef = useRef(onClose);
@@ -149,9 +151,10 @@ export function useFloatingPanel(open: boolean, onClose: () => void, placement: 
             ? (panel: ReactElement) =>
                   createPortal(
                       <div
+                          {...portalTheme}
                           ref={layerRef}
                           tabIndex={-1}
-                          style={{ position: 'fixed', width: 'max-content', zIndex: 999 }}
+                          style={{ ...portalTheme.style, position: 'fixed', width: 'max-content', zIndex: 999 }}
                       >
                           {panel}
                       </div>,

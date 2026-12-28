@@ -1,5 +1,7 @@
 # Upload — pixel spec
 
+[Theme behavior](../themes.md) · The trigger follows the primary button surface and depth. The image preview keeps a dark scrim. File sizes use `--animal-text-file-size` (`#d6c5aa` in dark mode) for readability on both resting and hovered rows. Color literals below describe light mode.
+
 Source: `src/components/Upload/Upload.tsx` + `upload.module.less`.
 
 File upload with a cream-capsule trigger (text mode) or a dashed drop zone (`drag`), plus a file list in two shapes: `text` rows and `picture-card` tiles. Without `customRequest` the component simulates upload progress with a timer (roughly 1.5s to done) so the UI can be wired up before a real endpoint exists.

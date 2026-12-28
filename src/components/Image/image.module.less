@@ -1,9 +1,9 @@
 // ============================================
 // Image — Animal Island Style
-// 白色衬板相框 + 错误占位 + 点击预览
+// 衬板相框 + 错误占位 + 点击预览
 // ============================================
 
-@frame-bg: #fff; // 默认背景白色
+@frame-bg: var(--animal-bg-paper);
 
 // ---------- Frame ----------
 .image {
@@ -37,7 +37,7 @@
         0 -6px 16px -6px rgba(0, 0, 0, 0.03);
 }
 
-// stamp：邮票变体。奶油底纸 + 四周齿孔 + 半色调网点。
+// stamp：邮票变体。底纸 + 四周齿孔 + 半色调网点。
 // 齿孔做法：四条边各一条「带半圆缺口」的贴边条带（radial-gradient 平铺），
 // 四条条带用 mask-composite: intersect 求交集，得到四边都有齿孔的邮票外形。
 // 孔径 10px、孔距 16px 恒定，任意宽高比都不变形
@@ -51,7 +51,7 @@
 
     border: none;
     padding: 14px; // 齿孔内侧照片内缩，对应真实邮票留白边
-    background: #fbfaf5; // 邮票底纸暖白
+    background: var(--animal-image-paper);
     border-radius: 0;
     box-shadow: none;
 
@@ -92,7 +92,7 @@
     mask-composite: intersect, intersect, intersect, intersect;
 
     // 阴影用 filter 的 drop-shadow（mask 会裁剪 box-shadow），双层阴影还原原版邮票浮起质感
-    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35)) drop-shadow(0 16px 26px rgba(0, 0, 0, 0.45));
+    filter: drop-shadow(0 2px 3px var(--animal-shadow-media)) drop-shadow(0 16px 26px var(--animal-media-shade));
 
     // 照片印刷质感：轻微降饱和 + 提对比（原版 .stamp-photo 同款）
     .img {
@@ -143,92 +143,92 @@
     line-height: 1.5;
     flex-direction: column;
     gap: 8px;
-    color: #c4b89e;
+    color: var(--animal-text-subdued);
     font-size: 13px;
     font-weight: 500;
 }
 
 // ============================================
 // Color variants — Card pattern 同款底色（无花纹）
-// 白色（white）由 base .image 提供；其余为 pattern 底色的纯色
+// 默认衬板（white）由 base .image 提供；其余为 pattern 底色的纯色
 // ============================================
 
 // Default — 奶油色
 .image-default {
-    background: rgb(247, 243, 223);
-    color: #725d42;
+    background: var(--animal-bg-surface);
+    color: var(--animal-text-body);
 }
 
 // App Pink — 应用粉
 .image-app-pink {
-    background: #fde4e8;
-    color: #a85565;
+    background: var(--animal-tint-pink);
+    color: var(--animal-ink-pink);
 }
 
 // Purple — 紫色
 .image-purple {
-    background: #f0e8ff;
-    color: #6a3a9a;
+    background: var(--animal-tint-purple);
+    color: var(--animal-ink-purple);
 }
 
 // App Blue — 应用蓝
 .image-app-blue {
-    background: #e8edff;
-    color: #4a5a8a;
+    background: var(--animal-tint-blue);
+    color: var(--animal-ink-blue);
 }
 
 // App Yellow — 应用黄
 .image-app-yellow {
-    background: #fff8e0;
-    color: #7a6528;
+    background: var(--animal-tint-yellow);
+    color: var(--animal-ink-yellow);
 }
 
 // App Orange — 应用橙
 .image-app-orange {
-    background: #fff0e8;
-    color: #8a4a2a;
+    background: var(--animal-tint-orange);
+    color: var(--animal-ink-orange);
 }
 
 // App Teal — 应用青
 .image-app-teal {
-    background: #e8faf5;
-    color: #2a6b5a;
+    background: var(--animal-tint-teal);
+    color: var(--animal-ink-teal);
 }
 
 // App Green — 应用绿
 .image-app-green {
-    background: #e8f5e8;
-    color: #3a6b3a;
+    background: var(--animal-tint-green);
+    color: var(--animal-ink-green);
 }
 
 // App Red — 应用红
 .image-app-red {
-    background: #ffe8e8;
-    color: #9a3a3a;
+    background: var(--animal-tint-red);
+    color: var(--animal-ink-red);
 }
 
 // Lime Green — 青柠绿
 .image-lime-green {
-    background: #f5f8e0;
-    color: #5a6b28;
+    background: var(--animal-tint-lime);
+    color: var(--animal-ink-lime);
 }
 
 // Yellow-Green — 黄绿色
 .image-yellow-green {
-    background: #fffde8;
-    color: #6a5a28;
+    background: var(--animal-tint-lemon);
+    color: var(--animal-ink-lemon);
 }
 
 // Brown — 棕色
 .image-brown {
-    background: #f5f0e0;
-    color: #5a4a2a;
+    background: var(--animal-tint-brown);
+    color: var(--animal-ink-brown);
 }
 
 // Warm Peach Pink — 暖桃粉
 .image-warm-peach-pink {
-    background: #fff0e8;
-    color: #8a4a2a;
+    background: var(--animal-tint-orange);
+    color: var(--animal-ink-orange);
 }
 
 // ---------- Preview trigger (点击预览) ----------
@@ -240,7 +240,7 @@
     cursor: zoom-in;
 
     &:focus-visible {
-        outline: 2px solid #ffcc00;
+        outline: 2px solid var(--animal-focus-ring);
         outline-offset: 2px;
     }
 }
@@ -287,7 +287,7 @@
     border: 1.5px solid rgba(255, 255, 255, 0.75);
     border-radius: 50%;
     background: rgba(216, 220, 226, 0.9); // 浅灰背景
-    color: #fff; // 白色叉号
+    color: var(--animal-text-on-solid);
     cursor: pointer;
     transition:
         background 0.15s ease,
@@ -299,7 +299,7 @@
     }
 
     &:focus-visible {
-        outline: 2px solid #ffcc00;
+        outline: 2px solid var(--animal-focus-ring);
         outline-offset: 2px;
     }
 }

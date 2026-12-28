@@ -1,5 +1,7 @@
 # Layout — pixel spec
 
+[Theme behavior](../themes.md) · Card fills and patterns use paired text colors. Title uses independent front, back and fold colors. In dark mode the active tab marker uses the same ink as the label. Carousel dots sit on a dark translucent background. Color literals below describe light mode.
+
 Pixel-level styling for the layout and structural components: Card, Title, Divider, Background, Collapse and Tabs.
 
 ## Card

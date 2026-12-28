@@ -1,7 +1,9 @@
 # Notification
 
+[主题行为](../themes.md) · 静态 API 跟随文档。`useNotification()` 返回的 holder 将最近的 Provider 作用域传到 Portal。SSR 场景下，holder 在水合后挂载 Portal。下文色值用于亮色模式。
+
 源码：`src/components/Notification/NotificationPortal.tsx`（命令式 API + 全局 store + 容器） + `Notification.tsx`（单条视图） + `notification.module.less`。
-**命令式组件**：无 `<Notification>` JSX 元素，全部通过 `Notification.open / .success / .info / .warning / .error / .destroy` 触发；首次调用时在 `document.body` 挂一个根容器（`data-animal-notification-root`），后续 `useSyncExternalStore` 订阅 store 变化。SSR 安全（typeof document 守卫）。
+**命令式组件**：无 `<Notification>` JSX 元素，全局 API 通过 `Notification.open / .success / .info / .warning / .error / .destroy` 触发。相同位置的静态通知和局部通知在 `document.body` 下共用一列。根容器（`data-animal-notification-root`）仅在有通知显示时存在。各实例通过 `useSyncExternalStore` 订阅各自的 store。
 
 ## 命令式 API
 

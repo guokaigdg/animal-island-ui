@@ -29,6 +29,7 @@ jobs:
 
             - run: npm ci
             - run: npm run format:check
+            - run: npm run check:tokens
             - run: npm run lint
 
     test:

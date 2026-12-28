@@ -17,7 +17,7 @@
 
 // 上方时钟：HH:MM，等宽数字；数字与冒号处于同一文本行，由字体基线统一渲染
 .clock {
-    color: var(--animal-time-color, #8b7355);
+    color: var(--animal-time-color, var(--animal-text-caption));
     font-weight: 900;
     font-size: 44px;
     font-variant-numeric: tabular-nums;
@@ -57,7 +57,7 @@
 }
 
 .dot {
-    color: var(--animal-text-color-disabled, #c4b89e);
+    color: var(--animal-time-separator, var(--animal-text-color-disabled, #c4b89e));
 }
 
 .monthDay {
@@ -78,7 +78,7 @@
     font-size: 40px;
     font-weight: 900;
     letter-spacing: 2px;
-    color: #8b7355;
+    color: var(--animal-text-caption);
 }
 
 .time.game .colon {
@@ -106,7 +106,7 @@
 }
 
 .time.game .gameMonthDay {
-    color: #8b7355;
+    color: var(--animal-text-caption);
     font-weight: 800;
     font-size: 22px;
     letter-spacing: 2px;
@@ -121,8 +121,8 @@
     justify-content: center;
     padding: 7px 16px 5px;
     border-radius: 999px;
-    background: #fffbe7;
-    color: #8b7355;
+    background: var(--animal-bg-control);
+    color: var(--animal-text-caption);
     font-weight: 900;
     font-size: 15px;
     line-height: 1;

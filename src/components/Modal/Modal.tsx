@@ -1,9 +1,11 @@
+import { usePortalTheme } from '../../theme/context';
 import React, { useEffect, useCallback, useState, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '../Button';
 import { Cursor } from '../Cursor';
 import { Typewriter } from '../Typewriter';
 import { DialogContext, useDialog } from '../../internal/useDialog';
+import { usePortalTarget } from '../../internal/usePortalTarget';
 import styles from './modal.module.less';
 
 // Inline SVG clip-path — same organic blob shape as Dialog
@@ -60,13 +62,14 @@ export const Modal: React.FC<ModalProps> = ({
     typewriter = true,
     maskStyle,
 }) => {
-    // 每次 open 变为 true 时重启打字机
+    const target = usePortalTarget();
+    const active = open && target !== null;
     const [playKey, setPlayKey] = useState(0);
     useEffect(() => {
-        if (open) setPlayKey((k) => k + 1);
-    }, [open]);
+        if (active) setPlayKey((k) => k + 1);
+    }, [active]);
 
-    const { scope, dialogRef, zIndex } = useDialog(open, onClose);
+    const { scope, dialogRef, zIndex } = useDialog(active, onClose);
     const handleMaskClick = useCallback(() => {
         if (maskClosable) onClose?.();
     }, [maskClosable, onClose]);
@@ -75,11 +78,12 @@ export const Modal: React.FC<ModalProps> = ({
         e.stopPropagation();
     }, []);
 
+    const portalTheme = usePortalTheme();
     const idPrefix = `animal-modal-${useId().replace(/:/g, '')}`;
     const titleId = `${idPrefix}-title`;
     const bodyId = `${idPrefix}-body`;
 
-    if (!open) return null;
+    if (!active) return null;
 
     const defaultFooter = (
         <>
@@ -95,9 +99,10 @@ export const Modal: React.FC<ModalProps> = ({
     const modalContent = (
         <Cursor>
             <div
+                {...portalTheme}
                 data-animal-modal-mask
                 className={styles.mask}
-                style={{ zIndex, ...maskStyle }}
+                style={{ ...portalTheme.style, zIndex, ...maskStyle }}
                 onClick={handleMaskClick}
             >
                 <div
@@ -146,9 +151,7 @@ export const Modal: React.FC<ModalProps> = ({
         </Cursor>
     );
 
-    // SSR 阶段没有 document，不能创建 portal；客户端首次渲染会正常挂载。
-    if (typeof document === 'undefined') return null;
-    return createPortal(<DialogContext.Provider value={scope}>{modalContent}</DialogContext.Provider>, document.body);
+    return createPortal(<DialogContext.Provider value={scope}>{modalContent}</DialogContext.Provider>, target);
 };
 
 Modal.displayName = 'Modal';

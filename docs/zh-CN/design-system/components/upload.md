@@ -1,5 +1,7 @@
 # Upload 上传 —— 精确样式规范
 
+[主题行为](../themes.md) · 触发按钮沿用主按钮表面色与立体底座，图片预览保持深色遮罩。文件大小使用 `--animal-text-file-size`，在暗色下为 `#d6c5aa`，保证普通与悬停状态均可读。下文色值用于亮色模式。
+
 Source: `src/components/Upload/Upload.tsx` + `upload.module.less`.
 
 文件上传组件：text 形态为奶油胶囊触发钮（`drag` 时为虚线拖拽区），列表支持 `text` 文件行与 `picture-card` 图片卡片两种形态。传入 `action` 可用内置 XMLHttpRequest 真实上传（带进度、删除时中止）；或传 `customRequest` 完全自定义。两者皆不传时组件用定时器模拟上传进度（约 1.5s 走完），便于先搭 UI 再接真实接口。

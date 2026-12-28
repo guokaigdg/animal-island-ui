@@ -116,6 +116,7 @@ export type { BadgeProps, BadgeSize, BadgeColor } from './components/Badge';
 
 export {
     Notification,
+    useNotification,
     notificationOpen,
     notificationDestroy,
     NOTIFICATION_DEFAULT_DURATION,
@@ -216,3 +217,11 @@ export type {
 
 export { NoData } from './components/NoData';
 export type { NoDataProps, NoDataSize, NoDataVariant } from './components/NoData';
+
+export { ThemeProvider } from './theme/ThemeProvider';
+export type { ThemeProviderProps } from './theme/ThemeProvider';
+export { ThemeScript } from './theme/ThemeScript';
+export type { ThemeScriptProps } from './theme/ThemeScript';
+export { useTheme } from './theme/context';
+export type { ThemeMode, ResolvedTheme, ThemeContextValue, ThemeTokens } from './theme/context';
+export type { ThemeToken } from './theme/tokens';

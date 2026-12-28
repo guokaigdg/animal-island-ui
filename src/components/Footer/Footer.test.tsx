@@ -23,11 +23,11 @@ describe('Footer', () => {
         expect(container.firstChild).toHaveTextContent('© 2020 Acme');
     });
 
-    it('默认样式：颜色 #807d75、12px、padding 16px 0、居中', () => {
+    it('默认样式：颜色来自主题、12px、padding 16px 0、居中', () => {
         const { container } = render(<Footer />);
         const root = container.firstChild as HTMLElement;
         expect(root).toHaveStyle({
-            color: '#807d75',
+            color: 'var(--animal-text-footer)',
             'font-size': '12px',
             padding: '16px 0',
         });

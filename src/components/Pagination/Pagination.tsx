@@ -1,3 +1,4 @@
+import { usePortalTheme } from '../../theme/context';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useIsomorphicLayoutEffect } from '../../internal/useIsomorphicLayoutEffect';
@@ -95,6 +96,7 @@ const SizeChanger: React.FC<{
 }> = ({ value, options, disabled, onChange }) => {
     const [container, setContainer] = useState<HTMLElement | null>(null);
     const open = container !== null;
+    const portalTheme = usePortalTheme();
     const listId = useId();
     const ref = useRef<HTMLDivElement>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
@@ -213,10 +215,11 @@ const SizeChanger: React.FC<{
                 createPortal(
                     // 选项不接收焦点，默认的 mousedown 会让触发器先失焦，在 click 前卸载菜单。
                     <ul
+                        {...portalTheme}
                         id={listId}
                         ref={listRef}
                         className={styles.sizeList}
-                        style={placement}
+                        style={{ ...portalTheme.style, ...placement }}
                         role="listbox"
                         tabIndex={-1}
                         aria-label="选择每页条数"

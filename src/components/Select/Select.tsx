@@ -301,7 +301,7 @@ export const Select: React.FC<SelectProps> = ({
                         }}
                         onMouseDown={(e) => e.preventDefault()}
                     >
-                        <CloseIcon size={12} />
+                        <CloseIcon color="var(--animal-icon-color)" size={12} />
                     </button>
                 )}
                 <span className={styles.arrow} aria-hidden>

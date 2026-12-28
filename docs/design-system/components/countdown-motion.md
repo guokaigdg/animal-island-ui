@@ -1,5 +1,7 @@
 # Countdown shake
 
+[Theme behavior](../themes.md) · Digit tiles and alert colors follow the theme. Explicit reminder colors take priority. Color literals below describe light mode.
+
 Source: `src/components/Countdown/Countdown.tsx`, `motion.ts` and `countdown.module.less`. Base layout, digit rolling and color reminders remain in [feedback.md](feedback.md). Full nested declarations with defaults are in the [published shake reference](https://github.com/guokaigdg/animal-island-ui/blob/main/skills/animal-island-ui-style/references/components/countdown-motion.md).
 
 # Configuration

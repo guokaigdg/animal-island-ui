@@ -1,5 +1,7 @@
 # Decorative — 精确样式规范
 
+[主题行为](../themes.md) · 纹理底色与 Card 同步，暗色场景图与暖色背景混合。下文色值用于亮色模式。
+
 承载海岛主题氛围的场景件：Time、Phone、Footer、Wallet 的精确取值
 
 ## Footer（版权栏）

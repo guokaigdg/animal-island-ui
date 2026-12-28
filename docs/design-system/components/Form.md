@@ -1,5 +1,7 @@
 # Form — pixel spec
 
+[Theme behavior](../themes.md) · Label, help and validation text have separate dark foregrounds. Color literals below describe light mode.
+
 Pixel-level styling for the Form container together with its companion exports `Form.Item` (FormItem) and `Form.useForm`.
 
 ## Form (container, FormItem + useForm)

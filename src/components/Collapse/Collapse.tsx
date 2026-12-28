@@ -57,7 +57,7 @@ export const Collapse: React.FC<CollapseProps> = ({
                 </span>
                 <span className={styles.questionText}>{question}</span>
                 <span className={styles.leafDecoration} aria-hidden>
-                    <FishIcon size={20} />
+                    <FishIcon color="var(--animal-icon-color)" size={20} />
                 </span>
             </button>
             <div className={styles.answerWrapper} id={panelId} role="region" aria-labelledby={headerId}>

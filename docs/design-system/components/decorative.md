@@ -1,5 +1,7 @@
 # Decorative — pixel spec
 
+[Theme behavior](../themes.md) · Pattern base colors follow Card. Scene images blend with the warm background in dark mode. Color literals below describe light mode.
+
 Exact values for the scene-setting pieces that carry the island theme: Time, Phone, Footer and Wallet.
 
 ## Footer (copyright bar)

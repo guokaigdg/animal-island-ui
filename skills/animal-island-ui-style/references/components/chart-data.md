@@ -83,7 +83,7 @@ export interface ChartMapRegion {
     polygons: readonly (readonly (readonly [number, number])[])[];
 }
 
-/** 点击数据点返回的原始数据及位置。 */
+/** 图表数据事件的基础字段。 */
 export interface ChartDataEvent {
     /** 图表类型 */
     type: ChartType;
@@ -97,6 +97,8 @@ export interface ChartDataEvent {
     name: string;
     /** 数值；K 线为收盘值 */
     value: number;
+    /** 兼容未提供颜色的旧事件。图表回调会解析主题默认色，显式指定的颜色原样返回 */
+    color?: string;
     /** 调用方传入的原始数据 */
     datum: ChartDatum;
 }

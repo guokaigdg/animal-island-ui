@@ -1,0 +1,60 @@
+{
+    "$type": "color",
+    "drawer-bg": {
+        "$value": "{semantic.bg-surface}"
+    },
+    "select-popup-bg": {
+        "$value": "{semantic.bg-menu}"
+    },
+    "picker-panel-bg": {
+        "$value": "{semantic.bg-elevated}"
+    },
+    "tooltip-bg": {
+        "$value": "{semantic.bg-surface}"
+    },
+    "tooltip-border": {
+        "$value": "{semantic.border-control}"
+    },
+    "calendar-highlight": {
+        "$value": "{semantic.accent}"
+    },
+    "card-bg": {
+        "$value": "{semantic.bg-surface}"
+    },
+    "card-pattern-dot": {
+        "$value": "{semantic.wallpaper-spot}"
+    },
+    "input-bg": {
+        "$value": "{semantic.bg-elevated}"
+    },
+    "input-shadow": {
+        "$value": "{semantic.shadow-input}"
+    },
+    "input-text": {
+        "$value": "{semantic.text-input}"
+    },
+    "input-placeholder": {
+        "$value": "{semantic.input-hint}"
+    },
+    "button-primary-text": {
+        "$value": "{semantic.text-heading}"
+    },
+    "button-primary-bg": {
+        "$value": "{semantic.button-face}"
+    },
+    "button-primary-shadow": {
+        "$value": "{semantic.shadow-solid}"
+    },
+    "table-bg": {
+        "$value": "{semantic.bg-surface}"
+    },
+    "table-header-bg": {
+        "$value": "{semantic.surface-secondary}"
+    },
+    "select-bg": {
+        "$value": "{semantic.bg-paper}"
+    },
+    "modal-bg": {
+        "$value": "{semantic.bg-surface}"
+    }
+}

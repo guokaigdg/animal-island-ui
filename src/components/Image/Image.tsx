@@ -1,3 +1,4 @@
+import { usePortalTheme } from '../../theme/context';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import classNames from 'classnames';
@@ -69,7 +70,7 @@ export const Image: React.FC<ImageProps> = ({
     // failed：主图加载失败时显示错误占位
     const [failed, setFailed] = useState(false);
     const [loaded, setLoaded] = useState(false);
-    // 大图预览开关
+    const portalTheme = usePortalTheme();
     const [previewOpen, setPreviewOpen] = useState(false);
     // 大图几乎铺满屏幕时，关闭按钮改贴视口右上角，不再压在画面上
     const [previewFillsScreen, setPreviewFillsScreen] = useState(false);
@@ -135,7 +136,7 @@ export const Image: React.FC<ImageProps> = ({
                 role="img"
                 aria-label={alt || '图片加载失败'}
             >
-                <ImageIcon size={32} aria-hidden="true" />
+                <ImageIcon color="var(--animal-icon-color)" size={32} aria-hidden="true" />
                 <span>图片加载失败</span>
             </span>
         );
@@ -177,7 +178,12 @@ export const Image: React.FC<ImageProps> = ({
                 </button>
                 {visible &&
                     createPortal(
-                        <div className={styles.mask} style={{ zIndex }} onClick={() => setPreviewOpen(false)}>
+                        <div
+                            {...portalTheme}
+                            className={styles.mask}
+                            style={{ ...portalTheme.style, zIndex }}
+                            onClick={() => setPreviewOpen(false)}
+                        >
                             <div
                                 ref={dialogRef}
                                 className={styles.dialog}

@@ -24,16 +24,7 @@
 
 ## 设计 Token
 
-设计 token 有两套，彼此不可互换：
-
-1. **Less 编译期变量**（`src/styles/variables.less`，`@` 前缀）：`@primary-color`、`@text-color`、`@bg-color`、`@border-radius-base`、`@motion-ease`、`@height-base` 等。构建时被替换为字面量，不进运行时。
-2. **运行时 CSS 自定义属性**（`src/styles/themes/default.less`，`--animal-` 前缀）：`--animal-primary-color`、`--animal-text-color`、`--animal-spacing-sm`、`--animal-font-family`、`--animal-shadow-sm` 等。组件 `.module.less` 通过 `var(--animal-*)` 引用，消费者可以覆盖。
-
-组件样式优先用 `var(--animal-*)`，下游主题定制才能生效。只有当值必须参与编译期计算（算术、`darken()`、mixin）时，才用 Less 变量。
-
-具体数值定义在 [../design-system/design-tokens.md](../design-system/design-tokens.md) —— 不要在代码注释或其他文档里再抄一遍。
-
-`src/styles/index.less` 是全局样式入口（`fonts.less` + `themes/default.less` + `reset.less`）；它如何变成发布的样式表，见 [build-and-release.md](./build-and-release.md)。
+主题颜色使用[语义颜色和组件覆盖项](../design-system/themes.md)。Less 负责布局计算，并保留原亮色变量。运行 `npm run tokens` 从 `src/tokens/` 生成颜色 mixin、组件回退值和 TypeScript 名称。CSS 入口是 `src/styles/index.less`。
 
 ## 格式化与 Lint
 

@@ -1,5 +1,7 @@
 # Design Tokens
 
+The examples below illustrate the light design. For shipped theme variables and their source files, see [color themes](./themes.md).
+
 ## Color system
 
 ```less

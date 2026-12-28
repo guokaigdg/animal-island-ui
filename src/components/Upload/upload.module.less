@@ -1,24 +1,24 @@
 // ============================================
 // Upload — Animal Island Style
-// 文件上传：奶油胶囊触发钮 / 虚线拖拽区 / text 行列表 / picture-card 卡片
+// 文件上传：胶囊触发钮 / 虚线拖拽区 / text 行列表 / picture-card 卡片
 // ============================================
 
 // ---------- Tokens ----------
-@teal: #19c8b9;
-@teal-hover: #3dd4c6;
-@teal-bg: #e6f9f6;
+@teal: var(--animal-accent);
+@teal-hover: var(--animal-accent-hover);
+@teal-bg: var(--animal-accent-tint);
 
-@cream: #fffbe7;
-@cream-deep: #fffdf7;
-@border: #e8dcc8;
-@border-strong: #c4b89e;
+@cream: var(--animal-bg-control);
+@cream-deep: var(--animal-bg-elevated);
+@border: var(--animal-border-subtle);
+@border-strong: var(--animal-border-control);
 
-@text: #794f27;
-@text-secondary: #9f927d;
-@text-muted: #c4b89e;
+@text: var(--animal-text-heading);
+@text-secondary: var(--animal-text-supporting);
+@text-muted: var(--animal-text-subdued);
 
-@success: #6fba2c;
-@error: #e05a5a;
+@success: var(--animal-status-success);
+@error: var(--animal-status-error);
 
 // ---------- Root ----------
 .upload {
@@ -38,7 +38,7 @@
     display: none;
 }
 
-// ---------- Trigger（text 模式，与项目 Button primary 同款奶油胶囊 + 硬底阴影） ----------
+// ---------- Trigger（text 模式，与项目 Button primary 同款胶囊 + 硬底阴影） ----------
 .trigger {
     display: inline-flex;
     align-items: center;
@@ -48,8 +48,8 @@
     height: 36px;
     border: none;
     border-radius: 50px;
-    background: #f8f8f0;
-    color: #794f27;
+    background: @animal-button-primary-bg;
+    color: @animal-button-primary-text;
     font-family: inherit;
     font-size: 14px;
     font-weight: 700;
@@ -57,25 +57,25 @@
     transition:
         box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1),
         transform 0.15s ease;
-    box-shadow: 0 5px 0 0 #bdaea0;
+    box-shadow: 0 5px 0 0 @animal-button-primary-shadow;
 
     &:hover:not(:disabled) {
-        box-shadow: 0 6px 0 0 #bdaea0;
+        box-shadow: 0 6px 0 0 @animal-button-primary-shadow;
         transform: translateY(-1px);
     }
 
     &:active:not(:disabled) {
         transform: translateY(2px);
-        box-shadow: 0 1px 0 0 #bdaea0;
+        box-shadow: 0 1px 0 0 @animal-button-primary-shadow;
     }
 
     &:disabled {
         cursor: not-allowed;
-        box-shadow: 0 5px 0 0 #d5c8b8;
+        box-shadow: 0 5px 0 0 var(--animal-border-faint);
     }
 
     &:focus-visible {
-        outline: 2px solid @focus-yellow;
+        outline: 2px solid var(--animal-status-warning);
         outline-offset: 2px;
     }
 }
@@ -123,7 +123,7 @@
     }
 
     &:focus-visible {
-        outline: 2px solid @focus-yellow;
+        outline: 2px solid var(--animal-status-warning);
         outline-offset: 2px;
     }
 }
@@ -184,7 +184,7 @@
 
 .itemError {
     border-color: @error;
-    background: #fdeeee;
+    background: var(--animal-upload-error-bg);
 }
 
 .fileIcon {
@@ -219,7 +219,7 @@
 }
 
 .cardPercent {
-    color: #fff;
+    color: var(--animal-text-on-solid);
     font-size: 11px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -238,7 +238,7 @@
     position: absolute;
     inset: 0 auto 0 0;
     background: var(--animal-primary-color, @teal);
-    color: #fff;
+    color: var(--animal-text-on-accent);
     opacity: 0.28;
     overflow: hidden;
     transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
@@ -254,7 +254,7 @@
 
 .cardMask.cardMaskBackground {
     isolation: isolate;
-    background: rgba(255, 253, 247, 0.88);
+    background: var(--animal-upload-cover);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -295,7 +295,7 @@
 .fileSize {
     flex-shrink: 0;
     font-size: 11px;
-    color: @text-muted;
+    color: var(--animal-text-file-size);
 }
 
 // ---------- Status icons ----------
@@ -364,7 +364,7 @@
     }
 
     &:focus-visible {
-        outline: 2px solid @focus-yellow;
+        outline: 2px solid var(--animal-status-warning);
         outline-offset: 1px;
     }
 }
@@ -394,7 +394,7 @@
     }
 
     &:focus-visible {
-        outline: 2px solid @focus-yellow;
+        outline: 2px solid var(--animal-status-warning);
         outline-offset: 1px;
     }
 }
@@ -458,7 +458,7 @@
     max-height: 88svh;
     border-radius: 16px;
     box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.6);
-    background: #fff;
+    background: var(--animal-bg-paper);
     object-fit: contain;
 }
 
@@ -472,7 +472,7 @@
     border: none;
     border-radius: 50%;
     background: rgba(255, 255, 255, 0.18);
-    color: #fff;
+    color: var(--animal-text-on-solid);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -484,7 +484,7 @@
     }
 
     &:focus-visible {
-        outline: 2px solid @focus-yellow;
+        outline: 2px solid var(--animal-status-warning);
         outline-offset: 2px;
     }
 }
@@ -504,7 +504,7 @@
     justify-content: center;
     gap: 4px;
     background: rgba(15, 12, 8, 0.55);
-    color: #fff;
+    color: var(--animal-text-on-solid);
 }
 
 .cardRemove {
@@ -518,7 +518,7 @@
     border-radius: 50%;
     background: transparent;
     box-shadow: none;
-    color: #fff;
+    color: var(--animal-text-on-solid);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -536,7 +536,7 @@
 
     &:focus-visible {
         opacity: 1;
-        outline: 2px solid @focus-yellow;
+        outline: 2px solid var(--animal-status-warning);
         outline-offset: 1px;
     }
 }
@@ -554,8 +554,8 @@
     padding: 0;
     border: none;
     border-radius: 50%;
-    background: rgba(0, 0, 0, 0.45);
-    color: #fff;
+    background: var(--animal-media-shade);
+    color: var(--animal-text-on-solid);
     font-size: 12px;
     line-height: 1;
     cursor: pointer;
@@ -570,7 +570,7 @@
 
     &:focus-visible {
         opacity: 1;
-        outline: 2px solid @focus-yellow;
+        outline: 2px solid var(--animal-status-warning);
         outline-offset: 1px;
     }
 }
@@ -612,7 +612,7 @@
     }
 
     &:focus-visible {
-        outline: 2px solid @focus-yellow;
+        outline: 2px solid var(--animal-status-warning);
         outline-offset: 2px;
     }
 }

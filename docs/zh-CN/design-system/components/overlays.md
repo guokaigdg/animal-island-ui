@@ -1,5 +1,7 @@
 # Overlays — 精确样式规范
 
+[主题行为](../themes.md) · Modal 与 Drawer 将主题传到 Portal 根节点。SSR 场景下，先完成水合，再挂载 Portal 并为打开的弹层设置焦点和滚动锁。Tooltip 的 CSS 与 SVG 共用背景和边框变量。下文色值用于亮色模式。
+
 浮在页面内容之上的层：Modal、Drawer、Tooltip 的精确取值
 
 Modal、Drawer、Image 预览和 Upload 预览共享弹层顺序和背景滚动锁。遮罩默认从 `z-index: 1000` 起，每增加一层递增 1。Tab 在最上方可见弹层中可见且可用的控件间循环，该弹层处理内部控件未消费的 Escape。关闭时焦点回到触发元素。Suspense 暂时隐藏弹层时保留其堆叠顺序，释放滚动锁和键盘控制权。没有可见弹层时恢复页面原有的滚动设置。

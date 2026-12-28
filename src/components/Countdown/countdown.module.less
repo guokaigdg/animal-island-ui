@@ -21,8 +21,8 @@
 
 .island {
     padding: 13px 20px;
-    background: rgb(247, 243, 223);
-    border: 2px dashed #d4c4a8;
+    background: var(--animal-bg-surface);
+    border: 2px dashed var(--animal-border-strong);
 }
 
 .prefix {
@@ -45,20 +45,20 @@
     padding: 3px 8px;
     border-radius: 12px;
     // 与 Time 组件同款渐变底；边框由 bordered 属性控制，默认无
-    background: linear-gradient(180deg, #fff 0%, #f8f8f0 100%);
+    background: linear-gradient(180deg, var(--animal-bg-paper) 0%, var(--animal-surface-base) 100%);
 }
 
 .island .unit {
-    background: linear-gradient(180deg, #fffdf4 0%, #f8f8f0 100%);
+    background: linear-gradient(180deg, var(--animal-bg-tile) 0%, var(--animal-surface-base) 100%);
 }
 
 // bordered=true 时数字块带细边框
 .bordered .unit {
-    border: 1.5px solid #d4c9b4;
+    border: 1.5px solid var(--animal-border-tile);
 }
 
 .bordered.island .unit {
-    border-color: #d4c4a8;
+    border-color: var(--animal-border-strong);
 }
 
 // ---------- 滚动数字位 ----------
@@ -80,7 +80,7 @@
     display: block;
     height: 1.2em;
     // 与 Time 组件数字同色 #8b7355（900 字重、等宽数字）
-    color: #8b7355;
+    color: var(--animal-text-caption);
     font-weight: 900;
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
@@ -88,14 +88,14 @@
 }
 
 .sep {
-    color: #8b7355;
+    color: var(--animal-text-caption);
     font-weight: 700;
     white-space: pre;
 }
 
 // 时间冒号：参考 Time 组件，放大加粗并轻微上移光学居中
 .colon {
-    color: #8b7355;
+    color: var(--animal-text-caption);
     font-weight: 900;
     white-space: pre;
     position: relative;

@@ -36,14 +36,14 @@
     width: 100%;
     height: 100%;
     padding: 40px 35px 25px;
-    background: rgb(247, 243, 223);
-    color: rgb(128, 115, 89);
+    background: @animal-modal-bg;
+    color: var(--animal-text-dialog);
     font-family: Nunito, 'Noto Sans SC', sans-serif;
     display: flex;
     flex-direction: column;
     overflow: hidden;
     border-radius: 22px;
-    box-shadow: 0 18px 50px -12px rgba(0, 0, 0, 0.25);
+    box-shadow: 0 18px 50px -12px var(--animal-backdrop);
 }
 
 // game 变体：异形自然外框（blob clip-path）
@@ -69,7 +69,7 @@
 .title {
     font-size: 28px;
     font-weight: 700;
-    color: rgba(114, 93, 66, 1);
+    color: var(--animal-action-close);
     user-select: none;
     -webkit-user-select: none;
 }
@@ -83,15 +83,15 @@
     border: none;
     background: transparent;
     font-size: 22px;
-    color: rgba(114, 93, 66, 0.6);
+    color: var(--animal-action-quiet);
     border-radius: 50%;
     transition: all 0.2s;
     user-select: none;
     -webkit-user-select: none;
 
     &:hover {
-        background: rgba(114, 93, 66, 0.1);
-        color: rgba(114, 93, 66, 1);
+        background: var(--animal-action-subtle);
+        color: var(--animal-action-close);
     }
 }
 
@@ -108,7 +108,7 @@
     font-size: 20px;
     font-weight: 600;
     line-height: 1.6;
-    color: #8a7b66;
+    color: var(--animal-text-label);
     user-select: text;
     -webkit-user-select: text;
 }
@@ -136,27 +136,27 @@
     padding: 0 24px;
     font-size: 18px;
     font-family: Nunito, 'Noto Sans SC', sans-serif;
-    border: 2px solid rgba(114, 93, 66, 0.3);
+    border: 2px solid var(--animal-action-outline);
     border-radius: 39.81px;
     background: transparent;
-    color: rgba(114, 93, 66, 1);
+    color: var(--animal-action-close);
     transition: all 0.2s;
     line-height: 1;
 
     &:hover {
-        border-color: rgba(114, 93, 66, 0.6);
-        background: rgba(114, 93, 66, 0.08);
+        border-color: var(--animal-action-quiet);
+        background: var(--animal-action-faint);
     }
 }
 
 .footer-btn-primary {
-    color: rgba(114, 93, 66, 1);
-    background: rgba(255, 204, 0, 1);
-    border-color: rgba(255, 204, 0, 1);
+    color: var(--animal-text-on-highlight);
+    background: var(--animal-focus-ring);
+    border-color: var(--animal-focus-ring);
 
     &:hover {
-        background: rgba(255, 204, 0, 0.85);
-        border-color: rgba(255, 204, 0, 0.85);
+        background: var(--animal-highlight-hover);
+        border-color: var(--animal-highlight-hover);
     }
 }
 

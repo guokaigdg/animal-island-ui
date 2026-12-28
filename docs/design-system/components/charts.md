@@ -1,5 +1,7 @@
 # Chart
 
+[Theme behavior](../themes.md) · The default SVG series, moving average and rising/falling colors follow the theme. In dark mode, labels over map regions and funnel segments have a dark outline behind the text. Explicit series and point colors retain priority. In `onDataClick`, `event.color` gives the same color as `item.color` in a custom tooltip. Default colors resolve to the current palette. Caller-supplied colors pass through unchanged. Color literals below describe light mode.
+
 Source: `src/components/Chart/`. One React/SVG component for 19 statistical chart types, with shared legends, tooltips, keyboard access and a data table. No chart runtime dependency or remote data request. Type names refer to the [uCharts catalog](https://gitee.com/uCharts); this is an independent API, not a uCharts configuration adapter.
 
 # Types and data semantics
@@ -72,6 +74,8 @@ The volume study reserves 27% of the inner plot height, clamped to 46–96px, in
 | Drawing | Start a trendline and click or tap twice in the price pane. Endpoints snap to category centers. Keyboard users move the cursor with the arrow keys and place each endpoint with Enter or Space. Escape cancels the unfinished line. Undo removes the most recent completed line. |
 
 # Interaction and accessibility
+
+You can omit `color` when constructing a `ChartDataEvent`. The chart always provides a `string` for `color` in `onDataClick` and on each `ChartTooltipItem`.
 
 The root has `role="figure"`; the plot is a labelled group with labelled data marks. Tab enters the plot at one roving tab stop; arrow keys cycle through marks, Home/End go to the first/last mark, and Tab leaves for subsequent controls. Enter/Space and pointer clicks call `onDataClick` and toggle locking when `selectable` is true (default). Locking preserves a reading while the pointer moves; clicking the same mark, the release button, empty plot space or Escape unlocks. Arrow navigation also unlocks. Loading, removing/hiding the selected datum or changing its identity clears the selection. Same-identity updates refresh its value.
 

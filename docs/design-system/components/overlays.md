@@ -1,5 +1,7 @@
 # Overlays — pixel spec
 
+[Theme behavior](../themes.md) · Modal and Drawer carry the scope onto their portal roots. In server-rendered apps they mount portals after hydration, then move focus and lock scrolling for open dialogs. Tooltip uses matching fill and border tokens for CSS and SVG. Color literals below describe light mode.
+
 Exact values for the layered surfaces that sit above page content: Modal, Drawer and Tooltip.
 
 Modal, Drawer, Image previews and Upload previews share a stacking order and a body scroll lock. Masks start at `z-index: 1000` by default and increase by one per level. Tab cycles through enabled, visible controls in the top visible layer. That layer handles Escape after its controls have had a chance to consume it. Closing a layer restores focus to its opener. Layers hidden by Suspense keep their stacking order but release their scroll locks and keyboard control. The page's original scroll setting returns when no visible layer remains.

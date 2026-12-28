@@ -35,7 +35,12 @@ export function funnelScene({ props, points, width, height, format }: SceneConte
                             strokeWidth={1.5}
                             strokeLinejoin="round"
                         />
-                        <text x={cx} y={y + step / 2 + 4} textAnchor="middle" className="chart-value-label">
+                        <text
+                            x={cx}
+                            y={y + step / 2 + 4}
+                            textAnchor="middle"
+                            className="chart-value-label chart-overlay-label"
+                        >
                             {shortLabel(p.name, 12)}
                             {props.showLabels !== false ? ` · ${format(p.value)}` : ''}
                         </text>
@@ -155,15 +160,15 @@ export function mapScene({ props, points, width, height }: SceneContext): ChartS
             <g className={point ? styles.region : undefined} style={point && entryStyle(i, regions.length)}>
                 <path
                     d={path}
-                    fill={point?.color ?? '#eae2ce'}
+                    fill={point?.color ?? 'var(--animal-chart-neutral)'}
                     fillOpacity={point ? 0.3 + Math.max(0, Math.min(1, (point.value - low) / (high - low))) * 0.65 : 1}
                     fillRule="evenodd"
-                    stroke="#fffdf7"
+                    stroke="var(--animal-chart-surface)"
                     strokeWidth={3}
                     strokeLinejoin="round"
                 />
                 {props.showLabels && (
-                    <text x={x} y={y} textAnchor="middle" className="chart-value-label">
+                    <text x={x} y={y} textAnchor="middle" className="chart-value-label chart-overlay-label">
                         {shortLabel(region.name, 8)}
                     </text>
                 )}

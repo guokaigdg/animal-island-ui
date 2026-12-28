@@ -1,5 +1,7 @@
 # Form controls — pixel spec
 
+[Theme behavior](../themes.md) · Dark input and picker outlines sit inside the pill and move outside on focus. Selection checkmarks use the foreground for accent fills. In light mode Input, DatePicker and TimePicker preserve the host page’s focus styles and the browser’s default keyboard focus behavior. Selectable dates outside the current month use `--animal-picker-outside`. Color literals below describe light mode.
+
 Pixel-level styling for the interactive input controls: Input, Switch, Checkbox, Radio and Select.
 
 ## Input
@@ -77,6 +79,8 @@ background: rgba(114, 93, 66, 0.1);
 ```
 
 ## Switch
+
+In dark mode, both sizes use a cream handle and label (`#fff3de`). The track changes from warm brown (`#544738`) to deep jade (`#186048`) with a mint border (`#61d4b7`). Hovering over the checked track lightens it to `#2a6b5a`. The spinner uses dark brown when off and deep jade when on. Keyboard focus keeps the gold outline.
 
 **Default size:**
 
@@ -525,7 +529,7 @@ Select supports controlled and uncontrolled values. Click the trigger to open, n
     /* hover::before: 10px #f5a623 triangle marker sliding in from the left */
 }
 .selectOptionPillBar {
-    /* selected marker: height 14px, margin 0 20px, background #ffcc00, opacity 0.3, radius 7px */
+    /* selected marker: height 14px, margin 0 20px, background var(--animal-menu-marker), radius 7px */
 }
 .selectNotFound {
     padding: 10px 14px;

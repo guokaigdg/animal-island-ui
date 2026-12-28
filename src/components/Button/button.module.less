@@ -73,23 +73,23 @@
 
 // ---------- Type: primary ----------
 .btn-primary {
-    color: #794f27;
-    background: #f8f8f0;
-    border-color: #f8f8f0;
-    box-shadow: 0 5px 0 0 #bdaea0;
+    color: @animal-button-primary-text;
+    background: @animal-button-primary-bg;
+    border-color: @animal-button-primary-bg;
+    box-shadow: 0 5px 0 0 @animal-button-primary-shadow;
 
     &:hover:not(:disabled) {
-        background: #f8f8f0;
-        border-color: #f8f8f0;
+        background: @animal-button-primary-bg;
+        border-color: @animal-button-primary-bg;
         transform: translateY(-1px);
-        box-shadow: 0 6px 0 0 #bdaea0;
+        box-shadow: 0 6px 0 0 @animal-button-primary-shadow;
     }
 
     &:active:not(:disabled) {
-        background: #f8f8f0;
-        border-color: #f8f8f0;
+        background: @animal-button-primary-bg;
+        border-color: @animal-button-primary-bg;
         transform: translateY(2px);
-        box-shadow: 0 1px 0 0 #bdaea0;
+        box-shadow: 0 1px 0 0 @animal-button-primary-shadow;
     }
 }
 
@@ -125,7 +125,7 @@
     }
 
     &:active:not(:disabled) {
-        background: darken(#f0e8d8, 5%);
+        background: var(--animal-bg-pressed);
     }
 }
 
@@ -148,8 +148,12 @@
 
 // ---------- Danger ----------
 .btn-danger {
+    &.btn-primary:not(.btn-ghost) {
+        --animal-icon-color: var(--animal-icon-on-accent);
+    }
+
     &.btn-primary {
-        color: #fff;
+        color: var(--animal-text-on-accent);
         background: var(--animal-error-color);
         border-color: var(--animal-error-color);
         box-shadow: 0 5px 0 0 var(--animal-error-color-active);
@@ -169,30 +173,30 @@
 
     &.btn-default,
     &.btn-dashed {
-        color: #e05a5a;
+        color: var(--animal-status-error);
         border-color: var(--animal-error-color);
 
         &:hover:not(:disabled) {
-            color: #e05a5a;
+            color: var(--animal-status-error);
             border-color: var(--animal-error-color-hover);
         }
 
         &:active:not(:disabled) {
-            color: #e05a5a;
+            color: var(--animal-status-error);
             border-color: var(--animal-error-color-active);
         }
     }
 
     &.btn-text,
     &.btn-link {
-        color: #fff;
+        color: var(--animal-text-on-solid);
 
         &:hover:not(:disabled) {
-            color: #fff;
+            color: var(--animal-text-on-solid);
         }
 
         &:active:not(:disabled) {
-            color: #fff;
+            color: var(--animal-text-on-solid);
         }
     }
 }
@@ -210,7 +214,7 @@
         &:hover:not(:disabled) {
             color: var(--animal-primary-color-hover);
             border-color: var(--animal-primary-color-hover);
-            background: rgba(25, 200, 185, 0.08);
+            background: var(--animal-info-fill);
         }
     }
 }
@@ -226,9 +230,21 @@
     cursor: default;
     pointer-events: none;
     box-shadow: none;
-    background: #0ec4b6;
-    border: 4px solid #4de2da;
-    color: #fff;
+    background: var(--animal-action-fill);
+    border: 4px solid var(--animal-action-glow);
+    color: var(--animal-text-on-accent);
+
+    &:not(:where(.btn-primary.btn-ghost)) {
+        --animal-icon-color: var(--animal-icon-on-accent);
+    }
+
+    &.btn-danger:is(.btn-default, .btn-dashed) {
+        color: var(--animal-button-danger-loading-text);
+    }
+
+    &.btn-danger:is(.btn-text, .btn-link) {
+        color: var(--animal-text-on-accent);
+    }
 
     .btn-loading-icon {
         animation: animal-btn-spin 2.5s linear infinite;
@@ -246,6 +262,7 @@
 }
 
 .btn-icon {
+    .animal-icon-slot();
     display: inline-flex;
     align-items: center;
 }

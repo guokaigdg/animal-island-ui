@@ -68,6 +68,12 @@
     font-weight: 700;
     pointer-events: none;
 }
+.canvas :global(.chart-overlay-label) {
+    paint-order: stroke fill;
+    stroke: var(--animal-chart-label-halo, none);
+    stroke-width: 3px;
+    stroke-linejoin: round;
+}
 .canvas :global(.chart-radar-grid) {
     fill: var(--animal-bg-color, #fffdf7);
     fill-opacity: 0.3;
@@ -108,7 +114,7 @@
     opacity: 0.24;
 }
 .mark-active {
-    filter: drop-shadow(0 2px 3px rgba(61, 52, 40, 0.18));
+    filter: drop-shadow(0 2px 3px var(--animal-shadow-tooltip));
 }
 .crosshair,
 .indicators {
@@ -126,7 +132,7 @@
     padding: 14px 16px;
     border-radius: 14px;
     background: var(--animal-bg-color, #fffdf4);
-    box-shadow: 0 4px 14px rgba(61, 52, 40, 0.16);
+    box-shadow: 0 4px 14px var(--animal-shadow-raised);
     overflow: auto;
     pointer-events: none;
     overscroll-behavior: contain;

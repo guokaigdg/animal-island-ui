@@ -1,5 +1,7 @@
 # Design System
 
+亮色、暗色与跟随系统的使用方式见[颜色主题](./themes.md)。
+
 本目录是 animal-island-ui 设计语言的唯一真源。组件库源码是它的实现，其余所有使用类文档都是对这里内容的派生摘要。
 
 ## 设计语言
@@ -11,7 +13,7 @@ animal-island-ui 是一套受《治愈系海岛风格》启发的 React + TypeSc
 - 源码：`src/components/<ComponentName>/`
 - Demo 站：`demo/`
 - 构建：Vite (library mode)，`vite.config.ts` 构建库，`vite.config.demo.ts` 构建 Demo
-- 样式系统：Less Modules + `src/styles/variables.less` 设计 token
+- 样式系统：Less Modules + `src/tokens/` + `src/styles/variables.less` 设计 token
 
 ## 全量导出清单
 

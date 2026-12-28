@@ -1,5 +1,7 @@
 # Form —— 精确样式规范
 
+[主题行为](../themes.md) · 标签、帮助和校验文字分别使用对应的暗色前景色。下文色值用于亮色模式。
+
 Form 容器及其伴生导出 `Form.Item`（FormItem）、`Form.useForm` 的像素级样式规范。
 
 ## Form（容器、FormItem + useForm）

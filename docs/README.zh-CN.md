@@ -110,6 +110,8 @@ function App() {
 }
 ```
 
+默认保持亮色。在 `html` 上设置 `data-animal-theme="dark"` 或 `"system"` 即可切换。React、局部覆盖与 SSR 用法见[颜色主题](./zh-CN/design-system/themes.md)。
+
 <h2>
     <img src="img/icons/copy.svg" width="18" alt="" />
     文档

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, expectTypeOf, vi } from 'vitest';
 import { isValidElement, type ReactNode } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import { setup } from '@test/utils';
@@ -10,7 +10,7 @@ import { pieScene, radarScene, gaugeScene } from './Polar';
 import { mapScene } from './Specialty';
 import { nearestMark, relatedMarks } from './interaction';
 import { CANDLE_FALLING, CANDLE_RISING } from './geometry';
-import type { ChartProps, ChartType } from './types';
+import type { ChartDataEvent, ChartProps, ChartTooltipItem, ChartType } from './types';
 
 /** 普通类型复用同一组数据，便于验证缺测不会改变原始下标。 */
 const basicSeries = [{ name: '到访', data: [12, null, 25] }];
@@ -44,6 +44,41 @@ function labelBounds(text: string, x: number, anchor: string, fontSize: number) 
 }
 
 describe('Chart', () => {
+    it('兼容省略颜色的旧版事件，点击回调和提示项仍提供颜色字符串', () => {
+        type ClickEvent = Parameters<NonNullable<ChartProps['onDataClick']>>[0];
+        expectTypeOf<Omit<ChartDataEvent, 'color'>>().toExtend<ChartDataEvent>();
+        expectTypeOf<ChartDataEvent['color']>().toEqualTypeOf<string | undefined>();
+        expectTypeOf<ClickEvent['color']>().toEqualTypeOf<string>();
+        expectTypeOf<ChartTooltipItem['color']>().toEqualTypeOf<string>();
+    });
+
+    it('自定义提示和点击回调获得默认色值，锁定后跟随主题并保留调用方颜色', async () => {
+        const user = setup();
+        const clickedColors: string[] = [];
+        const { container } = render(
+            <Chart
+                categories={['周一']}
+                series={[
+                    { name: '本周', data: [10] },
+                    { name: '上周', data: [8], color: 'var(--brand)' },
+                    { name: '上月', data: [{ value: 6, color: '#123456' }] },
+                ]}
+                tooltip={{ render: ({ items }) => items.map((item) => item.color).join('/') }}
+                onDataClick={(event) => clickedColors.push(event.color)}
+            />
+        );
+        await user.click(screen.getByRole('button', { name: '本周，周一，10' }));
+        expect(clickedColors).toEqual(['#19b7a7']);
+        expect(screen.getByRole('tooltip')).toHaveTextContent('#19b7a7/var(--brand)/#123456');
+        const viewport = container.querySelector<HTMLElement>(`.${styles.viewport}`)!;
+        viewport.style.setProperty('--animal-chart-series-1', '#abcdef');
+        expect(await screen.findByText('#abcdef/var(--brand)/#123456')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: '本周，周一，10' }));
+        await user.click(screen.getByRole('button', { name: '上周，周一，8' }));
+        await user.click(screen.getByRole('button', { name: '上月，周一，6' }));
+        expect(clickedColors).toEqual(['#19b7a7', '#abcdef', 'var(--brand)', '#123456']);
+    });
+
     it('同分类提示聚合系列，锁定后悬浮其他点不改变读数，方向键解除锁定并切换', async () => {
         const user = setup();
         render(
@@ -240,7 +275,7 @@ describe('Chart', () => {
             dots.forEach((dot) => {
                 // 圆点存在、使用系列色实心填充，而不是透明的命中区域。
                 expect(dot, type).not.toBeNull();
-                expect(dot!.getAttribute('fill'), type).toBe('#19b7a7');
+                expect(dot!.getAttribute('fill'), type).toBe('var(--animal-chart-series-1)');
             });
         });
     });

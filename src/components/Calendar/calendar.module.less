@@ -1,10 +1,7 @@
 // ============================================
 // Calendar — Animal Island Style
-// 轻量月面板：容器与 DatePicker 同源（奶油卡片 + 青绿主色）
+// 轻量月面板：容器与 DatePicker 同源
 // ============================================
-
-/* 强调色固定为 DatePicker 的选中色（青绿）。组件不提供主题切换：
-   其他组件也只有语义化的 color / type，没有整套换色开关 */
 
 /*
  * 面板尺寸完全由宽度推导：组件测量自身宽度后下发 --animal-calendar-scale
@@ -22,9 +19,9 @@
 @body-pad: 8px;
 
 .calendar {
-    --animal-calendar-accent: #19c8b9;
-    --animal-calendar-accent-soft: rgba(25, 200, 185, 0.14);
-    --animal-calendar-accent-tint: #e6f9f6;
+    --animal-calendar-accent: @animal-calendar-highlight;
+    --animal-calendar-accent-soft: var(--animal-card-accent);
+    --animal-calendar-accent-tint: var(--animal-accent-tint);
     --animal-calendar-header-height: calc(32px * @base-scale);
     --animal-calendar-number-size: calc(@number-size * @base-scale);
     --animal-calendar-cell-height: calc(104px * @base-scale);
@@ -62,13 +59,13 @@
     border: none;
     border-radius: 10px;
     background: transparent;
-    color: #a0936e;
+    color: var(--animal-text-placeholder);
     cursor: pointer;
     transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .navBtn:hover {
-    background: rgba(114, 93, 66, 0.1);
+    background: var(--animal-action-subtle);
     color: var(--animal-calendar-accent);
 }
 
@@ -88,8 +85,8 @@
     gap: 6px;
     padding: 4px 12px;
     border-radius: 12px;
-    background: #fffbe7;
-    color: #725d42;
+    background: var(--animal-bg-control);
+    color: var(--animal-text-body);
     font-size: 15px;
     font-weight: 700;
     letter-spacing: 0.01em;
@@ -107,7 +104,7 @@
     border: none;
     border-radius: 10px;
     background: transparent;
-    color: #8a7b66;
+    color: var(--animal-text-label);
     font-family: inherit;
     font-size: 13px;
     font-weight: 700;
@@ -116,8 +113,8 @@
 }
 
 .todayBtn:hover {
-    background: rgba(114, 93, 66, 0.1);
-    color: #725d42;
+    background: var(--animal-action-subtle);
+    color: var(--animal-text-body);
 }
 
 .todayBtn:focus-visible {
@@ -125,18 +122,18 @@
     outline-offset: 1px;
 }
 
-/* 面板：奶油卡片，与 DatePicker 弹出面板同款描边与圆角 */
+/* 与 DatePicker 弹出面板同款描边与圆角 */
 .body {
     position: relative;
     /* 上下左右都留出内边距：下方额外为 2 行事项带预留高度（表格自身只占 6 行日期） */
     padding: @body-pad @body-pad calc(var(--animal-calendar-row-height) * 2 + 6px + @body-pad);
-    border: 1.5px solid #e8dcc8;
+    border: 1.5px solid var(--animal-border-subtle);
     border-radius: 20px;
     background:
-        radial-gradient(circle, rgba(196, 184, 158, 0.15) 1.1px, transparent 1.1px) 0 0 / 28px 28px,
-        radial-gradient(circle, rgba(196, 184, 158, 0.1) 0.8px, transparent 0.8px) 7px 7px / 14px 14px,
-        #fffdf7;
-    box-shadow: 0 6px 18px rgba(61, 52, 40, 0.12);
+        radial-gradient(circle, var(--animal-wallpaper-spot) 1.1px, transparent 1.1px) 0 0 / 28px 28px,
+        radial-gradient(circle, var(--animal-wallpaper-speck) 0.8px, transparent 0.8px) 7px 7px / 14px 14px,
+        @animal-picker-panel-bg;
+    box-shadow: 0 6px 18px var(--animal-shadow-popup);
 }
 
 .table {
@@ -147,7 +144,7 @@
 
 .weekCell {
     height: var(--animal-calendar-header-height);
-    color: #a09080;
+    color: var(--animal-text-hint);
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.04em;
@@ -169,7 +166,7 @@
 }
 
 .cell:hover {
-    background: #f4f0e4;
+    background: var(--animal-calendar-hover);
 }
 
 .cell:focus-visible {
@@ -198,7 +195,7 @@
     width: var(--animal-calendar-number-size);
     height: var(--animal-calendar-number-size);
     border-radius: 50%;
-    color: #725d42;
+    color: var(--animal-text-body);
     /* 字号固定 13px：日期圆直径会随面板放大，但数字本身再放大就会溢出圆外 */
     font-size: 13px;
     font-weight: 500;
@@ -208,12 +205,12 @@
 }
 
 .cell:hover .dayNumber {
-    color: #5a4530;
+    color: var(--animal-text-strong);
     font-weight: 700;
 }
 
 .cellOutside .dayNumber {
-    color: #c4b89e;
+    color: var(--animal-picker-outside);
     font-weight: 400;
 }
 
@@ -227,7 +224,7 @@
 .cellSelected:hover .dayNumber {
     background: var(--animal-calendar-accent);
     box-shadow: none;
-    color: #fff;
+    color: var(--animal-text-on-accent);
     font-weight: 700;
 }
 
@@ -277,7 +274,7 @@
     border: 1px solid var(--animal-calendar-accent-soft);
     border-radius: 10px;
     background: var(--animal-calendar-accent-soft);
-    color: #725d42;
+    color: var(--animal-text-body);
     /* 字号随面板缩放，固定 11px 会让大面板显得字太小 */
     font-size: calc(11px * @base-scale);
     font-weight: 600;
@@ -309,7 +306,7 @@
 
 .eventTime {
     margin-right: 4px;
-    color: #9f927d;
+    color: var(--animal-text-supporting);
     font-variant-numeric: tabular-nums;
 }
 
@@ -317,35 +314,35 @@
     font-weight: 600;
 }
 
-/* 事项配色：实色圆点色系，保留一件一色 */
+/* 事项配色 */
 .event[data-color='teal'] {
     border-color: rgba(244, 150, 40, 0.5);
-    background: #ffe4cc;
-    color: #b04a1f;
+    background: var(--animal-event-apricot);
+    color: var(--animal-event-apricot-text);
 }
 
 .event[data-color='amber'] {
     border-color: rgba(255, 193, 7, 0.5);
-    background: #fff3d1;
-    color: #8a6a08;
+    background: var(--animal-event-yellow);
+    color: var(--animal-event-yellow-text);
 }
 
 .event[data-color='coral'] {
     border-color: rgba(255, 138, 101, 0.5);
-    background: #ffe7de;
-    color: #a44b32;
+    background: var(--animal-event-peach);
+    color: var(--animal-event-peach-text);
 }
 
 .event[data-color='green'] {
     border-color: rgba(111, 186, 44, 0.5);
-    background: #eaf6db;
-    color: #4a7a1d;
+    background: var(--animal-event-green);
+    color: var(--animal-event-green-text);
 }
 
 .event[data-color='purple'] {
     border-color: rgba(155, 127, 224, 0.5);
-    background: #f0eafb;
-    color: #6849b8;
+    background: var(--animal-event-purple);
+    color: var(--animal-event-purple-text);
 }
 
 /* 拖拽创建预览条：虚线描边区别于已有事项 */

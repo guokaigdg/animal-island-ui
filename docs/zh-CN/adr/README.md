@@ -13,5 +13,6 @@
 | [0005](0005-dayjs-as-the-date-layer.md)   | 以 dayjs 作为日期层 | `dayjs` 与 `naive-icons` 并列成为第二条运行时依赖，并成为 `src/` 中解析、格式化、比较与运算日期的唯一许可方式。取代 ADR 0001 中「不得再新增运行时依赖」这一条。**其中 `Time` 一条已被 ADR 0006 取代，`TimePicker` 一条已被 ADR 0007 取代。** |
 | [0006](0006-time-locale-formatting.md) | Time 日期胶囊可格式化、可本地化 | `Time` 新增 `weekdayFormat` / `dateFormat`（dayjs 核心 token）与内置 `zh-cn` 语言；取代 ADR 0005 中「`Time` 不引入 dayjs」一条。其 TimePicker 条款已被 ADR 0007 取代。 |
 | [0007](0007-timepicker-date-layer.md) | TimePicker 纳入日期层 | `TimePicker` 在固定 `2000-01-01` 锚点上用 dayjs 解析与格式化，`format` 遵循 dayjs 核心 token；取代 ADR 0005 与 ADR 0006 中关于 TimePicker 的条款。 |
+| [0008](0008-color-themes.md) | 颜色主题 | 颜色来源与组件回退规则取代 ADR 0002 的颜色部分。 |
 
 延伸阅读：[设计体系](../design-system/) 是视觉契约，[开发文档](../development/) 是日常流程。

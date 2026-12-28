@@ -5,6 +5,7 @@
 // ============================================
 
 .badge {
+    .animal-icon-slot();
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -14,6 +15,7 @@
 }
 
 .indicator {
+    .animal-icon-slot();
     // 定位位移抽成变量，让出场动画在「独立使用」下也能复用同一组 keyframes
     --badge-shift-x: 50%;
     --badge-shift-y: -50%;
@@ -28,8 +30,8 @@
     justify-content: center;
     transform: translate(var(--badge-shift-x), var(--badge-shift-y));
     transform-origin: 100% 0;
-    background: #fc736d;
-    color: #fff;
+    background: var(--animal-solid-red);
+    color: var(--animal-text-on-solid);
     font-family: inherit;
     font-weight: 700;
     line-height: 1;
@@ -98,63 +100,63 @@
 // ---------- Color ----------
 // 与 Card / Tag 同一调色板；浅色底（app-yellow / lime-green / yellow-green）换深色文字保证可读
 .color-app-red {
-    background: #fc736d;
-    color: #fff;
+    background: var(--animal-solid-red);
+    color: var(--animal-text-on-solid);
 }
 
 .color-app-pink {
-    background: #f8a6b2;
-    color: #fff;
+    background: var(--animal-solid-pink);
+    color: var(--animal-text-on-solid);
 }
 
 .color-app-orange {
-    background: #e59266;
-    color: #fff;
+    background: var(--animal-solid-orange);
+    color: var(--animal-text-on-solid);
 }
 
 .color-app-yellow {
-    background: #f7cd67;
-    color: #725d42;
+    background: var(--animal-solid-yellow);
+    color: var(--animal-text-on-yellow);
 }
 
 .color-app-teal {
-    background: #82d5bb;
-    color: #fff;
+    background: var(--animal-solid-teal);
+    color: var(--animal-text-on-solid);
 }
 
 .color-app-green {
-    background: #8ac68a;
-    color: #fff;
+    background: var(--animal-solid-green);
+    color: var(--animal-text-on-solid);
 }
 
 .color-app-blue {
-    background: #889df0;
-    color: #fff;
+    background: var(--animal-solid-blue);
+    color: var(--animal-text-on-solid);
 }
 
 .color-purple {
-    background: #b77dee;
-    color: #fff;
+    background: var(--animal-solid-purple);
+    color: var(--animal-text-on-solid);
 }
 
 .color-lime-green {
-    background: #d1da49;
-    color: #3d5a1a;
+    background: var(--animal-solid-lime);
+    color: var(--animal-on-lime);
 }
 
 .color-yellow-green {
-    background: #ecdf52;
-    color: #725d42;
+    background: var(--animal-solid-lemon);
+    color: var(--animal-text-on-yellow);
 }
 
 .color-brown {
-    background: #9a835a;
-    color: #fff;
+    background: var(--animal-solid-brown);
+    color: var(--animal-text-on-solid);
 }
 
 .color-warm-peach-pink {
-    background: #e18c6f;
-    color: #fff;
+    background: var(--animal-solid-peach);
+    color: var(--animal-text-on-solid);
 }
 
 // ---------- Motion ----------

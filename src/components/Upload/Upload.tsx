@@ -691,14 +691,14 @@ export const Upload: React.FC<UploadProps> = ({
         if (status === 'done') {
             return (
                 <span className={`${styles.statusIcon} ${styles.statusDone}`} aria-label="上传完成">
-                    <CheckIcon size={16} />
+                    <CheckIcon color="var(--animal-icon-color)" size={16} />
                 </span>
             );
         }
         if (status === 'error') {
             return (
                 <span className={`${styles.statusIcon} ${styles.statusError}`} aria-label="上传失败">
-                    <CloseIcon size={16} />
+                    <CloseIcon color="var(--animal-icon-color)" size={16} />
                 </span>
             );
         }
@@ -729,12 +729,12 @@ export const Upload: React.FC<UploadProps> = ({
                             {previewSrc(file) ? (
                                 <img className={styles.textThumbImg} src={previewSrc(file)} alt={file.name} />
                             ) : (
-                                <FileIcon size={18} />
+                                <FileIcon color="var(--animal-icon-color)" size={18} />
                             )}
                         </span>
                     ) : (
                         <span className={styles.fileIcon}>
-                            <FileIcon size={15} />
+                            <FileIcon color="var(--animal-icon-color)" size={15} />
                         </span>
                     )}
                     <div className={styles.fileDetails}>
@@ -755,7 +755,7 @@ export const Upload: React.FC<UploadProps> = ({
                             disabled={disabled}
                             onClick={() => openPreview(file)}
                         >
-                            <EyeIcon size={16} />
+                            <EyeIcon color="var(--animal-icon-color)" size={16} />
                         </button>
                     )}
                     {showRemoveIcon && (
@@ -766,7 +766,7 @@ export const Upload: React.FC<UploadProps> = ({
                             disabled={disabled}
                             onClick={() => void handleRemove(file)}
                         >
-                            <CloseIcon size={16} />
+                            <CloseIcon color="var(--animal-icon-color)" size={16} />
                         </button>
                     )}
                 </li>
@@ -799,7 +799,7 @@ export const Upload: React.FC<UploadProps> = ({
                                 />
                             ) : (
                                 <span className={styles.cardFileIcon}>
-                                    <FileIcon size={15} />
+                                    <FileIcon color="var(--animal-icon-color)" size={15} />
                                 </span>
                             )}
                             {status === 'uploading' && (
@@ -830,7 +830,7 @@ export const Upload: React.FC<UploadProps> = ({
                             )}
                             {status === 'error' && (
                                 <span className={styles.cardMask}>
-                                    <CloseIcon size={22} color="#e05a5a" />
+                                    <CloseIcon size={22} color="var(--animal-status-error)" />
                                 </span>
                             )}
                             {showPreviewIcon && canPreview(file) && (
@@ -841,7 +841,7 @@ export const Upload: React.FC<UploadProps> = ({
                                     disabled={disabled}
                                     onClick={() => openPreview(file)}
                                 >
-                                    <EyeIcon size={18} />
+                                    <EyeIcon color="var(--animal-icon-color)" size={18} />
                                 </button>
                             )}
                             {showRemoveIcon && (
@@ -852,7 +852,7 @@ export const Upload: React.FC<UploadProps> = ({
                                     disabled={disabled}
                                     onClick={() => void handleRemove(file)}
                                 >
-                                    <CloseIcon size={16} />
+                                    <CloseIcon color="var(--animal-icon-color)" size={16} />
                                 </button>
                             )}
                         </li>
@@ -867,7 +867,7 @@ export const Upload: React.FC<UploadProps> = ({
                     onClick={openFilePicker}
                     disabled={disabled}
                 >
-                    {children ?? <UploadIcon size={28} />}
+                    {children ?? <UploadIcon color="var(--animal-icon-color)" size={28} />}
                 </button>
             </li>
         </ul>
@@ -919,7 +919,7 @@ export const Upload: React.FC<UploadProps> = ({
                             {children ?? (
                                 <>
                                     <span className={styles.dragIcon}>
-                                        <UploadIcon size={16} />
+                                        <UploadIcon color="var(--animal-icon-color)" size={16} />
                                     </span>
                                     <span className={styles.dragText}>点击或拖拽文件到这里</span>
                                 </>
@@ -935,7 +935,7 @@ export const Upload: React.FC<UploadProps> = ({
                         >
                             {children ?? (
                                 <>
-                                    <UploadIcon size={18} />
+                                    <UploadIcon color="var(--animal-icon-color)" size={18} />
                                     <span>点击上传</span>
                                 </>
                             )}
@@ -969,7 +969,7 @@ export const Upload: React.FC<UploadProps> = ({
                         aria-label="关闭预览"
                         onClick={() => setPreviewTarget(null)}
                     >
-                        <CloseIcon size={24} />
+                        <CloseIcon color="var(--animal-icon-color)" size={24} />
                     </button>
                 </div>
             )}

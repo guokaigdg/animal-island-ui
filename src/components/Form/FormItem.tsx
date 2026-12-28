@@ -251,7 +251,7 @@ export const FormItem: React.FC<FormItemProps> = (props) => {
             >
                 {hasFeedback && computedStatus === 'error' ? (
                     <span className={styles[`${prefixCls}-feedback-icon`]}>
-                        <CloseIcon size={12} />
+                        <CloseIcon color="var(--animal-icon-color)" size={12} />
                     </span>
                 ) : null}
                 {showHelp}

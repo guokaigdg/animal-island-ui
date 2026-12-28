@@ -65,7 +65,7 @@ export const Button: React.FC<ButtonProps> = ({
         >
             {loading ? (
                 <span className={styles['btn-icon']} aria-hidden>
-                    <DonutIcon size={28} className={styles['btn-loading-icon']} />
+                    <DonutIcon color="var(--animal-icon-color)" size={28} className={styles['btn-loading-icon']} />
                 </span>
             ) : (
                 icon && <span className={styles['btn-icon']}>{icon}</span>

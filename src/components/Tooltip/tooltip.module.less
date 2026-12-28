@@ -3,8 +3,8 @@
 // ============================================
 @import '../../styles/variables.less';
 
-@tooltip-bg: rgb(247, 243, 223);
-@tooltip-border: #c4b89e;
+@tooltip-bg: @animal-tooltip-bg;
+@tooltip-border: @animal-tooltip-border;
 @tooltip-gap: 10px;
 @tooltip-arrow-size: 8px;
 @island-arrow-size: 10px;
@@ -26,8 +26,8 @@
     padding: 6px 12px;
     background: @tooltip-bg;
     border-radius: @border-radius-sm;
-    box-shadow: @shadow-base;
-    color: #725d42;
+    box-shadow: 0 3px 10px 0 var(--animal-shadow-base-color);
+    color: var(--animal-text-body);
     font-size: @font-size-sm;
     font-weight: 500;
     line-height: 1.5;

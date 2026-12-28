@@ -6,6 +6,7 @@
 
 import React, { useEffect, useState } from 'react';
 import classNames from 'classnames';
+import { usePortalTheme } from '../../theme/context';
 import styles from './notification.module.less';
 import type { NotificationItem } from './types';
 
@@ -57,6 +58,7 @@ const DEFAULT_ICONS: Record<NotificationItem['type'], React.ReactNode> = {
 };
 
 export const NotificationView: React.FC<NotificationViewProps> = ({ item, onRemove }) => {
+    const scope = usePortalTheme();
     // 同 key 更新保留视图，但替换 item。旧条目的退场不能延续到新条目上。
     const [closingItem, setClosingItem] = useState<NotificationItem | null>(null);
     const leaving = closingItem === item;
@@ -95,8 +97,9 @@ export const NotificationView: React.FC<NotificationViewProps> = ({ item, onRemo
 
     return (
         <div
+            {...scope}
             className={cls}
-            style={item.style}
+            style={scope.style ? { ...scope.style, ...item.style } : item.style}
             onClick={handleClick}
             // 命令式通知插入后没有焦点变化，必须由 live region 主动播报；
             // 错误用 assertive，其余用 polite。可点击通知保留 button 语义。

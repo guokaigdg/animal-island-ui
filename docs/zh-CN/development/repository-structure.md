@@ -37,12 +37,14 @@ npm run lint         # eslint .
 npm run lint:fix     # eslint . --fix
 npm run format       # prettier --write .
 npm run format:check # prettier --check .
+npm run tokens       # 从主题 Token 生成 Less 和 TypeScript 文件
+npm run check:tokens # 校验亮暗色板、生成文件和组件中的十六进制色值
 npm run check:docs   # 文档漂移检查（scripts/check-docs-sync.mjs）
 npm run typecheck    # tsc --noEmit
 npm run check:bundle # 校验构建产物：不打包 peer 依赖，且能被纯 Node ESM 导入
 npm run check:types  # 校验产出的 .d.ts 带显式扩展名，且在 Node ESM 下可解析
 npm run badges       # 重新生成覆盖率徽章并同步进两份 README
-npm run ci           # format:check + check:docs + lint + typecheck + test:run + build + check:bundle + check:types
+npm run ci           # format:check + check:tokens + check:docs + lint + typecheck + test:run + build + check:bundle + check:types
 npm run setup:hooks  # 把 git 指向 .githooks（由 prepare 自动执行）
 ```
 

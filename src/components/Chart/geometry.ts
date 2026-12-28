@@ -2,12 +2,21 @@ import type React from 'react';
 import type { ChartDataEvent, ChartProps, ChartCandle, ChartCandleFeature, ChartDatum } from './types';
 
 /** 默认岛屿数据色，与 Card/Tag 的薄荷、蜜桃、草绿、紫、黄保持同色系。 */
-export const CHART_COLORS = ['#19b7a7', '#e59266', '#8ac68a', '#b38ad3', '#e4b84f', '#7e9fc4', '#dc8c9e', '#9a835a'];
+export const CHART_COLORS = [
+    'var(--animal-chart-series-1)',
+    'var(--animal-chart-series-2)',
+    'var(--animal-chart-series-3)',
+    'var(--animal-chart-series-4)',
+    'var(--animal-chart-series-5)',
+    'var(--animal-chart-series-6)',
+    'var(--animal-chart-series-7)',
+    'var(--animal-chart-series-8)',
+];
 /** 边距设计的参考画布宽度；更窄时按比例收缩，避免绘图区宽度或雷达半径归零。 */
 export const CHART_REFERENCE_WIDTH = 280;
 /** K 线默认涨跌配色；调用方显式指定系列色或单点色时两者都被覆盖。 */
-export const CANDLE_RISING = '#dc7367';
-export const CANDLE_FALLING = '#3b9d85';
+export const CANDLE_RISING = 'var(--animal-chart-rising)';
+export const CANDLE_FALLING = 'var(--animal-chart-falling)';
 const MA_PERIOD = 5;
 const volumeFormatter = new Intl.NumberFormat('zh-CN', { notation: 'compact', maximumSignificantDigits: 4 });
 /** 以数据项为图例的类型，其余类型以系列为图例。 */

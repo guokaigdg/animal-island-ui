@@ -30,23 +30,7 @@ Keep the two configs in sync; a divergence makes tests assert against class name
 
 ## Design Tokens
 
-There are two token systems and they are not interchangeable:
-
-1. **Less compile-time variables** (`src/styles/variables.less`, `@` prefix): `@primary-color`, `@text-color`,
-   `@bg-color`, `@border-radius-base`, `@motion-ease`, `@height-base`, … These are substituted with literals at build
-   time and do not exist at runtime.
-2. **Runtime CSS custom properties** (`src/styles/themes/default.less`, `--animal-` prefix): `--animal-primary-color`,
-   `--animal-text-color`, `--animal-spacing-sm`, `--animal-font-family`, `--animal-shadow-sm`, … Component
-   `.module.less` files reference them through `var(--animal-*)`, and consumers can override them.
-
-Prefer `var(--animal-*)` in component styles so downstream theming works. Reach for Less variables only when the value
-must participate in compile-time computation (arithmetic, `darken()`, mixins).
-
-The values themselves are defined in [../design-system/design-tokens.md](../design-system/design-tokens.md) — do not
-restate them in code comments or other docs.
-
-`src/styles/index.less` is the global style entry (`fonts.less` + `themes/default.less` + `reset.less`); how it becomes
-the published stylesheet is covered in [build-and-release.md](./build-and-release.md).
+Use [semantic colors and component overrides](../design-system/themes.md) for theme-dependent paint. Less handles layout calculations and legacy light values. `npm run tokens` generates the color mixins, component fallbacks and TypeScript names from `src/tokens/`. The CSS entry is `src/styles/index.less`.
 
 ## Formatting and Linting
 

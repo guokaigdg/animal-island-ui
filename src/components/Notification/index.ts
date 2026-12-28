@@ -1,5 +1,6 @@
 export {
     Notification,
+    useNotification,
     notificationOpen,
     notificationDestroy,
     NOTIFICATION_DEFAULT_DURATION,

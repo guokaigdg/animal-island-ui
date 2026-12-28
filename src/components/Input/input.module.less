@@ -4,28 +4,29 @@
 
 // ---------- Wrapper ----------
 .wrapper {
+    .animal-control-outline();
     display: inline-flex;
     align-items: center;
     width: 100%;
-    background: #fffdf7;
+    background: @animal-input-bg;
     border-radius: 50px;
     transition: all var(--animal-motion-duration-base) var(--animal-motion-ease);
-    box-shadow: 0 3px 0 0 #d4c9b4;
+    box-shadow: 0 3px 0 0 @animal-input-shadow;
 
     &:hover:not(.wrapper-disabled) {
-        box-shadow: 0 3px 0 0 #c4b89e;
+        box-shadow: 0 3px 0 0 var(--animal-shadow-input-hover);
     }
 }
 
 .wrapper-disabled {
-    background: #ece8dc;
+    background: var(--animal-bg-disabled);
     box-shadow: none;
     opacity: 0.6;
     cursor: not-allowed;
 
     .input {
         cursor: not-allowed;
-        color: #c4b89e;
+        color: var(--animal-text-subdued);
     }
 }
 
@@ -45,7 +46,7 @@
     border-radius: 40px;
 
     &:not(.wrapper-no-shadow) {
-        box-shadow: 0 2px 0 0 #d4c9b4;
+        box-shadow: 0 2px 0 0 @animal-input-shadow;
     }
 }
 
@@ -62,7 +63,7 @@
     border-radius: 50px;
 
     &:not(.wrapper-no-shadow) {
-        box-shadow: 0 4px 0 0 #d4c9b4;
+        box-shadow: 0 4px 0 0 @animal-input-shadow;
     }
 }
 
@@ -91,7 +92,7 @@
     border: none;
     outline: none;
     background: transparent;
-    color: #794f3f;
+    color: @animal-input-text;
     font-size: inherit;
     font-family: var(--animal-font-family);
     font-weight: 500;
@@ -99,16 +100,17 @@
     letter-spacing: 0.01em;
 
     &::placeholder {
-        color: #c4b89e;
+        color: @animal-input-placeholder;
         font-weight: 400;
     }
 }
 
 .prefix,
 .suffix {
+    .animal-icon-slot();
     display: inline-flex;
     align-items: center;
-    color: #a0936e;
+    color: var(--animal-text-placeholder);
     flex-shrink: 0;
     font-size: 1em;
 }
@@ -129,7 +131,7 @@
     height: 20px;
     margin-left: 4px;
     padding: 0;
-    color: #c4b89e;
+    color: var(--animal-text-subdued);
     font-size: 13px;
     font-weight: 700;
     cursor: pointer;
@@ -139,12 +141,12 @@
     transition: all var(--animal-motion-duration-fast);
 
     &:hover {
-        color: #725d42;
-        background: rgba(114, 93, 66, 0.1);
+        color: var(--animal-text-body);
+        background: var(--animal-action-subtle);
     }
 
     &:focus-visible {
-        outline: 2px solid #725d42;
+        outline: 2px solid var(--animal-text-body);
         outline-offset: 1px;
     }
 }

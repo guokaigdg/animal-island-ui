@@ -1,5 +1,7 @@
 # CSS Variables
 
+For the installed library use the [theme API](./themes.md). The standalone template below uses its own shorthand.
+
 When re-implementing the style without depending on the component library, declare the following variables on `:root`:
 
 ```css

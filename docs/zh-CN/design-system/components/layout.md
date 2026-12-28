@@ -1,5 +1,7 @@
 # 布局组件 —— 精确样式规范
 
+[主题行为](../themes.md) · Card 的纯色和纹理搭配各自的文字色。Title 的正面、背层和折角分别配色。暗色模式下，当前标签的圆点与标签文字同色，Carousel 指示点使用半透明深色底。下文色值用于亮色模式。
+
 布局与结构类组件 Card、Title、Divider、Background、Collapse、Tabs 的像素级样式规范。
 
 ## Card

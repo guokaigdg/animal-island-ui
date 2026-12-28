@@ -3,7 +3,7 @@
 // ============================================
 @import '../../styles/variables.less';
 
-@splash-color: @primary-color;
+@splash-color: var(--animal-accent);
 
 .checkboxGroup {
     display: flex;
@@ -79,13 +79,13 @@
         left: 0;
         width: var(--cbx-size);
         height: var(--cbx-size);
-        border: 2px solid #c4b89e;
+        border: 2px solid var(--animal-border-control);
         border-radius: 50%;
-        background: rgb(247, 243, 223);
+        background: var(--animal-bg-surface);
         transition: border-color @motion-duration-base @motion-ease;
 
         &:focus-visible {
-            outline: 2px solid @focus-yellow;
+            outline: 2px solid var(--animal-status-warning);
             outline-offset: 2px;
         }
     }
@@ -114,7 +114,7 @@
         pointer-events: none;
 
         path {
-            stroke: #fff;
+            stroke: var(--animal-text-on-accent);
             stroke-width: 3;
             stroke-linecap: round;
             stroke-linejoin: round;
@@ -126,7 +126,7 @@
     }
 
     input:checked {
-        border-color: @primary-color-active;
+        border-color: var(--animal-accent-active);
     }
 
     input:checked ~ .splash {
@@ -140,20 +140,20 @@
 
 // ---------- Label ----------
 .label {
-    color: #725d42;
+    color: var(--animal-text-body);
     font-weight: 500;
     letter-spacing: 0.01em;
     transition: color @motion-duration-fast;
 }
 
 .checked .label {
-    color: #794f27;
+    color: var(--animal-text-heading);
 }
 
 // ---------- Checked ----------
 .checked {
     .cbx input {
-        background: @primary-color;
+        background: var(--animal-accent);
     }
 }
 
@@ -163,8 +163,8 @@
     opacity: 0.55;
 
     .cbx input {
-        background: #f0ece2;
-        border-color: #d4c9b4;
+        background: var(--animal-surface-disabled);
+        border-color: var(--animal-border-tile);
     }
 
     .cbx input:checked ~ .splash {
@@ -172,11 +172,11 @@
     }
 
     .cbx .check path {
-        stroke: #c4b89e;
+        stroke: var(--animal-text-subdued);
     }
 
     .label {
-        color: #c4b89e;
+        color: var(--animal-text-subdued);
     }
 }
 

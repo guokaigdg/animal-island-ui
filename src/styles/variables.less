@@ -3,42 +3,31 @@
 // Inspired by natural & pastoral aesthetics
 // ============================================
 
-// ---------- Color Palette ----------
-@primary-color: #19c8b9;
-@primary-color-hover: #3dd4c6;
-@primary-color-active: #50b9ab;
-@primary-color-bg: #e6f9f6;
+@import './themes/tokens.less';
 
-@success-color: #6fba2c;
-@success-color-hover: #85cc45;
-@success-color-active: #5a9e1e;
+// 仅匹配图标插槽内 naive-icons 的默认 SVG。自定义描边、非图标 SVG 和插画保持原样。
+.animal-icon-slot() {
+    > :where(svg[viewBox='0 0 48 48'][stroke='#2A2A2A'][stroke-linecap='round'][stroke-linejoin='round']) {
+        stroke: var(--animal-icon-color);
 
-@warning-color: #f5c31c;
-@warning-color-hover: #f7d04a;
-@warning-color-active: #dba90e;
+        :where([stroke='#2A2A2A']) {
+            stroke: inherit;
+        }
+    }
+}
 
-@error-color: #e05a5a;
-@error-color-hover: #e87878;
-@error-color-active: #c94444;
+.animal-control-outline() {
+    // revert 会连宿主定义的 :focus-visible 一起丢弃，亮色只撤销这一层。
+    @layer animal-controls {
+        outline: var(--animal-control-rest-outline, revert-layer);
+        outline-offset: var(--animal-control-rest-offset, revert-layer);
 
-// ---------- Neutral ----------
-@text-color: #794f27;
-@text-color-secondary: #9f927d;
-@text-color-disabled: #c4b89e;
-
-@focus-yellow: @warning-color;
-
-@border-color: #dcd8d1;
-@border-color-hover: #827157;
-@border-color-light: #e8e2d6;
-@shadow-color-light: rgba(61, 52, 40, 0.08);
-
-@bg-color: #f8f8f0;
-@bg-color-secondary: #f0e8d8;
-@bg-color-disabled: #f0ece2;
-
-// ---------- Overlay ----------
-@mask-bg: rgba(0, 0, 0, 0.35);
+        &:focus-within {
+            outline: var(--animal-control-focus-outline, revert-layer);
+            outline-offset: var(--animal-control-focus-offset, revert-layer);
+        }
+    }
+}
 
 // ---------- Typography ----------
 // 字体栈策略：

@@ -6,6 +6,7 @@ import { ChartTooltip } from './ChartTooltip';
 import { ChartCanvas } from './ChartCanvas';
 import { CandleToolbar } from './CandleToolbar';
 import { useCandleDrawing } from './useCandleDrawing';
+import { readChartPalette, useChartPalette } from './useChartPalette';
 import { CANDLE_FEATURES, interactionKey, nearestMark, relatedMarks, SHARED_TYPES } from './interaction';
 import { cartesianScene } from './Cartesian';
 import { gaugeScene, pieScene, radarScene } from './Polar';
@@ -284,6 +285,10 @@ export const Chart: React.FC<ChartProps> = ({
         setFocusedKey(null);
         setSelectedKey(null);
     };
+    const usesDefaultColor = (point: DataPoint) =>
+        point.customColor === undefined && (type === 'candle' || colors === CHART_COLORS || !colors.length);
+    const needsPalette = Boolean(tooltipOptions.render && related.some(({ point }) => usesDefaultColor(point)));
+    const palette = useChartPalette(viewport, needsPalette);
     /** 保持原数据点击回调，同时允许再次激活同一点解除锁定。 */
     const activate = (mark: ChartMark) => {
         const key = interactionKey(mark);
@@ -291,7 +296,11 @@ export const Chart: React.FC<ChartProps> = ({
         cancelPointer();
         setActiveKey(key);
         if (selectable) setSelectedKey(selectedKey === key ? null : key);
-        onDataClick?.(mark.point);
+        if (onDataClick) {
+            const { point } = mark;
+            const color = usesDefaultColor(point) && readChartPalette(viewport.current).get(point.color);
+            onDataClick(color ? { ...point, color } : point);
+        }
     };
     /** 图例联动优先突出整个系列；读数时仅突出当前对比组。 */
     const muted = (mark: ChartMark) => {
@@ -302,31 +311,37 @@ export const Chart: React.FC<ChartProps> = ({
         return Boolean(active && !relatedKeys.has(mark.key));
     };
     const total = useMemo(() => scene.marks.reduce((sum, mark) => sum + Math.max(0, mark.point.value), 0), [scene]);
-    const tooltipContext: ChartTooltipContext | undefined = active
-        ? {
-              type,
-              name:
-                  type === 'time'
-                      ? (xFormatter?.(active.point.x) ?? dayjs(active.point.x).format('YYYY-MM-DD HH:mm:ss'))
-                      : active.point.name,
-              locked: Boolean(selected),
-              items: related.map((mark) => {
-                  const index = scene.marks.indexOf(mark);
-                  const first = scene.marks[0]?.point.value ?? 0;
-                  const previous = scene.marks[index - 1]?.point.value ?? 0;
-                  const denominator = type === 'funnel' ? first : total;
-                  return {
-                      ...mark.point,
-                      formattedValue: describe(mark.point),
-                      percentage:
-                          ['pie', 'ring', 'rose', 'funnel'].includes(type) && denominator > 0
-                              ? (mark.point.value / denominator) * 100
-                              : undefined,
-                      conversion: type === 'funnel' && previous > 0 ? (mark.point.value / previous) * 100 : undefined,
-                  };
-              }),
-          }
-        : undefined;
+    const tooltipContext: ChartTooltipContext | undefined =
+        active && (!needsPalette || palette)
+            ? {
+                  type,
+                  name:
+                      type === 'time'
+                          ? (xFormatter?.(active.point.x) ?? dayjs(active.point.x).format('YYYY-MM-DD HH:mm:ss'))
+                          : active.point.name,
+                  locked: Boolean(selected),
+                  items: related.map((mark) => {
+                      const index = scene.marks.indexOf(mark);
+                      const first = scene.marks[0]?.point.value ?? 0;
+                      const previous = scene.marks[index - 1]?.point.value ?? 0;
+                      const denominator = type === 'funnel' ? first : total;
+                      return {
+                          ...mark.point,
+                          color:
+                              needsPalette && usesDefaultColor(mark.point)
+                                  ? (palette?.get(mark.point.color) ?? mark.point.color)
+                                  : mark.point.color,
+                          formattedValue: describe(mark.point),
+                          percentage:
+                              ['pie', 'ring', 'rose', 'funnel'].includes(type) && denominator > 0
+                                  ? (mark.point.value / denominator) * 100
+                                  : undefined,
+                          conversion:
+                              type === 'funnel' && previous > 0 ? (mark.point.value / previous) * 100 : undefined,
+                      };
+                  }),
+              }
+            : undefined;
     const tooltipContent =
         tooltipContext &&
         (tooltipOptions.render ? (

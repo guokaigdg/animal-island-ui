@@ -79,7 +79,7 @@ export function useCandleDrawing({ enabled, plot, series, categories, format = S
         <div className={styles.tools} role="group" aria-label="趋势线工具">
             <Button
                 size="small"
-                icon={<PencilIcon size={15} />}
+                icon={<PencilIcon color="var(--animal-icon-color)" size={15} />}
                 disabled={!available}
                 onClick={(event) => {
                     trigger.current = event.currentTarget;
@@ -91,7 +91,7 @@ export function useCandleDrawing({ enabled, plot, series, categories, format = S
             <Button
                 type="text"
                 size="small"
-                icon={<UndoIcon size={15} />}
+                icon={<UndoIcon color="var(--animal-icon-color)" size={15} />}
                 disabled={active || lines.length === 0}
                 onClick={() => setLines((current) => current.slice(0, -1))}
             >

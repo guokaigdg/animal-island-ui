@@ -89,7 +89,7 @@ export interface ChartProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
     /** 首次绘制的时长（毫秒），默认 800；0 跳过入场动画，优先于指针和圆弧的时长配置 */
     entryDuration?: number;
     /** 数据点击/Enter/Space 回调 */
-    onDataClick?: (event: ChartDataEvent) => void;
+    onDataClick?: (event: ChartDataEvent & { color: string }) => void;
 }
 ```
 

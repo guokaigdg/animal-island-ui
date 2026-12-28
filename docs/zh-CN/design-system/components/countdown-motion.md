@@ -1,5 +1,7 @@
 # Countdown 抖动
 
+[主题行为](../themes.md) · 数字块与提醒色跟随主题，显式提醒色优先。下文色值用于亮色模式。
+
 源码：`src/components/Countdown/Countdown.tsx`、`motion.ts` 和 `countdown.module.less`。基础布局、数字滚动与颜色提醒仍见 [feedback.md](feedback.md)。包含默认值的完整嵌套声明见[公开抖动参考](https://github.com/guokaigdg/animal-island-ui/blob/main/skills/animal-island-ui-style/references/components/countdown-motion.md)。
 
 # 配置

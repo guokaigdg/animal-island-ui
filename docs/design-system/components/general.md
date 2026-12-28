@@ -1,5 +1,7 @@
 # General — pixel spec
 
+[Theme behavior](../themes.md) · Button keeps the same depth and travel in both modes. Loading buttons with a solid fill and solid danger buttons use `--animal-icon-on-accent`. Transparent primary ghost buttons keep the default icon color while loading. Use the primary face, text and solid shadow overrides together. Color literals below describe light mode.
+
 Pixel-level styling for the general-purpose components: Button, Icon, Typewriter and Cursor.
 
 ## Button

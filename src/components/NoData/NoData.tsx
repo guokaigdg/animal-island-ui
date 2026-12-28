@@ -32,7 +32,7 @@ const EmptyBoxIcon = (Icons as { NoDataIcon?: typeof Icons.InboxIcon }).NoDataIc
 
 const NoDataArtwork: React.FC<{ variant: NoDataVariant }> = ({ variant }) => {
     const Artwork = variant === 'search' ? Icons.SearchIcon : EmptyBoxIcon;
-    return <Artwork className={styles.sceneIcon} />;
+    return <Artwork color="var(--animal-icon-color)" className={styles.sceneIcon} />;
 };
 
 NoDataArtwork.displayName = 'NoDataArtwork';

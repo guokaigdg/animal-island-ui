@@ -9,8 +9,8 @@
     min-width: 52px;
     height: 28px;
     padding: 0;
-    background: #d4c9b4;
-    border: 2.5px solid #c4b89e;
+    background: var(--animal-switch-off);
+    border: 2.5px solid var(--animal-border-control);
     border-radius: 50px;
     cursor: pointer;
     transition: all var(--animal-motion-duration-base) var(--animal-motion-ease);
@@ -18,24 +18,24 @@
     box-shadow: inset 0 2px 4px rgba(114, 93, 66, 0.15);
 
     &:hover:not(.switch-disabled) {
-        border-color: #a89878;
+        border-color: var(--animal-switch-track);
     }
 
     &:focus-visible {
-        outline: 2px solid #ffcc00;
+        outline: 2px solid var(--animal-focus-ring);
         outline-offset: 2px;
     }
 }
 
 // ---------- Checked ----------
 .switch-checked {
-    background: #86d67a;
-    border-color: #6fba2c;
+    background: var(--animal-switch-checked);
+    border-color: var(--animal-switch-checked-border);
     box-shadow: inset 0 2px 4px rgba(90, 158, 30, 0.2);
 
     &:hover:not(.switch-disabled) {
-        border-color: #5a9e1e;
-        background: #7ccc70;
+        border-color: var(--animal-switch-checked-border-hover);
+        background: var(--animal-switch-checked-hover);
     }
 }
 
@@ -72,8 +72,8 @@
     left: 2px;
     width: 21px;
     height: 21px;
-    background: rgb(247, 243, 223);
-    border: 2.5px solid #c4b89e;
+    background: var(--animal-switch-knob);
+    border: 2.5px solid var(--animal-border-control);
     border-radius: 50%;
     transition: all var(--animal-motion-duration-base) var(--animal-motion-ease);
     display: flex;
@@ -83,7 +83,8 @@
 
 .switch-checked .handle {
     left: calc(100% - 24px);
-    border-color: #6fba2c;
+    background: var(--animal-switch-knob-checked);
+    border-color: var(--animal-switch-checked-border);
 }
 
 // ---------- Inner Text ----------
@@ -92,7 +93,7 @@
     padding: 0 8px 0 28px;
     font-size: 11px;
     font-weight: 700;
-    color: #fff;
+    color: var(--animal-switch-off-label);
     white-space: nowrap;
     line-height: 1;
     text-shadow: 0 1px 1px rgba(0, 0, 0, 0.1);
@@ -100,6 +101,7 @@
 }
 
 .switch-checked .inner {
+    color: var(--animal-text-on-switch);
     padding: 0 28px 0 8px;
 }
 
@@ -122,14 +124,14 @@
     display: inline-block;
     width: 11px;
     height: 11px;
-    border: 2px solid #6fba2c;
+    border: 2px solid var(--animal-switch-spinner-checked);
     border-right-color: transparent;
     border-radius: 50%;
     animation: animal-spin 0.6s linear infinite;
 }
 
 .switch:not(.switch-checked) .spinner {
-    border-color: #a89878;
+    border-color: var(--animal-switch-spinner);
     border-right-color: transparent;
 }
 

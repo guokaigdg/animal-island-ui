@@ -1,5 +1,7 @@
 # 表单控件 —— 精确样式规范
 
+[主题行为](../themes.md) · 暗色输入框与选择器的描边位于胶囊内部，聚焦时移到外侧。勾选标记使用强调色表面对应的前景色。亮色模式下 Input、DatePicker 和 TimePicker 保留宿主页面的焦点样式和浏览器默认的键盘焦点行为。相邻月份的可选日期使用 `--animal-picker-outside`。下文色值用于亮色模式。
+
 可交互录入类控件 Input、Switch、Checkbox、Radio、Select 的像素级样式规范。
 
 ## Input
@@ -77,6 +79,8 @@ background: rgba(114, 93, 66, 0.1);
 ```
 
 ## Switch
+
+暗色模式下，两种尺寸的滑块和文字均为奶油色（`#fff3de`）。关闭时轨道为暖棕色（`#544738`），开启时为深玉绿色（`#186048`），搭配薄荷色描边（`#61d4b7`）。悬停时开启轨道变为 `#2a6b5a`。加载指示器随开关状态使用深棕色或深玉绿色，键盘焦点沿用金色外框。
 
 **默认尺寸：**
 
@@ -523,7 +527,7 @@ gap: var(--rate-gap); /* 按尺寸 4 / 6 / 8px */
     /* hover::before：10px #f5a623 的三角游标从左侧滑入 */
 }
 .selectOptionPillBar {
-    /* 选中标记：height 14px，margin 0 20px，background #ffcc00，opacity 0.3，radius 7px */
+    /* 选中标记：height 14px，margin 0 20px，background var(--animal-menu-marker)，radius 7px */
 }
 .selectNotFound {
     padding: 10px 14px;

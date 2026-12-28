@@ -16,7 +16,7 @@
     position: relative;
     overflow: hidden;
     min-height: 180px;
-    background: rgb(247, 243, 223);
+    background: var(--animal-bg-surface);
     border-radius: 20px;
 }
 
@@ -50,9 +50,9 @@
     width: 42px;
     height: 42px;
     padding: 0;
-    border: 1.5px solid rgba(121, 79, 39, 0.16);
+    border: 1.5px solid var(--animal-shadow-card);
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.92);
+    background: var(--animal-carousel-control);
     color: var(--animal-text-color, #794f27);
     cursor: pointer;
     transform: translateY(-50%);
@@ -118,7 +118,7 @@
     gap: 2px;
     padding: 7px 10px;
     border-radius: 50px;
-    background: rgba(255, 255, 255, 0.85);
+    background: var(--animal-carousel-dot);
     transform: translateX(-50%);
 }
 
@@ -142,7 +142,7 @@
     width: 10px;
     height: 10px;
     border-radius: 50px;
-    background: #d4c9b4;
+    background: var(--animal-indicator);
     transform: translate(-50%, -50%);
     transition: all var(--animal-motion-duration-base, 0.2s) var(--animal-motion-ease, cubic-bezier(0.4, 0, 0.2, 1));
 }
@@ -160,9 +160,9 @@
     min-width: 58px;
     height: 32px;
     padding: 0 12px;
-    border: 1.5px solid rgba(121, 79, 39, 0.16);
+    border: 1.5px solid var(--animal-shadow-card);
     border-radius: 50px;
-    background: rgba(255, 255, 255, 0.92);
+    background: var(--animal-carousel-control);
     color: var(--animal-text-color, #794f27);
     font-family: inherit;
     font-size: 12px;

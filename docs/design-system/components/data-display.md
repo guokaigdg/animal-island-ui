@@ -1,5 +1,7 @@
 # Data display — pixel spec
 
+[Theme behavior](../themes.md) · Text, borders, table surfaces and selected states use semantic colors. Calendar uses `--animal-picker-outside` for adjacent months. Code panels keep their syntax hues. Color literals below describe light mode.
+
 Exact values for the components that present content: Table, Pagination, CodeBlock, Tag, Badge, Image, Avatar, CountUp and Calendar.
 
 ## Table (dashed row rules, solid hover)
@@ -135,7 +137,7 @@ The styles in `src/components/Pagination/pagination.module.less` give the circul
 }
 .sizeOption { min-width: 108px; padding: 8px 26px; font-size: 13px; font-weight: 500; }
 .sizeOption:hover, .sizeOptionActive { font-weight: 700; }
-.sizeOptionActive::after { height: 14px; background: #ffcc00; border-radius: 7px; opacity: 0.3; }
+.sizeOptionActive::after { height: 14px; background: var(--animal-menu-marker); border-radius: 7px; }
 
 // Quick jumper input (showQuickJumper)
 .jumperInput {
@@ -622,9 +624,9 @@ Source: `src/components/Avatar/avatar.module.less`. A `<span>` that shows either
 .placeholder { border: 2px solid var(--animal-bg-color); }
 ```
 
-**Text/icon placeholder** — content colour is the teal primary on a light-teal primary-bg; the 2px `--animal-bg-color` (#f8f8f0) border gives the "sticker" separation. Font size per preset is 14 / 16 / 20px; for numeric sizes it derives as `max(12, round(size * 0.4))`. **`gap` auto-shrink**: after mount the `.string` width is measured and, when it exceeds `size - gap * 2`, the font scales down by that ratio (`useLayoutEffect` → `setScale`) — text avatars only. Passing a naive-icons component as `children` (element type is a function component) creates an icon avatar that shares the `icon` rendering path (no shrink measurement); string/number children are text avatars.
+**Text/icon placeholder** — text uses the primary color and default icon strokes use `--animal-icon-color` on the primary-bg surface; the 2px `--animal-bg-color` (#f8f8f0) border gives the "sticker" separation. Font size per preset is 14 / 16 / 20px; for numeric sizes it derives as `max(12, round(size * 0.4))`. **`gap` auto-shrink**: after mount the `.string` width is measured and, when it exceeds `size - gap * 2`, the font scales down by that ratio (`useLayoutEffect` → `setScale`) — text avatars only. When the first child is a plain function component, Avatar renders that child alone as the icon. A single naive-icons child, including a `forwardRef` or `memo` component, uses the same rendering path as `icon` and skips text measurement. Strings, numbers and text wrapped in `memo` or `forwardRef` keep text semantics.
 
-**Image loading** — an `<img>` fills the box (`object-fit: cover`, no padding). On `error` the component re-renders the placeholder (icon, defaulting to the naive-icons `UserIcon`, or `children`) unless `onError` returns `false`. `src` change resets the load state. The img carries `alt` when provided, `alt=""` (decorative) otherwise; the bare default icon exposes `role="img"` + `aria-label="avatar"`.
+**Image loading** — an `<img>` fills the box (`object-fit: cover`, no padding). On `error` the component re-renders the placeholder (icon, defaulting to the naive-icons `UserIcon`, or `children`) unless `onError` returns `false`. `src` change resets the load state. The img carries `alt` when provided, `alt=""` (decorative) otherwise; icon avatars expose `role="img"` and default to `aria-label="avatar"` unless overridden.
 
 **Avatar.Group** — `display: inline-flex` on a `.group` wrapper; avatars overlap via `margin-left: calc(-1 * var(--avatar-group-gap))` with the gap variable set inline from the `gap` prop (default 8px). Each avatar keeps a 2px `--animal-bg-color` ring so the overlap reads as deliberate stacking, not clipping. `maxCount` slices children and renders a `+N` pill (`styles.avatar` + `placeholder`, style overridable via `maxStyle`); group-level `size`/`shape` are cloned into children that don't set their own. `Avatar.Group` also works as a static property on `Avatar` (convenience alias).
 

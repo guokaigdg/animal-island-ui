@@ -36,9 +36,62 @@ describe('Avatar', () => {
         expect(wrapper?.getAttribute('style')).toBeNull();
     });
 
+    it('keeps the first function component as the icon when followed by text', () => {
+        const Fish = () => <svg aria-hidden="true" data-testid="fish" />;
+        render(
+            <Avatar>
+                <Fish />
+                Alex
+            </Avatar>
+        );
+        expect(screen.getByRole('img', { name: 'avatar' })).toContainElement(screen.getByTestId('fish'));
+        expect(screen.queryByText('Alex')).not.toBeInTheDocument();
+    });
+
     it('renders a custom icon node as the placeholder content', () => {
         render(<Avatar icon={<UserIcon data-testid="custom-icon" />} />);
         expect(screen.getByTestId('custom-icon')).toBeInTheDocument();
+    });
+
+    it('真实 naive-icons 的 forwardRef 子元素与 icon 属性具有相同的头像语义', () => {
+        const MemoIcon = React.memo(UserIcon);
+        render(
+            <>
+                <Avatar>
+                    <UserIcon />
+                </Avatar>
+                <Avatar icon={<UserIcon />} />
+                <Avatar>
+                    <MemoIcon />
+                </Avatar>
+                <Avatar aria-label="岛民">
+                    <UserIcon />
+                </Avatar>
+            </>
+        );
+        expect(screen.getAllByRole('img', { name: 'avatar' })).toHaveLength(3);
+        expect(screen.getByRole('img', { name: '岛民' })).toBeVisible();
+    });
+
+    it('keeps memo and forwardRef text children accessible as text', () => {
+        const Name = React.memo(() => <span>ADA</span>);
+        Name.displayName = 'Name';
+        const Initials = React.forwardRef<HTMLSpanElement>((_, ref) => <span ref={ref}>Kai</span>);
+        Initials.displayName = 'Initials';
+        render(
+            <>
+                <Avatar>
+                    <Name />
+                </Avatar>
+                <Avatar>
+                    <Initials />
+                </Avatar>
+                <Avatar>{false}</Avatar>
+            </>
+        );
+        expect(screen.getByText('ADA')).toBeVisible();
+        expect(screen.getByText('Kai')).toBeVisible();
+        expect(screen.queryByRole('img')).not.toBeInTheDocument();
     });
 
     it('applies the numeric size to width/height', () => {

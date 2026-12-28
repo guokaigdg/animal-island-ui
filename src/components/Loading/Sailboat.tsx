@@ -49,7 +49,7 @@ export const Sailboat: React.FC = () => {
             viewBox="0 0 48 48"
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
-            stroke="#2A2A2A"
+            stroke="var(--animal-icon-color)"
             strokeWidth="3.5"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -69,7 +69,7 @@ export const Sailboat: React.FC = () => {
                 <g className={styles.boat}>
                     <path d="M22.08 9.64 L 22.08 27.83 L 9.64 27.83 Z" fill="#E76F51" />
                     <path d="M25.92 6.76 L 25.92 27.83 L 39.32 27.83 Z" fill="#FAEDCD" />
-                    <path d="M24 4.85 L 24 29.75" stroke="#2A2A2A" strokeWidth="3" />
+                    <path d="M24 4.85 L 24 29.75" strokeWidth="3" />
                     <path d="M7.72 31.66 L 40.28 31.66 L 35.49 39.32 L 12.51 39.32 Z" fill="#8B5E3C" />
                     <circle cx="29.75" cy="17.3" r="1.53" fill="#E76F51" stroke="none" />
                 </g>

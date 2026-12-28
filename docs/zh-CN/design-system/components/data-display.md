@@ -1,5 +1,7 @@
 # Data display — 精确样式规范
 
+[主题行为](../themes.md) · 文字、边框、表格表面与选中态采用语义色。Calendar 中相邻月份的日期使用 `--animal-picker-outside`。代码面板保留语法高亮色相。下文色值用于亮色模式。
+
 承载内容展示的组件：Table、Pagination、CodeBlock、Tag、Badge、Image、Avatar、CountUp、Calendar 的精确取值
 
 ## Table（虚线行分隔，纯色 hover）
@@ -135,7 +137,7 @@ padding: 10px 16px 8px;
 }
 .sizeOption { min-width: 108px; padding: 8px 26px; font-size: 13px; font-weight: 500; }
 .sizeOption:hover, .sizeOptionActive { font-weight: 700; }
-.sizeOptionActive::after { height: 14px; background: #ffcc00; border-radius: 7px; opacity: 0.3; }
+.sizeOptionActive::after { height: 14px; background: var(--animal-menu-marker); border-radius: 7px; }
 
 // 快速跳转输入框（showQuickJumper）
 .jumperInput {
@@ -622,9 +624,9 @@ stampYear?: string; // 发行年份，如「2026」 — 右上角照片上
 .placeholder { border: 2px solid var(--animal-bg-color); }
 ```
 
-**文字 / 图标占位** —— 内容为青绿主色，落在浅青 primary-bg 上；2px `--animal-bg-color`（#f8f8f0）描边形成「贴纸」分离感。预设字号 14 / 16 / 20px；数字尺寸按 `max(12, round(size * 0.4))` 推导。**`gap` 自动缩小**：挂载后测量 `.string` 宽度，超过 `size - gap * 2` 时按比例缩小字号（`useLayoutEffect` → `setScale`）——仅文字头像。将 naive-icons 图标组件作为 `children`（元素 type 为函数组件）会创建图标头像，与 `icon` 走同一渲染路径（不参与缩小测量）；字符串 / 数字 children 为文字头像。
+**文字 / 图标占位** —— 文字使用主色，默认图标描边使用 `--animal-icon-color`，底色为 primary-bg；2px `--animal-bg-color`（#f8f8f0）描边形成「贴纸」分离感。预设字号 14 / 16 / 20px；数字尺寸按 `max(12, round(size * 0.4))` 推导。**`gap` 自动缩小**：挂载后测量 `.string` 宽度，超过 `size - gap * 2` 时按比例缩小字号（`useLayoutEffect` → `setScale`）——仅文字头像。若首个子元素是普通函数组件，Avatar 只将该元素作为图标显示。单个 naive-icons 子元素（包括 `forwardRef`、`memo` 组件）与 `icon` 使用相同的图标渲染路径，跳过文字测量。字符串、数字以及使用 `memo` 或 `forwardRef` 包装的文字保留文本语义。
 
-**图片加载** —— `<img>` 铺满（`object-fit: cover`，无内边距）。`error` 时重渲染为占位（图标，缺省 naive-icons `UserIcon`，或 `children`），除非 `onError` 返回 `false`。`src` 变化重置加载状态。img 带 `alt`（缺省 `alt=""` 为装饰性图片）；纯默认图标暴露 `role="img"` + `aria-label="avatar"`。
+**图片加载** —— `<img>` 铺满（`object-fit: cover`，无内边距）。`error` 时重渲染为占位（图标，缺省 naive-icons `UserIcon`，或 `children`），除非 `onError` 返回 `false`。`src` 变化重置加载状态。img 带 `alt`（缺省 `alt=""` 为装饰性图片）；图标头像使用 `role="img"`，默认的 `aria-label="avatar"` 可由调用方覆盖。
 
 **Avatar.Group** —— `.group` 外壳 `display: inline-flex`；头像通过 `margin-left: calc(-1 * var(--avatar-group-gap))` 相互叠加，gap 变量由 `gap` prop（默认 8px）内联设置。每个头像保留 2px `--animal-bg-color` 描边，让叠加读作「刻意堆叠」而非「裁切」。`maxCount` 裁切子级并渲染 `+N` 胶囊（`styles.avatar` + `placeholder`，可用 `maxStyle` 覆盖样式）；组级 `size` / `shape` 会克隆注入到未显式指定的子 Avatar。`Avatar.Group` 也可经 `Avatar` 静态属性访问（便捷别名）。
 

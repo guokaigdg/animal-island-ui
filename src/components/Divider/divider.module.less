@@ -5,19 +5,19 @@
     width: 100%;
     height: 12px;
     /* 默认 type=dashed-brown */
-    background: linear-gradient(to right, #c4b89e 50%, transparent 50%) center / 12px 2px repeat-x;
+    background: linear-gradient(to right, var(--animal-text-subdued) 50%, transparent 50%) center / 12px 2px repeat-x;
 }
 
 // thin — 1px 实心细线
 .thin {
     height: 1px;
-    background: #e8dec7;
+    background: var(--animal-border-grid);
 }
 
 // hairline — 1px 细密虚线（6px 节奏）
 .hairline {
     height: 1px;
-    background: linear-gradient(to right, #d5c3a2 50%, transparent 50%) center / 6px 1px repeat-x;
+    background: linear-gradient(to right, var(--animal-border-ornament) 50%, transparent 50%) center / 6px 1px repeat-x;
 }
 
 // wave-yellow — 黄色波浪线（内联 SVG data-URI，40px 周期，round 线帽）
@@ -42,7 +42,7 @@
     position: relative;
     height: 24px;
     background: none;
-    color: #19c8b9;
+    color: var(--animal-accent);
 }
 
 // iconDivider — 单图标相连分割线：图标 + 连接线循环铺满（复用 Footer 循环拼接思路）
@@ -55,6 +55,7 @@
 }
 
 .iconCycle {
+    .animal-icon-slot();
     display: flex;
     flex: 0 0 auto;
     align-items: center;
@@ -72,5 +73,5 @@
     flex: 0 0 auto;
     width: 4px;
     height: 2px;
-    background: #c4b89e;
+    background: var(--animal-text-subdued);
 }

@@ -15,7 +15,7 @@ import 'animal-island-ui/style'; // MUST be imported before any component render
 // Fonts (Nunito / Noto Sans SC) are bundled via @fontsource — no Google Fonts link needed.
 ```
 
-Peer requirements: `react >= 18`, `react-dom >= 18` (plus `classnames` as a peer dependency).
+Peer requirements: `react >= 18`, `react-dom >= 18`.
 Components use React 18 APIs such as `useId`; React 17 is not supported.
 The build supports per-component tree-shaking — import from the package root only.
 
@@ -95,6 +95,7 @@ Game-style intro:
 
 - Use the runtime tokens: `color: var(--animal-text-color)`, `background: var(--animal-bg-color)`,
   `border-radius: var(--animal-border-radius-lg)` etc., so custom layout stays on-palette.
+- See [ThemeProvider, ThemeScript and useTheme](components/theme.md) for dark mode and nested scopes.
 - Theme by overriding `--animal-*` custom properties after `import 'animal-island-ui/style'`.
 - Pixel-exact values (exact hex/px/keyframes, per-component CSS) live in the canonical
   design system:

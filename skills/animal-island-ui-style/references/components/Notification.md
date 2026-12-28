@@ -2,7 +2,16 @@
 
 Props/types below are copied from the library source. In an npm-installed project, the installed package's TypeScript declarations (`dist/types/index.d.ts`) are the ground truth — prefer exploring them when in doubt.
 
-Notification is **NOT a JSX component** — it's a static-method API. Calling `Notification.success({...})` mounts a portal under `document.body`, renders the toast, and auto-unmounts after `duration` seconds. There is no `<Notification>` element to put in your tree.
+Notification is **NOT a JSX component** — the static API follows the document theme. Calling `Notification.success({...})` mounts a portal under `document.body`, renders the toast, and auto-unmounts after `duration` seconds. There is no `<Notification>` element to put in your tree.
+
+## Scoped notifications
+
+`useNotification(): readonly [NotificationStatic, React.ReactElement]` provides an isolated API and holder. Render the holder inside the desired [theme scope](theme.md). Its notifications update when the provider changes. Notifications at the same position stack together across instances, including the static API. Keys and timers remain local to each instance.
+
+```tsx
+const [api, holder] = useNotification();
+return <>{holder}<Button onClick={() => api.success('Saved')}>Save</Button></>;
+```
 
 ## Types
 

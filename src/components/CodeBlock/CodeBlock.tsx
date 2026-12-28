@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import styles from './code-block.module.less';
 
 const COLORS = {
-    comment: '#6b5e50',
+    comment: 'var(--animal-code-comment)',
     string: '#a8d4a0',
     keyword: '#d4a0e0',
     react: '#e06c75',
@@ -12,7 +12,7 @@ const COLORS = {
     jsx: '#f0a870',
     operator: '#d4b896',
     number: '#a8d4a0',
-    default: '#e8d5bc',
+    default: 'var(--animal-code-text)',
 };
 
 const codeBlockStyle: React.CSSProperties = {
@@ -20,14 +20,14 @@ const codeBlockStyle: React.CSSProperties = {
     width: '100%',
     margin: 0,
     padding: '20px 24px',
-    background: '#2b2118',
-    border: '1px solid #3d3028',
+    background: 'var(--animal-code-panel)',
+    border: '1px solid var(--animal-code-frame)',
     borderRadius: 20,
     fontSize: 14,
     lineHeight: 1.7,
     fontFamily: "'SF Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace",
     fontWeight: 600,
-    color: '#e8d5bc',
+    color: 'var(--animal-code-text)',
     whiteSpace: 'pre' as const,
     overflow: 'auto' as const,
     tabSize: 4,

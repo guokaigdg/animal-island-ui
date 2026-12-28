@@ -1,12 +1,12 @@
 // Background — 装饰背景壁纸（无外部图片资源）
 // 类型说明（dots-* 波点壁纸的底色与 Card pattern-* 系列一致）：
-//   default            奶油色波点（默认，与 Card pattern-default 底色一致）
+//   default            基础波点（默认，与 Card pattern-default 底色一致）
 //   dots-dark-green    深绿两层错位波点（原 dots 更名）
 //   sprinkles          圆柱形彩色针糖壁纸 —— 内联 SVG 胶囊（rx=半厚度的圆角矩形 + 共享
 //                      竖向高光渐变，白高光→深底边，呈现圆柱受光），三层互质 tile 平铺，
 //                      重复周期远超屏幕，视觉上随机散落
 //   其余 13 色 dots-*  底色对应 Card pattern-* 系列的粉彩波点壁纸（无描边），
-//                      dots-gray 为白色底浅灰波点：
+//                      dots-gray 为灰色波点：
 //                      dots-pink / dots-purple / dots-blue / dots-yellow / dots-orange /
 //                      dots-teal / dots-green / dots-red / dots-lime-green /
 //                      dots-yellow-green / dots-brown / dots-warm-peach-pink / dots-gray
@@ -20,7 +20,8 @@
 // ---------- sweet-corner / coffee-break — 场景背景图（Progress 场景图同款） ----------
 .bg-sweet-corner,
 .bg-coffee-break {
-    background-color: #fdf3e3;
+    background-color: var(--animal-bg-scene);
+    background-blend-mode: var(--animal-scene-blend);
     background-position: center;
     background-size: cover;
     background-repeat: no-repeat;
@@ -28,18 +29,19 @@
 
 // ---------- grid — 网格 ----------
 .bg-grid {
-    background-color: rgb(247, 243, 223);
+    background-color: var(--animal-bg-surface);
     background-image:
-        linear-gradient(#c4b89e 1px, transparent 1px), linear-gradient(90deg, #c4b89e 1px, transparent 1px);
+        linear-gradient(var(--animal-border-control) 1px, transparent 1px),
+        linear-gradient(90deg, var(--animal-border-control) 1px, transparent 1px);
     background-size: 24px 24px;
 }
 
-// ---------- default — 奶油色波点（默认） ----------
+// ---------- default — 基础波点（默认） ----------
 .bg-default {
     background:
-        radial-gradient(circle, rgba(196, 184, 158, 0.15) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
-        radial-gradient(circle, rgba(196, 184, 158, 0.1) 1px, transparent 1px) 7px 7px / 14px 14px,
-        rgb(247, 243, 223);
+        radial-gradient(circle, var(--animal-wallpaper-spot) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
+        radial-gradient(circle, var(--animal-wallpaper-speck) 1px, transparent 1px) 7px 7px / 14px 14px,
+        var(--animal-bg-surface);
 }
 
 // ---------- dark-green — 深绿波点（dots- 前缀） ----------
@@ -47,7 +49,7 @@
     background:
         radial-gradient(circle, rgba(90, 160, 90, 0.22) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
         radial-gradient(circle, rgba(140, 200, 140, 0.15) 1px, transparent 1px) 7px 7px / 14px 14px,
-        #bfe3bf;
+        var(--animal-wallpaper-green);
 }
 
 // ---------- 12 色 dots-* 底色对应 Card pattern-* 系列（粉彩底 + 同色系两层波点） ----------
@@ -55,92 +57,92 @@
     background:
         radial-gradient(circle, rgba(248, 166, 178, 0.26) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
         radial-gradient(circle, rgba(255, 200, 210, 0.18) 1px, transparent 1px) 7px 7px / 14px 14px,
-        #fde4e8;
+        var(--animal-tint-pink);
 }
 
 .bg-dots-purple {
     background:
         radial-gradient(circle, rgba(183, 125, 238, 0.18) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
         radial-gradient(circle, rgba(220, 180, 255, 0.12) 1px, transparent 1px) 7px 7px / 14px 14px,
-        #f0e8ff;
+        var(--animal-tint-purple);
 }
 
 .bg-dots-blue {
     background:
         radial-gradient(circle, rgba(136, 157, 240, 0.18) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
         radial-gradient(circle, rgba(180, 195, 255, 0.12) 1px, transparent 1px) 7px 7px / 14px 14px,
-        #e8edff;
+        var(--animal-tint-blue);
 }
 
 .bg-dots-yellow {
     background:
         radial-gradient(circle, rgba(247, 205, 103, 0.26) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
         radial-gradient(circle, rgba(255, 230, 160, 0.18) 1px, transparent 1px) 7px 7px / 14px 14px,
-        #fff8e0;
+        var(--animal-tint-yellow);
 }
 
 .bg-dots-orange {
     background:
         radial-gradient(circle, rgba(229, 146, 102, 0.18) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
         radial-gradient(circle, rgba(255, 190, 150, 0.12) 1px, transparent 1px) 7px 7px / 14px 14px,
-        #fff0e8;
+        var(--animal-tint-orange);
 }
 
 .bg-dots-teal {
     background:
         radial-gradient(circle, rgba(130, 213, 187, 0.26) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
         radial-gradient(circle, rgba(170, 235, 210, 0.18) 1px, transparent 1px) 7px 7px / 14px 14px,
-        #e8faf5;
+        var(--animal-tint-teal);
 }
 
 .bg-dots-green {
     background:
         radial-gradient(circle, rgba(138, 198, 138, 0.18) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
         radial-gradient(circle, rgba(180, 220, 180, 0.12) 1px, transparent 1px) 7px 7px / 14px 14px,
-        #e8f5e8;
+        var(--animal-tint-green);
 }
 
 .bg-dots-red {
     background:
         radial-gradient(circle, rgba(252, 115, 109, 0.18) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
         radial-gradient(circle, rgba(255, 160, 155, 0.12) 1px, transparent 1px) 7px 7px / 14px 14px,
-        #ffe8e8;
+        var(--animal-tint-red);
 }
 
 .bg-dots-lime-green {
     background:
         radial-gradient(circle, rgba(209, 218, 73, 0.26) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
         radial-gradient(circle, rgba(230, 240, 130, 0.18) 1px, transparent 1px) 7px 7px / 14px 14px,
-        #f5f8e0;
+        var(--animal-tint-lime);
 }
 
 .bg-dots-yellow-green {
     background:
         radial-gradient(circle, rgba(236, 223, 82, 0.26) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
         radial-gradient(circle, rgba(255, 245, 140, 0.18) 1px, transparent 1px) 7px 7px / 14px 14px,
-        #fffde8;
+        var(--animal-tint-lemon);
 }
 
 .bg-dots-brown {
     background:
         radial-gradient(circle, rgba(154, 131, 90, 0.18) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
         radial-gradient(circle, rgba(190, 165, 120, 0.12) 1px, transparent 1px) 7px 7px / 14px 14px,
-        #f5f0e0;
+        var(--animal-tint-brown);
 }
 
 .bg-dots-warm-peach-pink {
     background:
         radial-gradient(circle, rgba(225, 140, 111, 0.18) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
         radial-gradient(circle, rgba(255, 185, 160, 0.12) 1px, transparent 1px) 7px 7px / 14px 14px,
-        #fff0e8;
+        var(--animal-tint-orange);
 }
 
-// ---------- dots-gray — 白色底 + 浅灰两层波点 ----------
+// ---------- dots-gray — 两层灰色波点 ----------
 .bg-dots-gray {
     background:
         radial-gradient(circle, rgba(140, 140, 140, 0.18) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
         radial-gradient(circle, rgba(190, 190, 190, 0.12) 1px, transparent 1px) 7px 7px / 14px 14px,
-        #ffffff;
+        var(--animal-bg-paper);
 }
 
 // ---------- sprinkles — 圆柱形彩色针糖 ----------
@@ -156,5 +158,5 @@
             45px 30px / 230px 195px,
         url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='255' height='215'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='.55'/%3E%3Cstop offset='.45' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23000' stop-opacity='.25'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='translate(30 26) rotate(65)'%3E%3Crect width='16' height='4.6' rx='2.3' fill='%23f4a261'/%3E%3Crect width='16' height='4.6' rx='2.3' fill='url(%23s)'/%3E%3C/g%3E%3Cg transform='translate(152 38) rotate(-30)'%3E%3Crect width='15' height='4.4' rx='2.2' fill='%23c9a7f5'/%3E%3Crect width='15' height='4.4' rx='2.2' fill='url(%23s)'/%3E%3C/g%3E%3Cg transform='translate(222 88) rotate(15)'%3E%3Crect width='17' height='4.8' rx='2.4' fill='%23f8a6b2'/%3E%3Crect width='17' height='4.8' rx='2.4' fill='url(%23s)'/%3E%3C/g%3E%3Cg transform='translate(82 118) rotate(-95)'%3E%3Crect width='14' height='4.2' rx='2.1' fill='%23f5d04a'/%3E%3Crect width='14' height='4.2' rx='2.1' fill='url(%23s)'/%3E%3C/g%3E%3Cg transform='translate(186 158) rotate(48)'%3E%3Crect width='15' height='4.4' rx='2.2' fill='%2395d5b2'/%3E%3Crect width='15' height='4.4' rx='2.2' fill='url(%23s)'/%3E%3C/g%3E%3Cg transform='translate(42 184) rotate(10)'%3E%3Crect width='16' height='4.6' rx='2.3' fill='%238ecae6'/%3E%3Crect width='16' height='4.6' rx='2.3' fill='url(%23s)'/%3E%3C/g%3E%3C/svg%3E")
             90px 60px / 255px 215px,
-        #fdf3e3;
+        var(--animal-bg-scene);
 }

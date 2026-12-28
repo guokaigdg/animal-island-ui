@@ -1,7 +1,9 @@
+import { usePortalTheme } from '../../theme/context';
 import React, { useEffect, useCallback, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { Cursor } from '../Cursor';
 import { DialogContext, useDialog } from '../../internal/useDialog';
+import { usePortalTarget } from '../../internal/usePortalTarget';
 import styles from './drawer.module.less';
 
 export type DrawerPlacement = 'left' | 'right' | 'top' | 'bottom';
@@ -103,10 +105,12 @@ export const Drawer: React.FC<DrawerProps> = ({
     className,
     maskStyle,
 }) => {
-    const { scope, dialogRef, zIndex } = useDialog(open, onClose);
+    const target = usePortalTarget();
+    const active = open && target !== null;
+    const { scope, dialogRef, zIndex } = useDialog(active, onClose);
 
     useEffect(() => {
-        if (!open || !pushBackground) return;
+        if (!active || !pushBackground) return;
         if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
 
         const candidates = Array.from(document.body.children).filter((el): el is HTMLElement => {
@@ -125,7 +129,7 @@ export const Drawer: React.FC<DrawerProps> = ({
 
         candidates.forEach(pushElement);
         return () => candidates.forEach(releaseElement);
-    }, [open, pushBackground]);
+    }, [active, pushBackground]);
 
     const handleMaskClick = useCallback(() => {
         if (maskClosable) onClose?.();
@@ -135,10 +139,12 @@ export const Drawer: React.FC<DrawerProps> = ({
         e.stopPropagation();
     }, []);
 
+    const portalTheme = usePortalTheme();
     const idPrefix = `animal-drawer-${useId().replace(/:/g, '')}`;
     const titleId = `${idPrefix}-title`;
+    if (!target) return null;
 
-    // 始终在 DOM 中渲染：关闭态由 placement 类（transform: translateX/Y(...)）定义，
+    // 挂载后关闭时保留 DOM：关闭态由 placement 类（transform: translateX/Y(...)）定义，
     // 打开态由 .panelOpen 覆盖（transform: none），CSS transition 入场/退场自动反向播放。
     // 关闭时通过 inert + aria-hidden 把抽屉从无障碍树和 Tab 顺序中排除。
     // inert 的写法随 React 版本而变：
@@ -167,7 +173,7 @@ export const Drawer: React.FC<DrawerProps> = ({
     }
 
     const drawerContent = (
-        <div data-animal-drawer-portal>
+        <div {...portalTheme} data-animal-drawer-portal>
             <Cursor>
                 <div
                     data-animal-drawer-mask
@@ -206,9 +212,7 @@ export const Drawer: React.FC<DrawerProps> = ({
         </div>
     );
 
-    // SSR 阶段没有 document，不能创建 portal；客户端首次渲染会正常挂载。
-    if (typeof document === 'undefined') return null;
-    return createPortal(<DialogContext.Provider value={scope}>{drawerContent}</DialogContext.Provider>, document.body);
+    return createPortal(<DialogContext.Provider value={scope}>{drawerContent}</DialogContext.Provider>, target);
 };
 
 Drawer.displayName = 'Drawer';

@@ -621,14 +621,29 @@ export const Calendar: React.FC<CalendarProps> = ({
             <div className={styles.header}>
                 <div className={styles.headerGroup}>
                     <button type="button" className={styles.navBtn} aria-label="上一年" onClick={() => shiftYear(-1)}>
-                        <ChevronLeftIcon className={styles.navIcon} size={14} strokeWidth={2.6} />
+                        <ChevronLeftIcon
+                            color="var(--animal-icon-color)"
+                            className={styles.navIcon}
+                            size={14}
+                            strokeWidth={2.6}
+                        />
                     </button>
                     <button type="button" className={styles.navBtn} aria-label="上个月" onClick={() => shiftMonth(-1)}>
-                        <ChevronLeftIcon className={styles.navIcon} size={16} strokeWidth={2.6} />
+                        <ChevronLeftIcon
+                            color="var(--animal-icon-color)"
+                            className={styles.navIcon}
+                            size={16}
+                            strokeWidth={2.6}
+                        />
                     </button>
                 </div>
                 <span className={styles.monthLabel}>
-                    <CalendarIcon className={styles.monthIcon} size={16} strokeWidth={2.4} />
+                    <CalendarIcon
+                        color="var(--animal-icon-color)"
+                        className={styles.monthIcon}
+                        size={16}
+                        strokeWidth={2.4}
+                    />
                     {viewMonth.year()}年{viewMonth.month() + 1}月
                 </span>
                 <div className={styles.headerGroup}>
@@ -636,10 +651,20 @@ export const Calendar: React.FC<CalendarProps> = ({
                         今天
                     </button>
                     <button type="button" className={styles.navBtn} aria-label="下个月" onClick={() => shiftMonth(1)}>
-                        <ChevronRightIcon className={styles.navIcon} size={16} strokeWidth={2.6} />
+                        <ChevronRightIcon
+                            color="var(--animal-icon-color)"
+                            className={styles.navIcon}
+                            size={16}
+                            strokeWidth={2.6}
+                        />
                     </button>
                     <button type="button" className={styles.navBtn} aria-label="下一年" onClick={() => shiftYear(1)}>
-                        <ChevronRightIcon className={styles.navIcon} size={14} strokeWidth={2.6} />
+                        <ChevronRightIcon
+                            color="var(--animal-icon-color)"
+                            className={styles.navIcon}
+                            size={14}
+                            strokeWidth={2.6}
+                        />
                     </button>
                 </div>
             </div>

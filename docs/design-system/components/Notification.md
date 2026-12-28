@@ -1,7 +1,9 @@
 # Notification
 
+[Theme behavior](../themes.md) · The static API follows the document. The holder returned by `useNotification()` forwards the nearest provider to its portal. In server-rendered apps the holder mounts the portal after hydration. Color literals below describe light mode.
+
 Source: `src/components/Notification/NotificationPortal.tsx` (imperative API + global store + container) + `Notification.tsx` (single-item view) + `notification.module.less`.
-**An imperative component**: there is no `<Notification>` JSX element — everything is triggered through `Notification.open / .success / .info / .warning / .error / .destroy`. The first call mounts a root container on `document.body` (`data-animal-notification-root`); afterwards `useSyncExternalStore` subscribes to store changes. SSR-safe (guarded by `typeof document`).
+**An imperative component**: there is no `<Notification>` JSX element — the global API uses `Notification.open / .success / .info / .warning / .error / .destroy`. Static and scoped notifications share one stack per position under `document.body`. The root (`data-animal-notification-root`) exists only while notifications are visible. Each instance subscribes to its own store through `useSyncExternalStore`.
 
 ## Imperative API
 

@@ -2,7 +2,7 @@ import React from 'react';
 import { VolumeMaxTick } from './VolumeMaxTick';
 import { formatChartVolume, isChartVolume, linePath, type DataPoint } from './geometry';
 
-export const CANDLE_MA_COLOR = '#97703e';
+export const CANDLE_MA_COLOR = 'var(--animal-chart-average)';
 
 export interface VolumePane {
     priceBottom: number;

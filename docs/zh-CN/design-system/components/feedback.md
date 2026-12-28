@@ -1,5 +1,7 @@
 # Feedback — 精确样式规范
 
+[主题行为](../themes.md) · 骨架屏表面与进度条轨道跟随主题，进度条自定义颜色优先。默认进度条渐变的中间色使用 `--animal-accent`。暗色模式下，Time 的日期分隔点使用占位文字色。下文色值用于亮色模式。
+
 反馈进度与等待状态的组件：Progress、Skeleton、BackTop 的精确取值
 
 ## Progress（描边轨道 + 渐变或场景图 fill）
@@ -358,7 +360,7 @@ SkeletonAvatarProps { size?: 'small'|'middle'|'large'; shape?: 'circle'|'square'
 
 源码：`src/components/BackTop/BackTop.tsx` + `back-top.module.less`。
 
-固定右下角的返回顶部按钮，使用 `naive-icons` 的 `RocketIcon`（48×48 viewBox：奶油 `#FAEDCD` 机身、青绿 `#2A9D8F` 舷窗、`#E76F51` 火焰与尾翼、墨色 `#2A2A2A` 描边），以 `size={64}` 渲染；点击后 easeInOutQuad 平滑滚动到顶部。该图标是纯装饰性的，带 `aria-hidden`，可读名称由按钮自身的 `aria-label` 提供。
+固定右下角的返回顶部按钮，使用 `naive-icons` 的 `RocketIcon`（48×48 viewBox：奶油 `#FAEDCD` 机身、青绿 `#2A9D8F` 舷窗、`#E76F51` 火焰与尾翼、`--animal-icon-color` 描边），以 `size={64}` 渲染；点击后 easeInOutQuad 平滑滚动到顶部。该图标是纯装饰性的，带 `aria-hidden`，可读名称由按钮自身的 `aria-label` 提供。
 
 **props**：
 ```ts

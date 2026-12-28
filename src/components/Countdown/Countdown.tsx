@@ -43,7 +43,7 @@ const pad = (value: number) => String(value).padStart(2, '0');
 
 /** 开启提醒时的默认配色，橙色保持暖色调，红色沿用错误色令牌。 */
 const DEFAULT_REMINDERS: readonly CountdownReminderRule[] = [
-    { seconds: 60, color: '#c77c34' },
+    { seconds: 60, color: 'var(--animal-text-alert)' },
     { seconds: 10, color: 'var(--animal-error-color, #e05a5a)' },
 ];
 
