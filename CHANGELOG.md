@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.2.0] - 2026-12-30
+
+### Added
+
+- **新增亮色、暗色和跟随系统三种主题模式**。默认沿用原有亮色样式。通过 `ThemeProvider` 和 `useTheme()` 可切换全局或局部主题，设置 `storageKey` 可保存偏好并在浏览器标签页间同步。也可直接在 HTML 上设置 `data-animal-theme`。
+- **新增 `ThemeScript` 和 `useNotification()`**。服务端渲染的应用可用 `ThemeScript` 在首次绘制前应用主题偏好。`useNotification()` 让通知跟随所在区域的主题，静态通知仍使用文档主题。
+- **新增 `UptimeBar` 运行状态条**，用于展示服务可用性和探针历史。支持五种状态、自定义颜色与提示内容、键盘导航和按稳定的 `key` 跟踪实时更新的数据。感谢 [@yundabei](https://github.com/yundabei) 贡献 [#95](https://github.com/guokaigdg/animal-island-ui/pull/95)。
+
+### Changed
+
+- 组件、图表和弹层支持主题切换。内置图标的默认描边随主题调整，保留彩色细节和显式指定的颜色。`naive-icons` 升级至 1.19.0。
+- 示例站新增[明暗模式指南](https://guokaigdg.github.io/animal-island-ui/#/theme)，可对比两种配色并试用局部主题。优化首页、Skill 指南和移动端导航，改善窄屏下的标题、示例、代码块和 API 表格布局。
+
+### Fixed
+
+- 修复 **`Select`** 开启 `allowClear` 后，选中选项并移开鼠标时清空图标仍然显示的问题。清空图标调整为 14px。
+
 ## [4.1.2] - 2026-12-24
 
 ### Fixed
