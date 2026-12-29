@@ -172,6 +172,10 @@ export const PAGE_INFO: Record<string, { title: string; desc: string }> = {
         title: 'Carousel 轮播图',
         desc: '轮播图组件 — 支持受控/非受控索引、自动播放、首尾循环、箭头/圆点和完整键盘导航',
     },
+    'uptime-bar': {
+        title: 'UptimeBar 状态条',
+        desc: '历史状态条组件 — 胶囊状时间片展示服务可用率或探针延迟/丢包，支持悬浮气泡、自定义提示、底部汇总与方向键导航',
+    },
     skill: {
         title: 'Skill 介绍',
         desc: '让 AI 编程助手按 Animal Island UI 的风格搭建 React 页面或生成单文件 HTML。',

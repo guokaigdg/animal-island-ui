@@ -218,6 +218,9 @@ export type {
 export { NoData } from './components/NoData';
 export type { NoDataProps, NoDataSize, NoDataVariant } from './components/NoData';
 
+export { UptimeBar } from './components/UptimeBar';
+export type { UptimeBarProps, UptimeBarItem, UptimeBarStatus, UptimeBarSize } from './components/UptimeBar';
+
 export { ThemeProvider } from './theme/ThemeProvider';
 export type { ThemeProviderProps } from './theme/ThemeProvider';
 export { ThemeScript } from './theme/ThemeScript';

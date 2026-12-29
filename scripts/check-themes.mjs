@@ -378,6 +378,48 @@ async function verifySkillTokens(page) {
     }
 }
 
+async function verifyUptimeBar(page) {
+    await page.goto(base + '#/uptime-bar');
+    const history = page.getByRole('group', { name: '核心 API 90 天运行状态' });
+    const bars = history.getByRole('button');
+    const last = bars.last();
+    await last.focus();
+    assert.equal(await bars.count(), 90);
+    assert.ok(await last.evaluate((el) => el.getBoundingClientRect().height > el.offsetHeight), '入场结束后聚焦应放大');
+
+    for (const width of [390, 360, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.waitForFunction(
+            (group) => {
+                const tip = group.querySelector('[role="tooltip"]');
+                return tip && Math.abs(tip.getBoundingClientRect().right - group.getBoundingClientRect().right) < 1;
+            },
+            await history.elementHandle()
+        );
+        assert.ok(
+            await history.evaluate((group) => {
+                if (group.scrollWidth > group.clientWidth) return false;
+                const track = group.getBoundingClientRect();
+                return Array.from(group.querySelectorAll('button')).every((bar) => {
+                    const box = bar.getBoundingClientRect();
+                    return box.width > 0 && box.left >= track.left && box.right <= track.right + 0.5;
+                });
+            }),
+            `${width}px 屏幕应在轨道内显示全部时间片`
+        );
+    }
+
+    for (const [node, time, summary] of [
+        ['法兰克福 GIA-03', '21:00', '探针离线 · 暂无数据'],
+        ['东京 CN2-02', '18:30', '节点计划维护中'],
+        ['香港 BGP-01', '14:30', '延迟 168ms，丢包 2%'],
+    ]) {
+        const probe = page.getByRole('group', { name: `${node} 24 小时探针状态` });
+        await probe.getByRole('button', { name: new RegExp('^' + time) }).press('Enter');
+        assert.equal(await page.getByText(/^已选中/).innerText(), `已选中 ${node} ${time}：${summary}`);
+    }
+}
+
 async function verifyMobileHomeFooter(page) {
     await page.goto(base + '#/');
     const footer = page.getByRole('contentinfo');
@@ -578,6 +620,7 @@ try {
     assert.equal(await scheme(), 'dark');
     assert.equal(await picker('暗色').getAttribute('aria-pressed'), 'true');
     await verifyMobileHomeFooter(page);
+    await verifyUptimeBar(page);
     assert.deepEqual(errors, []);
     if (old) console.log(keys.length + ' light demo pages matched');
     console.log('Theme checks passed');

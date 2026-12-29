@@ -43,6 +43,7 @@ import CountdownDemo from './components/Countdown';
 import CountUpDemo from './components/CountUp';
 import TimeDemo from './components/Time';
 import CarouselDemo from './components/Carousel';
+import UptimeBarDemo from './components/UptimeBar';
 import SkillDemo from './components/Skill';
 import { PAGE_INFO } from './pageInfo';
 import { ChartAllDemo, CHART_DEMO_PAGES } from './components/Chart';
@@ -103,6 +104,7 @@ const PAGES: Record<string, React.FC> = {
     countup: CountUpDemo,
     time: TimeDemo,
     carousel: CarouselDemo,
+    'uptime-bar': UptimeBarDemo,
     skill: SkillDemo,
 };
 

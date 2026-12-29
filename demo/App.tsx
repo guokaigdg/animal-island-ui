@@ -130,6 +130,7 @@ const MENU_ITEMS: MenuItem[] = [
             { key: 'time', label: 'Time 时钟' },
             { key: 'countdown', label: 'Countdown 倒计时' },
             { key: 'countup', label: 'CountUp 数字滚动' },
+            { key: 'uptime-bar', label: 'UptimeBar 状态条', isNew: true },
         ],
     },
     {
