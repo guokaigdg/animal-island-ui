@@ -940,7 +940,8 @@ The track uses equal-width CSS Grid columns. Each gap is capped at 40% of the tr
 **Tooltip & footer:**
 - Single shared floating panel anchored 12px above the track (`background: --animal-tooltip-bg`, `border: 2px solid --animal-tooltip-border`, `border-radius: 16px`, `box-shadow: 0 4px 14px 0 var(--animal-shadow-raised)`, `max-width: min(260px, 100%)`).
 - Measure the open tooltip on activation and whenever the track or tooltip resizes. Clamp it horizontally inside the track and inset the 8px diamond pointer near the edges.
-- Priority: `item.tooltip` → `tooltipRender(item, index)` → default layout (label + pure-CSS status dot & status text + optional description). Returning `null`/`undefined`/`false` or setting `tooltip={false}` hides the panel.
+- Priority: `item.tooltip` → `tooltipRender(item, index)` → default layout (label + pure-CSS status dot & status text + optional description). Returning `null`, `undefined`, `false` or `''` hides the panel. Numeric `0` remains visible. Setting `tooltip={false}` disables all tooltips.
+- When the pointer leaves the track, restore the focused bar's highlight, tooltip and `aria-describedby` unless the user pressed `Escape` to dismiss them.
 - The optional footer hides when `startLabel`, `summary` and `endLabel` are all unset. Dashed rules (`1px dashed --animal-border-subtle`) shrink before labels wrap, with gaps capped at `min(8px, 3%)`.
 
 **Motion & accessibility:**

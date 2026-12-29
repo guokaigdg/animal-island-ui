@@ -905,7 +905,8 @@ type UptimeBarSize = 'small' | 'middle' | 'large';
 **气泡与底部汇总：**
 - 轨道上方 12px 复用单个悬浮气泡面板（`background: --animal-tooltip-bg`、`border: 2px solid --animal-tooltip-border`、`border-radius: 16px`、`box-shadow: 0 4px 14px 0 var(--animal-shadow-raised)`、`max-width: min(260px, 100%)`）。
 - 气泡打开时及轨道或气泡尺寸变化时重新测量，水平约束在轨道内。8px 菱形箭头指向当前柱中心，靠近边缘时向内收。
-- 渲染优先级：`item.tooltip` → `tooltipRender(item, index)` → 默认布局（时间标签 + 纯 CSS 状态圆点与文案 + 可选补充说明）。返回 `null`/`undefined`/`false` 或传入 `tooltip={false}` 时隐藏气泡。
+- 渲染优先级：`item.tooltip` → `tooltipRender(item, index)` → 默认布局（时间标签 + 纯 CSS 状态圆点与文案 + 可选补充说明）。返回 `null`、`undefined`、`false` 或空字符串时隐藏气泡。数字 `0` 仍正常显示。传入 `tooltip={false}` 可禁用所有气泡。
+- 鼠标移出轨道时恢复焦点所在时间片的高亮、气泡与 `aria-describedby` 关联。用户按 `Escape` 主动关闭后，移出时不再恢复。
 - 底部汇总栏在 `startLabel`、`summary` 和 `endLabel` 均未传入时隐藏。空间不足时先缩短分隔虚线（`1px dashed --animal-border-subtle`），再让标签换行，间距上限为 `min(8px, 3%)`。
 
 **动效与无障碍：**

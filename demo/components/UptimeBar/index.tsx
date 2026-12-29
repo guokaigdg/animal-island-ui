@@ -17,6 +17,12 @@ interface ProbeSample extends UptimeBarItem {
     lossPct: number;
 }
 
+function probeDetails(sample: ProbeSample): string[] {
+    if (sample.status === 'unknown') return ['探针离线 · 暂无数据'];
+    if (sample.status === 'maintenance') return ['节点计划维护中'];
+    return [`延迟 ${sample.latencyMs}ms`, `丢包 ${sample.lossPct}%`];
+}
+
 /** 生成确定性的 90 天服务可用率演示数据 */
 function buildServiceHistory(
     degradedDays: number[],
@@ -138,7 +144,7 @@ const UPTIME_API: ApiRow[] = [
     { prop: 'tooltip', desc: '是否启用悬浮/聚焦气泡提示', type: 'boolean', defaultVal: 'true' },
     {
         prop: 'tooltipRender',
-        desc: '自定义气泡内容；返回 null/false 时隐藏',
+        desc: '自定义气泡内容；返回 null、undefined、false 或空字符串时隐藏',
         type: '(item: UptimeBarItem, index: number) => ReactNode',
         defaultVal: '-',
     },
@@ -248,13 +254,26 @@ const S = {
     },
 };
 
-const USAGE_CODE = `import React from 'react';
+const USAGE_CODE = `import dayjs from 'dayjs';
 import { Card, Tag, UptimeBar, type UptimeBarItem } from 'animal-island-ui';
+import 'animal-island-ui/style';
 
 interface ProbeSample extends UptimeBarItem {
     latencyMs: number;
     lossPct: number;
 }
+
+const today = dayjs();
+const history90Days: UptimeBarItem[] = Array.from({ length: 90 }, (_, i) => ({
+    label: today.subtract(89 - i, 'day').format('YYYY-MM-DD'),
+    status: i === 50 ? 'outage' : i % 15 === 0 ? 'degraded' : 'operational',
+}));
+
+const probeSamples: ProbeSample[] = [
+    { status: 'operational', label: '14:00', latencyMs: 26, lossPct: 0 },
+    { status: 'degraded', label: '14:30', latencyMs: 168, lossPct: 2 },
+    { status: 'operational', label: '15:00', latencyMs: 28, lossPct: 0 },
+];
 
 const App = () => (
     <>
@@ -292,9 +311,9 @@ const App = () => (
         </Card>
 
         {/* 三种尺寸 */}
-        <UptimeBar size="small" items={items} />
-        <UptimeBar size="middle" items={items} />
-        <UptimeBar size="large" items={items} />
+        <UptimeBar size="small" items={probeSamples} />
+        <UptimeBar size="middle" items={probeSamples} />
+        <UptimeBar size="large" items={probeSamples} />
 
         {/* 单点自定义颜色与空状态 */}
         <UptimeBar items={[{ status: 'operational', label: '01', color: 'var(--animal-solid-purple)' }]} />
@@ -356,23 +375,18 @@ export default function UptimeBarDemo() {
                                                     <div style={S.probeTipTitle}>
                                                         {node.name} · {sample.label}
                                                     </div>
-                                                    {sample.status === 'unknown' ? (
-                                                        <div style={S.probeTipMetrics}>探针离线 · 暂无数据</div>
-                                                    ) : sample.status === 'maintenance' ? (
-                                                        <div style={S.probeTipMetrics}>节点计划维护中</div>
-                                                    ) : (
-                                                        <div style={S.probeTipMetrics}>
-                                                            <span>延迟 {sample.latencyMs}ms</span>
-                                                            <span>丢包 {sample.lossPct}%</span>
-                                                        </div>
-                                                    )}
+                                                    <div style={S.probeTipMetrics}>
+                                                        {probeDetails(sample).map((text) => (
+                                                            <span key={text}>{text}</span>
+                                                        ))}
+                                                    </div>
                                                 </div>
                                             );
                                         }}
                                         onItemClick={(raw) => {
                                             const sample = raw as ProbeSample;
                                             setSelectedText(
-                                                `已选中 ${node.name} ${sample.label}：延迟 ${sample.latencyMs}ms，丢包 ${sample.lossPct}%`
+                                                `已选中 ${node.name} ${sample.label}：${probeDetails(sample).join('，')}`
                                             );
                                         }}
                                     />

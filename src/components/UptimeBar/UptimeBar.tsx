@@ -34,7 +34,7 @@ export interface UptimeBarProps extends Omit<React.HTMLAttributes<HTMLDivElement
     size?: UptimeBarSize;
     /** 是否显示悬浮/聚焦气泡，默认 true */
     tooltip?: boolean;
-    /** 自定义气泡内容渲染；返回 null/undefined/false 时隐藏气泡 */
+    /** 自定义气泡内容渲染；返回 null/undefined/false 或空字符串时隐藏气泡 */
     tooltipRender?: (item: UptimeBarItem, index: number) => React.ReactNode;
     /** 底部左侧起始标签（如 "90 天前"） */
     startLabel?: React.ReactNode;
@@ -46,7 +46,7 @@ export interface UptimeBarProps extends Omit<React.HTMLAttributes<HTMLDivElement
     statusLabels?: Partial<Record<UptimeBarStatus, string>>;
     /** 点击或键盘激活（Enter / Space）单个状态条时回调 */
     onItemClick?: (item: UptimeBarItem, index: number) => void;
-    /** 高亮时间片或其下标变化时回调，移出、失焦或移除高亮项时传 (null, null) */
+    /** 高亮时间片或其下标变化时回调，无高亮项时传 (null, null) */
     onActiveChange?: (item: UptimeBarItem | null, index: number | null) => void;
     /** 数据为空时的提示内容 */
     emptyText?: React.ReactNode;
@@ -124,6 +124,7 @@ export const UptimeBar: React.FC<UptimeBarProps> = ({
 }) => {
     const [activeKey, setActiveKey] = useState<string | null>(null);
     const [rovingKey, setRovingKey] = useState<string | null>(null);
+    const focusDismissed = useRef(false);
     const lastActive = useRef<{ key: string; index: number } | null>(null);
     const [tipCoords, setTipCoords] = useState<TipCoords | null>(null);
 
@@ -200,7 +201,8 @@ export const UptimeBar: React.FC<UptimeBarProps> = ({
         activeIndex >= 0 &&
         tooltipContent !== null &&
         tooltipContent !== undefined &&
-        tooltipContent !== false;
+        tooltipContent !== false &&
+        tooltipContent !== '';
 
     useIsomorphicLayoutEffect(() => {
         if (!showTooltip) {
@@ -238,6 +240,7 @@ export const UptimeBar: React.FC<UptimeBarProps> = ({
 
     const moveFocus = (targetIndex: number) => {
         const clamped = Math.min(Math.max(targetIndex, 0), items.length - 1);
+        focusDismissed.current = false;
         barRefs.current[clamped]?.focus();
         setActiveKey(keys[clamped]);
     };
@@ -263,6 +266,7 @@ export const UptimeBar: React.FC<UptimeBarProps> = ({
             case 'Escape':
                 if (activeIndex >= 0) {
                     event.preventDefault();
+                    focusDismissed.current = true;
                     setActiveKey(null);
                 }
                 break;
@@ -305,7 +309,10 @@ export const UptimeBar: React.FC<UptimeBarProps> = ({
                 <div
                     ref={wrapRef}
                     className={styles.trackWrap}
-                    onMouseLeave={() => setActiveKey(null)}
+                    onMouseLeave={({ currentTarget }) => {
+                        const hasFocus = currentTarget.contains(currentTarget.ownerDocument.activeElement);
+                        setActiveKey(hasFocus && !focusDismissed.current ? rovingKey : null);
+                    }}
                     onBlur={handleWrapBlur}
                 >
                     {showTooltip && (
@@ -350,6 +357,7 @@ export const UptimeBar: React.FC<UptimeBarProps> = ({
                                     aria-describedby={isActive && showTooltip ? tooltipId : undefined}
                                     onMouseEnter={() => setActiveKey(key)}
                                     onFocus={() => {
+                                        focusDismissed.current = false;
                                         setRovingKey(key);
                                         setActiveKey(key);
                                     }}

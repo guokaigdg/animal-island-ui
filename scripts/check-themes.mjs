@@ -408,6 +408,16 @@ async function verifyUptimeBar(page) {
             `${width}px 屏幕应在轨道内显示全部时间片`
         );
     }
+
+    for (const [node, time, summary] of [
+        ['法兰克福 GIA-03', '21:00', '探针离线 · 暂无数据'],
+        ['东京 CN2-02', '18:30', '节点计划维护中'],
+        ['香港 BGP-01', '14:30', '延迟 168ms，丢包 2%'],
+    ]) {
+        const probe = page.getByRole('group', { name: `${node} 24 小时探针状态` });
+        await probe.getByRole('button', { name: new RegExp('^' + time) }).press('Enter');
+        assert.equal(await page.getByText(/^已选中/).innerText(), `已选中 ${node} ${time}：${summary}`);
+    }
 }
 
 async function verifyMobileHomeFooter(page) {

@@ -37,34 +37,46 @@ interface UptimeBarProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'chi
 ```
 
 ```tsx
-<UptimeBar
-    items={[
-        { status: 'operational', label: '03-01', description: '延迟 32ms · 丢包 0%' },
-        { status: 'degraded', label: '03-02', description: '延迟 180ms · 丢包 1.2%' },
-        { status: 'outage', label: '03-03', description: '节点超时' },
-    ]}
-    startLabel="3 天前"
-    summary="99.4% 可用"
-    endLabel="今天"
-/>
+import { UptimeBar, type UptimeBarItem } from 'animal-island-ui';
+import 'animal-island-ui/style';
 
-{/* custom probe tooltip */}
-<UptimeBar
-    size="small"
-    items={probeSamples}
-    tooltipRender={(item) => (
-        <div>
-            <div>{item.label}</div>
-            <div>{item.description}</div>
-        </div>
-    )}
-    onItemClick={(item, index) => console.log(index, item)}
-/>
+const probeSamples: UptimeBarItem[] = [
+    { key: '03-01', status: 'operational', label: '03-01', description: '延迟 32ms · 丢包 0%' },
+    { key: '03-02', status: 'degraded', label: '03-02', description: '延迟 180ms · 丢包 1.2%' },
+    { key: '03-03', status: 'outage', label: '03-03', description: '节点超时' },
+];
+
+export default function ProbeHistory() {
+    return (
+        <>
+            <UptimeBar
+                aria-label="服务状态"
+                items={probeSamples}
+                startLabel="03-01"
+                summary="99.4% 可用"
+                endLabel="03-03"
+            />
+            <UptimeBar
+                aria-label="探针记录"
+                size="small"
+                items={probeSamples}
+                tooltipRender={(item) => (
+                    <div>
+                        <div>{item.label}</div>
+                        <div>{item.description}</div>
+                    </div>
+                )}
+                onItemClick={(item, index) => console.log(index, item)}
+            />
+        </>
+    );
+}
 ```
 
 Notes:
 
 - **Live updates**: give each sample a stable, unique `key` such as its timestamp. The highlight and keyboard tab stop follow that key as the window shifts. Without a key they follow the array index. `onActiveChange` reports the new index when the active sample moves and `(null, null)` when it disappears.
-- **Tooltip priority**: `item.tooltip` → `tooltipRender(item, index)` → default content (label + status dot/text + description). Returning `null` / `undefined` / `false` hides the tooltip for that bar; `tooltip={false}` disables tooltips globally.
+- **Tooltip priority**: `item.tooltip` → `tooltipRender(item, index)` → default content (label + status dot/text + description). Returning `null`, `undefined`, `false` or `''` hides the tooltip for that bar. Numeric `0` is displayed. Use `tooltip={false}` to disable all tooltips.
 - **Edge clamping**: the single floating tooltip stays clamped inside the track width so the first and last bars never overflow the container.
 - **Keyboard & a11y**: root uses `role="group"` (supply `aria-label` or `aria-labelledby` when stacking multiple rows); bars use roving `tabIndex` with `ArrowLeft` / `ArrowRight` / `Home` / `End` navigation and `Escape` to dismiss the tooltip.
+- **Mixed input**: moving the pointer out of the track restores the focused bar's tooltip unless it was dismissed with `Escape`.

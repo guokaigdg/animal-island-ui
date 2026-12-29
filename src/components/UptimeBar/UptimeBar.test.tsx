@@ -62,6 +62,53 @@ describe('UptimeBar', () => {
         expect(onActiveChange).toHaveBeenLastCalledWith(null, null);
     });
 
+    it('鼠标移出后恢复键盘焦点的气泡和无障碍关联，Escape 关闭后不再恢复', async () => {
+        const user = setup();
+        const onActiveChange = vi.fn();
+        render(<UptimeBar items={SAMPLE_ITEMS} onActiveChange={onActiveChange} />);
+        const [first, second] = screen.getAllByRole('button');
+        await user.tab();
+        await user.hover(second);
+        expect(screen.getByRole('tooltip')).toHaveTextContent('03-02');
+        await user.unhover(second);
+        expect(first).toHaveFocus();
+        const tip = screen.getByRole('tooltip');
+        expect(tip).toHaveTextContent('03-01');
+        expect(first).toHaveAttribute('aria-describedby', tip.id);
+        expect(second).not.toHaveAttribute('aria-describedby');
+        expect(onActiveChange).toHaveBeenLastCalledWith(SAMPLE_ITEMS[0], 0);
+        expect(onActiveChange).not.toHaveBeenCalledWith(null, null);
+
+        await user.hover(second);
+        await user.keyboard('{Escape}');
+        await user.unhover(second);
+        expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+        expect(first).not.toHaveAttribute('aria-describedby');
+        expect(onActiveChange).toHaveBeenLastCalledWith(null, null);
+        await user.keyboard('{ArrowRight}');
+        expect(screen.getByRole('tooltip')).toHaveTextContent('03-02');
+        await user.tab();
+        expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    });
+
+    it('隐藏单项和渲染器返回的空字符串气泡，保留数字零', async () => {
+        const user = setup();
+        const items: UptimeBarItem[] = [
+            { status: 'unknown', tooltip: '' },
+            { status: 'maintenance', description: '' },
+            { status: 'operational', description: 0 },
+        ];
+        render(<UptimeBar items={items} tooltipRender={(item) => item.description ?? '默认'} />);
+        const bars = screen.getAllByRole('button');
+        for (const bar of bars.slice(0, 2)) {
+            await user.hover(bar);
+            expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+            expect(bar).not.toHaveAttribute('aria-describedby');
+        }
+        await user.hover(bars[2]);
+        expect(screen.getByRole('tooltip')).toHaveTextContent('0');
+    });
+
     it('气泡优先级：item.tooltip > tooltipRender > 默认展示，支持隐藏', async () => {
         const user = setup();
         const items: UptimeBarItem[] = [
