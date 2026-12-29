@@ -357,7 +357,7 @@ async function verifyContrast(page) {
     console.log(Object.keys(pairs).length + ' dark color pairs checked');
 }
 
-async function verifySkillTokens(page) {
+async function verifySkill(page) {
     await page.goto(base + '#/skill');
     await page.getByText('设计令牌', { exact: true }).click();
     // 色块会直接跟随 CSS 变量变化，旁边的文本也必须随系统主题更新。
@@ -376,6 +376,18 @@ async function verifySkillTokens(page) {
             );
         }, colorScheme);
     }
+
+    await page.getByText('组件参考', { exact: true }).click();
+    await page.getByRole('link', { name: 'UptimeBar', exact: true }).click();
+    await page.waitForURL(base + '#/uptime-bar');
+    const history = page.getByRole('group', { name: '核心 API 90 天运行状态' });
+    await history.getByRole('button').first().focus();
+    const tip = history.getByRole('tooltip');
+    assert.equal(
+        await tip.locator('[class*="tooltipDesc"]').evaluate((el) => getComputedStyle(el).color),
+        await tip.evaluate((el) => getComputedStyle(el).color),
+        '亮色气泡说明应使用正文颜色'
+    );
 }
 
 async function verifyUptimeBar(page) {
@@ -387,7 +399,8 @@ async function verifyUptimeBar(page) {
     assert.equal(await bars.count(), 90);
     assert.ok(await last.evaluate((el) => el.getBoundingClientRect().height > el.offsetHeight), '入场结束后聚焦应放大');
 
-    for (const width of [390, 360, 320]) {
+    const main = page.locator('main');
+    for (const width of [390, 375, 360, 320]) {
         await page.setViewportSize({ width, height: 844 });
         await page.waitForFunction(
             (group) => {
@@ -408,6 +421,63 @@ async function verifyUptimeBar(page) {
             `${width}px 屏幕应在轨道内显示全部时间片`
         );
     }
+
+    const tip = history.getByRole('tooltip');
+    for (const scale of [0.8, 1.25]) {
+        await history.evaluate((el, value) => (el.style.transform = `scale(${value})`), scale);
+        await bars.first().focus();
+        await last.focus();
+        const track = await history.boundingBox();
+        const box = await tip.boundingBox();
+        assert.ok(Math.abs(box.x + box.width - track.x - track.width) < 1, `缩放 ${scale} 后气泡应对齐轨道右侧`);
+    }
+    await history.evaluate((el) => el.style.removeProperty('transform'));
+
+    // 上方空间能放下气泡，但其中一部分被固定顶栏遮住。
+    await history.evaluate((el) => {
+        const top = el.querySelector('[role="tooltip"]').offsetHeight + 24;
+        el.closest('main').scrollTop += el.getBoundingClientRect().top - top;
+    });
+    await history.locator('[role="tooltip"][data-placement="bottom"]').waitFor();
+    const bar = await last.boundingBox();
+    assert.ok((await tip.boundingBox()).y >= bar.y + bar.height);
+
+    // 保持轨道位置不变，分别由根页面和滚动容器为顶栏留出空间。
+    for (const [css, placement] of [
+        ['main { scroll-padding-top: 0 !important; }', 'top'],
+        ['html { scroll-padding-top: 52px; } main { scroll-padding-top: 0 !important; }', 'bottom'],
+        ['main { scroll-padding-top: 10% !important; }', 'bottom'],
+        ['main { scroll-padding-top: calc(1% + 8px) !important; }', 'bottom'],
+        ['html { scroll-padding-top: calc(10% - 80px); } main { scroll-padding-top: 0 !important; }', 'top'],
+    ]) {
+        const style = await page.addStyleTag({ content: css });
+        await last.press('Escape');
+        await last.press('End');
+        assert.equal(await tip.getAttribute('data-placement'), placement, css);
+        await style.evaluate((el) => el.remove());
+    }
+    await main.evaluate((el) => (el.scrollTop = 0));
+    await history.locator('[role="tooltip"][data-placement="top"]').waitFor();
+
+    // 底部对齐的容器从上边缘收缩，轨道的位置和尺寸均不变。
+    await last.press('Escape');
+    const card = history.locator('..');
+    await card.evaluate((el) => {
+        el.style.cssText = `
+            position: fixed; bottom: 64px; left: 10px; width: 300px; height: 400px;
+            display: flex; flex-direction: column; justify-content: flex-end;
+            overflow: hidden; box-sizing: border-box; padding: 0 0 128px;
+        `;
+    });
+    await last.press('End');
+    await history.locator('[role="tooltip"][data-placement="top"]').waitFor();
+    const before = await last.boundingBox();
+    await card.evaluate((el) => (el.style.height = '220px'));
+    await history.locator('[role="tooltip"][data-placement="bottom"]').waitFor();
+    assert.deepEqual(await last.boundingBox(), before);
+    await card.evaluate((el) => (el.style.height = '400px'));
+    await history.locator('[role="tooltip"][data-placement="top"]').waitFor();
+    await card.evaluate((el) => el.removeAttribute('style'));
 
     for (const [node, time, summary] of [
         ['法兰克福 GIA-03', '21:00', '探针离线 · 暂无数据'],
@@ -606,7 +676,7 @@ try {
     assert.equal(await scheme(), 'dark');
     await verifySwitch(page);
     await verifyIcons(page);
-    await verifySkillTokens(page);
+    await verifySkill(page);
     assert.equal(await scheme(), 'light');
     await picker('亮色').click();
     await page.emulateMedia({ colorScheme: 'dark' });

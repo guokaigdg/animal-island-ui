@@ -75,8 +75,8 @@ export default function ProbeHistory() {
 
 Notes:
 
-- **Live updates**: give each sample a stable, unique `key` such as its timestamp. The highlight and keyboard tab stop follow that key as the window shifts. Without a key they follow the array index. `onActiveChange` reports the new index when the active sample moves and `(null, null)` when it disappears.
+- **Live updates**: give each sample a stable, unique `key` such as its timestamp. Numeric `1` and string `'1'` are distinct keys. The highlight and keyboard tab stop follow that key as the window shifts. Without a key they follow the array index. `onActiveChange` reports the new index when the active sample moves and `(null, null)` when it disappears.
 - **Tooltip priority**: `item.tooltip` → `tooltipRender(item, index)` → default content (label + status dot/text + description). Returning `null`, `undefined`, `false` or `''` hides the tooltip for that bar. Numeric `0` is displayed. Use `tooltip={false}` to disable all tooltips.
-- **Edge clamping**: the single floating tooltip stays clamped inside the track width so the first and last bars never overflow the container.
+- **Placement**: the tooltip follows the track as the layout shifts, stays within its width and flips below when space above is limited. Set `scroll-padding-top` on `html` or the nested scroll container to reserve space for a fixed header.
 - **Keyboard & a11y**: root uses `role="group"` (supply `aria-label` or `aria-labelledby` when stacking multiple rows); bars use roving `tabIndex` with `ArrowLeft` / `ArrowRight` / `Home` / `End` navigation and `Escape` to dismiss the tooltip.
-- **Mixed input**: moving the pointer out of the track restores the focused bar's tooltip unless it was dismissed with `Escape`.
+- **Mixed input**: `Escape` also dismisses hover-only tooltips without moving focus or canceling the focused control's default behavior. Moving the pointer out of the track restores the focused bar's tooltip unless it was dismissed with `Escape`.

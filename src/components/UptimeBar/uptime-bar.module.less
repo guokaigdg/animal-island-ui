@@ -149,9 +149,6 @@
 // ---------- Floating Tooltip ----------
 .tooltip {
     position: absolute;
-    bottom: calc(100% + 12px);
-    left: var(--animal-uptime-tip-left, 50%);
-    transform: var(--animal-uptime-tip-transform, translateX(-50%));
     z-index: 100;
     box-sizing: border-box;
     width: max-content;
@@ -182,6 +179,12 @@
         border-bottom: @border-width solid @tooltip-border;
         border-radius: 2px;
         transform: translateX(-50%) rotate(45deg);
+    }
+
+    &[data-placement='bottom']::after {
+        top: -6px;
+        bottom: auto;
+        transform: translateX(-50%) rotate(225deg);
     }
 }
 
@@ -226,7 +229,7 @@
 }
 
 .tooltipDesc {
-    color: var(--animal-text-color-secondary);
+    color: light-dark(var(--animal-text-body), var(--animal-text-color-secondary));
     font-size: @font-size-sm;
     font-weight: 500;
     font-variant-numeric: tabular-nums;

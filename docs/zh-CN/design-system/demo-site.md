@@ -99,7 +99,9 @@ font-size: 18px; font-weight: 800; color: var(--animal-text-body);
 width: 44px; height: 44px; padding: 0; border-radius: 50%;
 /* ArrowLeftIcon */ fill: var(--animal-bg-highlight);
 
-/* 主内容区 padding-top */ 68px;
+/* 主内容区 */
+padding-top: 68px;
+scroll-padding-top: 52px;
 
 /* 抽屉 */
 width: 240px; z-index: 99;

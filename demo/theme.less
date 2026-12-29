@@ -56,6 +56,8 @@ html[data-animal-theme='dark'] {
     }
 }
 
+@mobile-bar-height: 52px;
+
 .demo-mobile-bar {
     position: fixed;
     inset: 0 0 auto;
@@ -63,7 +65,7 @@ html[data-animal-theme='dark'] {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: 52px;
+    height: @mobile-bar-height;
     padding: 0 var(--animal-spacing-md);
     background: var(--demo-bar, rgba(255, 252, 244, 0.92));
     backdrop-filter: blur(8px);
@@ -71,6 +73,10 @@ html[data-animal-theme='dark'] {
     color: var(--animal-text-body);
     font-size: 18px;
     font-weight: 800;
+
+    & ~ main {
+        scroll-padding-top: @mobile-bar-height;
+    }
 
     button {
         display: grid;

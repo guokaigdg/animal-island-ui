@@ -903,14 +903,15 @@ type UptimeBarSize = 'small' | 'middle' | 'large';
 - 单点 `color` 覆盖对应状态条及默认气泡圆点颜色。
 
 **气泡与底部汇总：**
-- 轨道上方 12px 复用单个悬浮气泡面板（`background: --animal-tooltip-bg`、`border: 2px solid --animal-tooltip-border`、`border-radius: 16px`、`box-shadow: 0 4px 14px 0 var(--animal-shadow-raised)`、`max-width: min(260px, 100%)`）。
-- 气泡打开时及轨道或气泡尺寸变化时重新测量，水平约束在轨道内。8px 菱形箭头指向当前柱中心，靠近边缘时向内收。
+- 所有时间片共用一个气泡，默认位于轨道上方 12px。上方放不下且下方空间更大时，气泡翻到下方，8px 菱形箭头随之翻转。定位时考虑可视视口、裁剪内容的祖先容器，以及文档根元素和嵌套滚动容器垂直方向的 `scroll-padding`。百分比（包括 `calc()` 中的百分比）按对应滚动区域的可视高度计算。
+- 气泡打开后，滚动、轨道位移以及轨道、气泡或裁剪容器的尺寸变化都会触发重新定位。按轨道局部坐标将气泡水平约束在轨道内，确保 CSS 缩放后仍然对齐。箭头靠近边缘时向内收。
+- 气泡背景使用 `--animal-tooltip-bg`，边框为 2px 的 `--animal-tooltip-border`，圆角为 16px，阴影为 `0 4px 14px 0 var(--animal-shadow-raised)`，最大宽度为 `min(260px, 100%)`。说明文字在亮色模式下使用 `--animal-text-body`，暗色模式下使用 `--animal-text-color-secondary`。
 - 渲染优先级：`item.tooltip` → `tooltipRender(item, index)` → 默认布局（时间标签 + 纯 CSS 状态圆点与文案 + 可选补充说明）。返回 `null`、`undefined`、`false` 或空字符串时隐藏气泡。数字 `0` 仍正常显示。传入 `tooltip={false}` 可禁用所有气泡。
-- 鼠标移出轨道时恢复焦点所在时间片的高亮、气泡与 `aria-describedby` 关联。用户按 `Escape` 主动关闭后，移出时不再恢复。
+- 按 `Escape` 可关闭气泡，焦点保持原位。仅悬浮时，保留焦点所在控件的默认按键行为。鼠标移出轨道时恢复焦点所在时间片的高亮、气泡与 `aria-describedby` 关联。用户主动关闭后，移出时不再恢复。
 - 底部汇总栏在 `startLabel`、`summary` 和 `endLabel` 均未传入时隐藏。空间不足时先缩短分隔虚线（`1px dashed --animal-border-subtle`），再让标签换行，间距上限为 `min(8px, 3%)`。
 
 **动效与无障碍：**
 - 悬停或聚焦时以底部为原点平滑放大至 `scaleY(1.14)`（`0.18s cubic-bezier(0.4, 0, 0.2, 1)`）。键盘焦点绘制 `2px solid var(--animal-focus-ring)` 暖黄焦点环（`offset: 2px`）。
 - 可选入场交错动画（`animated`，默认 `true`）从 `scaleY(0.35)` 升起，总交错上限 `240ms`；系统开启 `prefers-reduced-motion: reduce` 时自动关闭全部动效与缩放。
 - 根节点声明 `role="group"`，内部时间片 `<button>` 采用 roving `tabIndex`（`ArrowLeft` / `ArrowRight` / `Home` / `End` 切换焦点，`Escape` 关闭气泡，当前激活项经 `aria-describedby` 关联 `role="tooltip"`）。
-- 数据更新时，高亮和键盘焦点入口跟随时间片的稳定 `key`，未传 `key` 时按下标匹配。高亮项移动后通过 `onActiveChange` 通知新下标，移除时清除高亮并通知 `(null, null)`。
+- 数据更新时，高亮和键盘焦点入口跟随时间片的稳定 `key`，未传 `key` 时按下标匹配。数字 `1` 和字符串 `'1'` 对应不同时间片。高亮项移动后通过 `onActiveChange` 通知新下标，移除时清除高亮并通知 `(null, null)`。

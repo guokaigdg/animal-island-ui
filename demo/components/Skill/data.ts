@@ -53,6 +53,7 @@ export const CATALOG = [
     { category: '空状态', components: ['NoData'], reference: 'no-data.md' },
     { category: '图表', components: ['Chart'], reference: 'charts.md' },
     { category: '数字滚动', components: ['CountUp'], reference: 'CountUp.md' },
+    { category: '运行状态', components: ['UptimeBar'], reference: 'uptime-bar.md' },
     { category: '媒体', components: ['Image', 'Avatar', 'Carousel'], reference: 'media.md' },
     { category: '装饰', components: ['Footer', 'Background'], reference: 'decorative.md' },
 ];

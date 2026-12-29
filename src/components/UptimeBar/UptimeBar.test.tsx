@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { setup } from '@test/utils';
 import { UptimeBar, type UptimeBarItem } from './UptimeBar';
 import styles from './uptime-bar.module.less';
@@ -60,6 +60,30 @@ describe('UptimeBar', () => {
         await user.unhover(bars[1]);
         expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
         expect(onActiveChange).toHaveBeenLastCalledWith(null, null);
+    });
+
+    it('纯悬浮时 Escape 关闭气泡，保留外部搜索框的焦点和默认行为', async () => {
+        const user = setup();
+        const onActiveChange = vi.fn();
+        const onKeyDown = vi.fn();
+        render(
+            <>
+                <input type="search" defaultValue="关键词" onKeyDown={onKeyDown} />
+                <UptimeBar items={SAMPLE_ITEMS} onActiveChange={onActiveChange} />
+            </>
+        );
+        await user.tab();
+        const first = screen.getByRole('button', { name: /03-01/ });
+        await user.hover(first);
+        expect(screen.getByRole('tooltip')).toHaveTextContent('03-01');
+        await user.keyboard('{Escape}');
+        expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+        expect(first).not.toHaveAttribute('aria-describedby');
+        expect(onActiveChange).toHaveBeenLastCalledWith(null, null);
+        expect(screen.getByRole('searchbox')).toHaveFocus();
+        expect(onKeyDown).toHaveBeenCalledWith(expect.objectContaining({ key: 'Escape', defaultPrevented: false }));
+        await user.tab();
+        expect(screen.getByRole('tooltip')).toHaveTextContent('03-01');
     });
 
     it('鼠标移出后恢复键盘焦点的气泡和无障碍关联，Escape 关闭后不再恢复', async () => {
@@ -198,54 +222,88 @@ describe('UptimeBar', () => {
 
     it('边界时间片测量坐标时将气泡约束在轨道容器内', async () => {
         const user = setup();
-        const offsetWidthSpy = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(140);
+        const { container } = render(<UptimeBar items={SAMPLE_ITEMS} />);
+        const wrap = container.querySelector(`.${styles.trackWrap}`) as HTMLElement;
+        const bars = screen.getAllByRole('button');
+
+        vi.spyOn(wrap, 'clientWidth', 'get').mockReturnValue(300);
+        vi.spyOn(bars[0], 'offsetWidth', 'get').mockReturnValue(10);
+        vi.spyOn(bars[4], 'offsetWidth', 'get').mockReturnValue(10);
+        vi.spyOn(bars[4], 'offsetLeft', 'get').mockReturnValue(290);
+        await user.tab();
+        const tip = screen.getByRole('tooltip');
+        vi.spyOn(tip, 'offsetWidth', 'get').mockReturnValue(140);
+
+        await user.keyboard('{End}');
+        expect(tip.style.left).toBe('160px');
+        await user.keyboard('{Home}');
+        expect(tip.style.left).toBe('0px');
+    });
+
+    it('上方内容收起只移动轨道时重新选择气泡方向，关闭后停止测量', async () => {
+        const user = setup();
+        const { container } = render(<UptimeBar items={SAMPLE_ITEMS} />);
+        const wrap = container.querySelector(`.${styles.trackWrap}`) as HTMLElement;
+        vi.spyOn(wrap, 'clientWidth', 'get').mockReturnValue(300);
+        vi.spyOn(wrap, 'offsetHeight', 'get').mockReturnValue(28);
+        const rect = vi.spyOn(wrap, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 150, 300, 28));
+        await user.tab();
+        const tip = screen.getByRole('tooltip');
+        vi.spyOn(tip, 'offsetWidth', 'get').mockReturnValue(140);
+        vi.spyOn(tip, 'offsetHeight', 'get').mockReturnValue(80);
+        await user.keyboard('{End}');
+        expect(tip).toHaveAttribute('data-placement', 'top');
+        rect.mockReturnValue(new DOMRect(0, 32, 300, 28));
+        await waitFor(() => expect(tip).toHaveAttribute('data-placement', 'bottom'));
+        rect.mockReturnValue(new DOMRect(0, 150, 300, 28));
+        await waitFor(() => expect(tip).toHaveAttribute('data-placement', 'top'));
+        await user.keyboard('{Escape}');
+        rect.mockClear();
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        expect(rect).not.toHaveBeenCalled();
+    });
+
+    it('轨道不动时按滚动容器的新高度计算百分比留白，关闭气泡后停止监听', async () => {
+        const user = setup();
+        const observe = vi.fn();
+        const disconnect = vi.fn();
+        let resize!: () => void;
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                observe = observe;
+                disconnect = disconnect;
+                constructor(callback: () => void) {
+                    resize = callback;
+                }
+            }
+        );
         try {
             const { container } = render(<UptimeBar items={SAMPLE_ITEMS} />);
             const wrap = container.querySelector(`.${styles.trackWrap}`) as HTMLElement;
-            const bars = screen.getAllByRole('button');
+            container.style.overflowY = 'auto';
+            container.style.scrollPaddingTop = '10%';
+            let height = 300;
+            vi.spyOn(container, 'clientHeight', 'get').mockImplementation(() => height);
+            vi.spyOn(container, 'offsetHeight', 'get').mockImplementation(() => height);
+            vi.spyOn(container, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 0, 300, height));
+            vi.spyOn(wrap, 'clientWidth', 'get').mockReturnValue(300);
+            vi.spyOn(wrap, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 140, 300, 28));
+            await user.tab();
+            const tip = screen.getByRole('tooltip');
+            vi.spyOn(tip, 'offsetWidth', 'get').mockReturnValue(140);
+            vi.spyOn(tip, 'offsetHeight', 'get').mockReturnValue(80);
+            act(() => resize());
+            expect(observe).toHaveBeenCalledWith(container);
+            expect(tip).toHaveAttribute('data-placement', 'top');
 
-            // 模拟 300px 宽轨道，首尾柱分别位于最左和最右边界
-            vi.spyOn(wrap, 'getBoundingClientRect').mockReturnValue({
-                left: 0,
-                right: 300,
-                top: 0,
-                bottom: 28,
-                width: 300,
-                height: 28,
-                x: 0,
-                y: 0,
-                toJSON: () => ({}),
-            });
-            vi.spyOn(bars[0], 'getBoundingClientRect').mockReturnValue({
-                left: 0,
-                right: 10,
-                top: 0,
-                bottom: 28,
-                width: 10,
-                height: 28,
-                x: 0,
-                y: 0,
-                toJSON: () => ({}),
-            });
-            vi.spyOn(bars[4], 'getBoundingClientRect').mockReturnValue({
-                left: 290,
-                right: 300,
-                top: 0,
-                bottom: 28,
-                width: 10,
-                height: 28,
-                x: 290,
-                y: 0,
-                toJSON: () => ({}),
-            });
-
-            await user.hover(bars[0]);
-            expect(screen.getByRole('tooltip').style.getPropertyValue('--animal-uptime-tip-left')).toBe('0px');
-
-            await user.hover(bars[4]);
-            expect(screen.getByRole('tooltip').style.getPropertyValue('--animal-uptime-tip-left')).toBe('160px');
+            height = 600;
+            act(() => resize());
+            expect(tip).toHaveAttribute('data-placement', 'bottom');
+            await user.keyboard('{Escape}');
+            expect(disconnect).toHaveBeenCalled();
         } finally {
-            offsetWidthSpy.mockRestore();
+            vi.unstubAllGlobals();
         }
     });
 
@@ -322,6 +380,27 @@ describe('UptimeBar', () => {
         expect(onActiveChange).toHaveBeenCalledExactlyOnceWith(null, null);
         expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
         expect(screen.getAllByRole('button')[0]).toHaveAttribute('tabindex', '0');
+    });
+
+    it('数字和字符串形式的同名 key 互不干扰', async () => {
+        const user = setup();
+        const onActiveChange = vi.fn();
+        const onItemClick = vi.fn();
+        const items = [
+            { ...SAMPLE_ITEMS[0], key: 1 },
+            { ...SAMPLE_ITEMS[1], key: '1' },
+        ];
+        render(<UptimeBar items={items} onActiveChange={onActiveChange} onItemClick={onItemClick} />);
+        await user.tab();
+        await user.keyboard('{ArrowRight}');
+        const [first, second] = screen.getAllByRole('button');
+        expect(first).toHaveAttribute('tabindex', '-1');
+        expect(second).toHaveAttribute('tabindex', '0');
+        expect(second).toHaveFocus();
+        expect(screen.getByRole('tooltip')).toHaveTextContent('03-02');
+        expect(onActiveChange).toHaveBeenLastCalledWith(items[1], 1);
+        await user.keyboard('{Enter}');
+        expect(onItemClick).toHaveBeenCalledWith(items[1], 1);
     });
 
     it('无 key 的时间片按下标更新，且不与显式数字 key 冲突', async () => {

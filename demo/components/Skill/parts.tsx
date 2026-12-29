@@ -77,6 +77,7 @@ const demoKeys: Record<string, string> = {
     NoData: 'no-data',
     DatePicker: 'date-picker',
     TimePicker: 'time-picker',
+    UptimeBar: 'uptime-bar',
     FormItem: 'form',
     useForm: 'form',
 };

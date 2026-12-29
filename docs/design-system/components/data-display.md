@@ -938,14 +938,15 @@ The track uses equal-width CSS Grid columns. Each gap is capped at 40% of the tr
 - Per-item `color` overrides the semantic bar color and tooltip dot color.
 
 **Tooltip & footer:**
-- Single shared floating panel anchored 12px above the track (`background: --animal-tooltip-bg`, `border: 2px solid --animal-tooltip-border`, `border-radius: 16px`, `box-shadow: 0 4px 14px 0 var(--animal-shadow-raised)`, `max-width: min(260px, 100%)`).
-- Measure the open tooltip on activation and whenever the track or tooltip resizes. Clamp it horizontally inside the track and inset the 8px diamond pointer near the edges.
+- A single tooltip sits 12px above the track. When it cannot fit above and there is more room below, the panel and its 8px diamond pointer flip. Placement accounts for the visual viewport, clipping ancestors and vertical `scroll-padding` on the document root and nested scroll containers. Percentages, including those in `calc()`, use the corresponding scrollport height.
+- While open, the tooltip responds to scrolling, track movement and resizing of the track, tooltip or clipping containers. Clamp it horizontally in the track's local coordinates so it stays aligned under CSS scaling. Inset the pointer near the edges.
+- The panel uses `--animal-tooltip-bg`, a 2px `--animal-tooltip-border` border, a 16px radius, `box-shadow: 0 4px 14px 0 var(--animal-shadow-raised)` and `max-width: min(260px, 100%)`. Description text uses `--animal-text-body` in light mode and `--animal-text-color-secondary` in dark mode.
 - Priority: `item.tooltip` → `tooltipRender(item, index)` → default layout (label + pure-CSS status dot & status text + optional description). Returning `null`, `undefined`, `false` or `''` hides the panel. Numeric `0` remains visible. Setting `tooltip={false}` disables all tooltips.
-- When the pointer leaves the track, restore the focused bar's highlight, tooltip and `aria-describedby` unless the user pressed `Escape` to dismiss them.
+- `Escape` dismisses the tooltip without moving focus. A hover-only tooltip preserves the focused control's default key behavior. When the pointer leaves the track, restore the focused bar's highlight, tooltip and `aria-describedby` unless the user dismissed them.
 - The optional footer hides when `startLabel`, `summary` and `endLabel` are all unset. Dashed rules (`1px dashed --animal-border-subtle`) shrink before labels wrap, with gaps capped at `min(8px, 3%)`.
 
 **Motion & accessibility:**
 - Hover/focus scales the bar to `scaleY(1.14)` (`transform-origin: center bottom`) over `0.18s cubic-bezier(0.4, 0, 0.2, 1)`. Keyboard focus draws `2px solid var(--animal-focus-ring)` with `2px` offset.
 - Optional staggered entry animation (`animated`, default `true`) rises from `scaleY(0.35)` with total stagger capped at `240ms`; `prefers-reduced-motion: reduce` disables all animations and hover transforms.
 - Root uses `role="group"` with roving `tabIndex` across bar `<button>` elements (`ArrowLeft` / `ArrowRight` / `Home` / `End` move focus, `Escape` dismisses the tooltip, `aria-describedby` links the active bar to `role="tooltip"`).
-- On data updates, the highlight and keyboard tab stop follow the stable item `key`, falling back to the index for unkeyed slots. Moving the active item reports its new index via `onActiveChange`. Removing it clears the highlight and reports `(null, null)`.
+- On data updates, the highlight and keyboard tab stop follow the stable item `key`, falling back to the index for unkeyed slots. Numeric `1` and string `'1'` identify distinct slots. Moving the active item reports its new index via `onActiveChange`. Removing it clears the highlight and reports `(null, null)`.
