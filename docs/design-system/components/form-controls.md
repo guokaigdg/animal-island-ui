@@ -437,6 +437,8 @@ gap: var(--rate-gap); /* 4 / 6 / 8px by size */
 
 Select supports controlled and uncontrolled values. Click the trigger to open, navigate with ↑ / ↓, press Enter to confirm or Esc to cancel.
 
+With `allowClear`, an enabled Select with a selected value shows the clear button only while the pointer is over the trigger. Moving to the dropdown hides it, even when focus returns to the trigger after selection.
+
 ```css
 .select {
     position: relative;
@@ -491,7 +493,7 @@ Select supports controlled and uncontrolled values. Click the trigger to open, n
     /* :focus-visible: outline 2px solid #ffcc00, outline-offset 2px */
 }
 
-/* allowClear — same spec as the Input clear button */
+/* allowClear — 14px CloseIcon centered in a 20px button */
 .selectClear {
     display: inline-flex;
     align-items: center;

@@ -76,8 +76,8 @@ export const Select: React.FC<SelectProps> = ({
     const [activeKey, setActiveKey] = useState<string | null>(null);
     // null = 没有在搜索（输入框回显选中项），string = 用户正在搜索（空串就是要显示空查询）
     const [searchValue, setSearchValue] = useState<string | null>(null);
-    // 悬停状态：清除按钮仅在悬停（含聚焦触发的悬停）时显示
-    const [hovered, setHovered] = useState(false);
+    // Portal 中的选项仍是外层 wrapper 的 React 子节点，悬停事件只能绑定在触发区。
+    const [triggerHovered, setTriggerHovered] = useState(false);
     const searchRef = useRef<HTMLInputElement>(null);
     const currentLabel = options.find((o) => o.key === currentValue)?.label || placeholder;
     // 输入框在非搜索状态下的回显：有选中值显示 label，否则留空让 placeholder 生效
@@ -220,7 +220,7 @@ export const Select: React.FC<SelectProps> = ({
         }
     };
 
-    const showClear = allowClear && Boolean(currentValue) && !disabled && hovered;
+    const showClear = allowClear && Boolean(currentValue) && !disabled && triggerHovered;
 
     const comboboxA11y: React.AriaAttributes = {
         'aria-haspopup': 'listbox',
@@ -237,12 +237,12 @@ export const Select: React.FC<SelectProps> = ({
             style={style}
             onKeyDown={handleKeyDown}
             onBlur={onBlur}
-            onMouseEnter={() => setHovered(true)}
-            onMouseLeave={() => setHovered(false)}
         >
             <div
                 ref={triggerRef}
                 className={`${styles.trigger} ${open ? styles.open : ''}`}
+                onMouseEnter={() => setTriggerHovered(true)}
+                onMouseLeave={() => setTriggerHovered(false)}
                 onClick={(e) => {
                     if (disabled) return;
                     // 点搜索框内部只是为了移动光标，不应该把已展开的下拉收起来
@@ -301,7 +301,7 @@ export const Select: React.FC<SelectProps> = ({
                         }}
                         onMouseDown={(e) => e.preventDefault()}
                     >
-                        <CloseIcon color="var(--animal-icon-color)" size={12} />
+                        <CloseIcon color="var(--animal-icon-color)" size={14} />
                     </button>
                 )}
                 <span className={styles.arrow} aria-hidden>

@@ -1,15 +1,10 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState, type ReactNode } from 'react';
 import { setup } from '@test/utils';
 import { Select, type SelectOption } from './Select';
 import styles from './select.module.less';
-
-// 清除按钮仅悬停时显示：把指针悬停到 Select 外壳以触发显示
-const hoverSelect = () => {
-    fireEvent.mouseEnter(document.querySelector(`.${styles.wrapper}`) as HTMLElement);
-};
 
 const options: SelectOption[] = [
     { key: 'a', label: 'Apple' },
@@ -315,42 +310,41 @@ describe('Select', () => {
                     allowClear
                 />
             );
-            hoverSelect();
-            await user.click(screen.getByRole('button', { name: '清除' }));
+            await user.hover(screen.getByRole('combobox'));
+            // user.click 模拟的 mouseout 没有 relatedTarget，移入子按钮会被 React 误判为离开触发区。
+            await user.pointer({ target: screen.getByRole('button', { name: '清除' }), keys: '[MouseLeft]' });
             expect(calls).toEqual(['change', 'clear']);
+            expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
         });
 
-        it('allowClear 默认关闭', () => {
+        it('allowClear 默认关闭', async () => {
+            const user = setup();
             render(<Select options={options} value="b" onChange={() => {}} />);
+            await user.hover(screen.getByRole('combobox'));
             expect(screen.queryByRole('button', { name: '清除' })).not.toBeInTheDocument();
         });
 
-        it('值为空或 disabled 时不渲染清除按钮', () => {
+        it('值为空或 disabled 时不渲染清除按钮', async () => {
+            const user = setup();
             const { rerender } = render(<Select options={options} value="" onChange={() => {}} allowClear />);
+            await user.hover(screen.getByRole('combobox'));
             expect(screen.queryByRole('button', { name: '清除' })).not.toBeInTheDocument();
             rerender(<Select options={options} value="b" onChange={() => {}} allowClear disabled />);
             expect(screen.queryByRole('button', { name: '清除' })).not.toBeInTheDocument();
         });
 
-        it('clearAriaLabel 可自定义', () => {
+        it('clearAriaLabel 可自定义', async () => {
+            const user = setup();
             render(<Select options={options} value="b" onChange={() => {}} allowClear clearAriaLabel="Clear fruit" />);
-            hoverSelect();
+            await user.hover(screen.getByRole('combobox'));
             expect(screen.getByRole('button', { name: 'Clear fruit' })).toBeInTheDocument();
-        });
-
-        it('点击清除不会展开下拉', async () => {
-            const user = userEvent.setup();
-            render(<Select options={options} value="b" onChange={() => {}} allowClear />);
-            hoverSelect();
-            await user.click(screen.getByRole('button', { name: '清除' }));
-            expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
         });
 
         it('清除按钮可用键盘 Enter 触发（不被外层按键处理抢走）', async () => {
             const user = userEvent.setup();
             const onChange = vi.fn();
             render(<Select options={options} value="b" onChange={onChange} allowClear />);
-            hoverSelect();
+            await user.hover(screen.getByRole('combobox'));
             screen.getByRole('button', { name: '清除' }).focus();
             await user.keyboard('{Enter}');
             expect(onChange).toHaveBeenCalledWith('');
@@ -364,7 +358,7 @@ describe('Select', () => {
                 return <Select options={options} value={v} onChange={setV} allowClear />;
             };
             render(<ClearHost />);
-            hoverSelect();
+            await user.hover(screen.getByRole('combobox'));
             screen.getByRole('button', { name: '清除' }).focus();
             await user.keyboard('{Enter}');
             // 值已清空 → 按钮卸载
@@ -372,19 +366,38 @@ describe('Select', () => {
             expect(document.querySelector(`.${styles.trigger}`)).toHaveFocus();
         });
 
-        it('选中回显后鼠标移开，清除按钮仍然消失（焦点被交回 trigger，不应让它常驻）', async () => {
-            const user = userEvent.setup();
-            const Host = () => {
-                const [v, setV] = useState('');
-                return <Select options={options} value={v} onChange={setV} allowClear />;
-            };
-            render(<Host />);
-            await user.click(document.querySelector(`.${styles.trigger}`) as HTMLElement);
-            await user.click(screen.getAllByRole('option')[1]);
-            // 选中后 handleSelect 会把焦点交回 trigger，此刻悬停仍在 → 按钮可见
+        it('键盘选中时指针仍在触发区，移出后即使保留焦点也隐藏清除按钮', async () => {
+            const user = setup();
+            render(<Select options={options} allowClear />);
+            const trigger = screen.getByRole('combobox');
+            await user.click(trigger);
+            await user.keyboard('{Enter}');
             expect(screen.getByRole('button', { name: '清除' })).toBeInTheDocument();
-            fireEvent.mouseLeave(document.querySelector(`.${styles.wrapper}`) as HTMLElement);
+            await user.unhover(trigger);
+            expect(trigger).toHaveFocus();
             expect(screen.queryByRole('button', { name: '清除' })).not.toBeInTheDocument();
+        });
+
+        it.each([false, true])('移入选项后隐藏清除按钮，重新悬停触发区才显示（showSearch=%s）', async (showSearch) => {
+            const user = setup();
+            render(<Select options={options} defaultValue="a" allowClear showSearch={showSearch} />);
+            const trigger = screen.getByRole('combobox');
+            const clear = () => screen.queryByRole('button', { name: '清除' });
+            await user.click(trigger);
+            expect(clear()).toBeInTheDocument();
+
+            // 选项在 Portal 中，点击后会直接卸载，不能依赖选项再派发一次鼠标移出事件。
+            const option = screen.getByRole('option', { name: 'Banana' });
+            await user.hover(option);
+            expect(clear()).not.toBeInTheDocument();
+            await user.click(option);
+            expect(trigger).toHaveFocus();
+            expect(clear()).not.toBeInTheDocument();
+
+            await user.hover(trigger);
+            expect(clear()).toBeInTheDocument();
+            await user.unhover(trigger);
+            expect(clear()).not.toBeInTheDocument();
         });
     });
 
@@ -686,7 +699,7 @@ describe('Select', () => {
                 return <Select options={options} value={v} onChange={setV} showSearch allowClear />;
             };
             render(<ClearSearchHost />);
-            hoverSelect();
+            await user.hover(screen.getByRole('combobox'));
             screen.getByRole('button', { name: '清除' }).focus();
             await user.keyboard('{Enter}');
             expect(getInput()).toHaveFocus();

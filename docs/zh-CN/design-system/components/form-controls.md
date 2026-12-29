@@ -435,6 +435,8 @@ gap: var(--rate-gap); /* 按尺寸 4 / 6 / 8px */
 
 支持受控和非受控用法。点击触发区展开菜单，↑ / ↓ 导航，Enter 确认，Esc 取消。
 
+启用 `allowClear` 后，已有选中值且未禁用的 Select 仅在鼠标悬停于触发区时显示清除按钮。移入下拉菜单时按钮隐藏，选中后焦点回到触发区也不会让按钮重新显示。
+
 ```css
 .select {
     position: relative;
@@ -489,7 +491,7 @@ gap: var(--rate-gap); /* 按尺寸 4 / 6 / 8px */
     /* :focus-visible：outline 2px solid #ffcc00，outline-offset 2px */
 }
 
-/* allowClear —— 与 Input 的清除按钮同一套规格 */
+/* allowClear —— 14px 的 CloseIcon 在 20px 按钮内居中 */
 .selectClear {
     display: inline-flex;
     align-items: center;

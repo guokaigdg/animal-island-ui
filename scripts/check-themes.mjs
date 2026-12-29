@@ -672,6 +672,17 @@ try {
     );
     await page.evaluate(() => document.documentElement.style.removeProperty('--animal-bg-menu'));
     await page.keyboard.press('Escape');
+    const flowers = page.getByRole('combobox').filter({ hasText: '薰衣草' });
+    const clear = picker('清除已选花朵');
+    await flowers.click();
+    await clear.waitFor();
+    await page.getByRole('option', { name: '向日葵' }).click();
+    await clear.waitFor({ state: 'detached' });
+    const selected = page.getByRole('combobox').filter({ hasText: '向日葵' });
+    await selected.hover();
+    await clear.click();
+    assert.equal(await selected.count(), 0, '重新悬停后应能清空选中值');
+    assert.equal(await page.getByRole('listbox').count(), 0);
     await picker('跟随系统').click();
     assert.equal(await scheme(), 'dark');
     await verifySwitch(page);
