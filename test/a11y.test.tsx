@@ -70,6 +70,7 @@ import { Typewriter } from '@/components/Typewriter';
 import { Chart } from '@/components/Chart';
 import { NoData } from '@/components/NoData';
 import { Scrollbar } from '@/components/Scrollbar';
+import { UptimeBar } from '@/components/UptimeBar';
 
 afterEach(() => {
     cleanup();
@@ -552,5 +553,24 @@ describe('a11y smoke / 全组件 axe-core 自动检查', () => {
         const r = render(<Image src="https://example.com/photo.png" alt="岛屿风景" preview />);
         await user.click(r.getByRole('button', { name: /岛屿风景/ }));
         await expectNoA11yViolations(document.body, 'Image preview');
+    });
+
+    it('UptimeBar (含气泡与底部汇总)', async () => {
+        const user = userEvent.setup();
+        const r = render(
+            <UptimeBar
+                items={[
+                    { status: 'operational', label: '03-01', description: '延迟 32ms · 丢包 0%' },
+                    { status: 'degraded', label: '03-02', description: '延迟 180ms · 丢包 1.2%' },
+                    { status: 'outage', label: '03-03', description: '节点超时' },
+                ]}
+                startLabel="3 天前"
+                summary="99.4% 可用"
+                endLabel="今天"
+                aria-label="东京节点状态"
+            />
+        );
+        await user.hover(r.getAllByRole('button')[0]);
+        await expectNoA11yViolations(containerOf(r), 'UptimeBar');
     });
 });

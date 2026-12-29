@@ -905,3 +905,46 @@ without `ss` hides the seconds column); each column is a scrollable list of pill
 
 **Interaction:** keyboard Enter/Space/ArrowDown opens, Enter confirms, Esc closes; `hourStep` / `minuteStep` /
 `secondStep` filter the column options.
+
+## UptimeBar (capsule history status strip)
+
+Source: `src/components/UptimeBar/UptimeBar.tsx` + `uptime-bar.module.less`.
+
+A compact horizontal strip of full-pill (`border-radius: 999px`) time-slot capsules for service availability history or
+probe latency/packet-loss monitoring. Colors come strictly from semantic theme tokens so light and dark modes adapt
+automatically.
+
+```ts
+type UptimeBarStatus = 'operational' | 'degraded' | 'outage' | 'maintenance' | 'unknown';
+type UptimeBarSize = 'small' | 'middle' | 'large';
+```
+
+**Geometry & sizes:**
+
+| Size | Track height | Maximum gap | Bar shape |
+| --- | --- | --- | --- |
+| `small` | `20px` | `2px` | `min-width: 0; border-radius: 999px` |
+| `middle` (default) | `28px` | `3px` | `min-width: 0; border-radius: 999px` |
+| `large` | `36px` | `4px` | `min-width: 0; border-radius: 999px` |
+
+The track uses equal-width CSS Grid columns. Each gap is capped at 40% of the track width divided by the number of slots, so narrow tracks shrink both bars and gaps while retaining every slot.
+
+**Status tokens:**
+- `operational`: `--animal-success-color` (hover `--animal-success-color-hover`)
+- `degraded`: `--animal-warning-color` (hover `--animal-warning-color-hover`)
+- `outage`: `--animal-error-color` (hover `--animal-error-color-hover`)
+- `maintenance`: `--animal-primary-color` (hover `--animal-primary-color-hover`)
+- `unknown`: `--animal-indicator` (hover `--animal-border-control`)
+- Per-item `color` overrides the semantic bar color and tooltip dot color.
+
+**Tooltip & footer:**
+- Single shared floating panel anchored 12px above the track (`background: --animal-tooltip-bg`, `border: 2px solid --animal-tooltip-border`, `border-radius: 16px`, `box-shadow: 0 4px 14px 0 var(--animal-shadow-raised)`, `max-width: min(260px, 100%)`).
+- Measure the open tooltip on activation and whenever the track or tooltip resizes. Clamp it horizontally inside the track and inset the 8px diamond pointer near the edges.
+- Priority: `item.tooltip` → `tooltipRender(item, index)` → default layout (label + pure-CSS status dot & status text + optional description). Returning `null`/`undefined`/`false` or setting `tooltip={false}` hides the panel.
+- The optional footer hides when `startLabel`, `summary` and `endLabel` are all unset. Dashed rules (`1px dashed --animal-border-subtle`) shrink before labels wrap, with gaps capped at `min(8px, 3%)`.
+
+**Motion & accessibility:**
+- Hover/focus scales the bar to `scaleY(1.14)` (`transform-origin: center bottom`) over `0.18s cubic-bezier(0.4, 0, 0.2, 1)`. Keyboard focus draws `2px solid var(--animal-focus-ring)` with `2px` offset.
+- Optional staggered entry animation (`animated`, default `true`) rises from `scaleY(0.35)` with total stagger capped at `240ms`; `prefers-reduced-motion: reduce` disables all animations and hover transforms.
+- Root uses `role="group"` with roving `tabIndex` across bar `<button>` elements (`ArrowLeft` / `ArrowRight` / `Home` / `End` move focus, `Escape` dismisses the tooltip, `aria-describedby` links the active bar to `role="tooltip"`).
+- On data updates, the highlight and keyboard tab stop follow the stable item `key`, falling back to the index for unkeyed slots. Moving the active item reports its new index via `onActiveChange`. Removing it clears the highlight and reports `(null, null)`.

@@ -872,3 +872,44 @@ background: #fffbe7;      /* 无边框，同 Input */
 触发区实时更新；Esc / 点击外部丢弃待选值。按 Esc 后，即使在退场期间立即按 Enter，也不会提交已取消的时间。
 
 **交互：** 键盘 Enter/空格/下箭头展开，Enter 确认，Esc 关闭；`hourStep` / `minuteStep` / `secondStep` 过滤列选项。
+
+## UptimeBar（胶囊历史状态条）
+
+源码：`src/components/UptimeBar/UptimeBar.tsx` + `uptime-bar.module.less`。
+
+紧凑的横向全圆角胶囊（`border-radius: 999px`）时间片状态条，适用于服务可用率历史展示或服务器探针延迟 / 丢包监控。全部颜色严格使用语义主题 Token，自动适配亮色与暗色主题。
+
+```ts
+type UptimeBarStatus = 'operational' | 'degraded' | 'outage' | 'maintenance' | 'unknown';
+type UptimeBarSize = 'small' | 'middle' | 'large';
+```
+
+**几何尺寸：**
+
+| 尺寸 | 轨道高度 | 最大间距 | 状态条形态 |
+| --- | --- | --- | --- |
+| `small` | `20px` | `2px` | `min-width: 0; border-radius: 999px` |
+| `middle`（默认） | `28px` | `3px` | `min-width: 0; border-radius: 999px` |
+| `large` | `36px` | `4px` | `min-width: 0; border-radius: 999px` |
+
+轨道采用等宽 CSS Grid 列。每个间距不超过轨道宽度的 `40% / 时间片数量`，窄容器中柱宽与间距一起收缩，保留全部时间片。
+
+**状态色 Token：**
+- `operational`：`--animal-success-color`（悬停 `--animal-success-color-hover`）
+- `degraded`：`--animal-warning-color`（悬停 `--animal-warning-color-hover`）
+- `outage`：`--animal-error-color`（悬停 `--animal-error-color-hover`）
+- `maintenance`：`--animal-primary-color`（悬停 `--animal-primary-color-hover`）
+- `unknown`：`--animal-indicator`（悬停 `--animal-border-control`）
+- 单点 `color` 覆盖对应状态条及默认气泡圆点颜色。
+
+**气泡与底部汇总：**
+- 轨道上方 12px 复用单个悬浮气泡面板（`background: --animal-tooltip-bg`、`border: 2px solid --animal-tooltip-border`、`border-radius: 16px`、`box-shadow: 0 4px 14px 0 var(--animal-shadow-raised)`、`max-width: min(260px, 100%)`）。
+- 气泡打开时及轨道或气泡尺寸变化时重新测量，水平约束在轨道内。8px 菱形箭头指向当前柱中心，靠近边缘时向内收。
+- 渲染优先级：`item.tooltip` → `tooltipRender(item, index)` → 默认布局（时间标签 + 纯 CSS 状态圆点与文案 + 可选补充说明）。返回 `null`/`undefined`/`false` 或传入 `tooltip={false}` 时隐藏气泡。
+- 底部汇总栏在 `startLabel`、`summary` 和 `endLabel` 均未传入时隐藏。空间不足时先缩短分隔虚线（`1px dashed --animal-border-subtle`），再让标签换行，间距上限为 `min(8px, 3%)`。
+
+**动效与无障碍：**
+- 悬停或聚焦时以底部为原点平滑放大至 `scaleY(1.14)`（`0.18s cubic-bezier(0.4, 0, 0.2, 1)`）。键盘焦点绘制 `2px solid var(--animal-focus-ring)` 暖黄焦点环（`offset: 2px`）。
+- 可选入场交错动画（`animated`，默认 `true`）从 `scaleY(0.35)` 升起，总交错上限 `240ms`；系统开启 `prefers-reduced-motion: reduce` 时自动关闭全部动效与缩放。
+- 根节点声明 `role="group"`，内部时间片 `<button>` 采用 roving `tabIndex`（`ArrowLeft` / `ArrowRight` / `Home` / `End` 切换焦点，`Escape` 关闭气泡，当前激活项经 `aria-describedby` 关联 `role="tooltip"`）。
+- 数据更新时，高亮和键盘焦点入口跟随时间片的稳定 `key`，未传 `key` 时按下标匹配。高亮项移动后通过 `onActiveChange` 通知新下标，移除时清除高亮并通知 `(null, null)`。

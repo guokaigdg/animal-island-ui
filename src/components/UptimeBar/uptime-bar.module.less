@@ -1,0 +1,289 @@
+// ============================================
+// UptimeBar — Animal Island Style
+// ============================================
+@import '../../styles/variables.less';
+
+@tooltip-bg: @animal-tooltip-bg;
+@tooltip-border: @animal-tooltip-border;
+
+.uptimeBar {
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100%;
+    font-family: @font-family;
+    color: var(--animal-text-body);
+}
+
+.trackWrap {
+    position: relative;
+    width: 100%;
+}
+
+.track {
+    display: grid;
+    grid-template-columns: repeat(var(--animal-uptime-count), minmax(0, 1fr));
+    width: 100%;
+    column-gap: min(var(--animal-uptime-gap), calc(40% / var(--animal-uptime-count)));
+}
+
+.size-small {
+    height: 20px;
+    --animal-uptime-gap: 2px;
+}
+
+.size-middle {
+    height: 28px;
+    --animal-uptime-gap: 3px;
+}
+
+.size-large {
+    height: 36px;
+    --animal-uptime-gap: 4px;
+}
+
+.bar {
+    position: relative;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    margin: 0;
+    border: none;
+    border-radius: 999px;
+    background: var(--animal-uptime-bar-color, var(--animal-indicator));
+    cursor: default;
+    outline: none;
+    transform-origin: center bottom;
+    transition:
+        transform 0.18s @motion-ease,
+        background-color 0.18s @motion-ease,
+        filter 0.18s @motion-ease,
+        opacity 0.18s @motion-ease;
+
+    &:hover,
+    &.barActive {
+        transform: scaleY(1.14);
+        filter: brightness(1.06);
+        z-index: 1;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--animal-focus-ring);
+        outline-offset: 2px;
+        transform: scaleY(1.14);
+        z-index: 2;
+    }
+}
+
+.clickable {
+    cursor: pointer;
+
+    &:active {
+        transform: scaleY(0.96);
+    }
+}
+
+.animated {
+    // 保留结束帧会覆盖悬停、聚焦和按下时的 transform。
+    animation: animal-uptime-rise 0.3s @motion-ease backwards;
+    animation-delay: var(--animal-uptime-delay, 0ms);
+}
+
+@keyframes animal-uptime-rise {
+    from {
+        opacity: 0;
+        transform: scaleY(0.35);
+    }
+
+    to {
+        opacity: 1;
+        transform: scaleY(1);
+    }
+}
+
+// ---------- Status colors (semantic theme tokens) ----------
+.status-operational {
+    --animal-uptime-bar-color: var(--animal-success-color);
+
+    &:hover,
+    &.barActive {
+        --animal-uptime-bar-color: var(--animal-success-color-hover);
+    }
+}
+
+.status-degraded {
+    --animal-uptime-bar-color: var(--animal-warning-color);
+
+    &:hover,
+    &.barActive {
+        --animal-uptime-bar-color: var(--animal-warning-color-hover);
+    }
+}
+
+.status-outage {
+    --animal-uptime-bar-color: var(--animal-error-color);
+
+    &:hover,
+    &.barActive {
+        --animal-uptime-bar-color: var(--animal-error-color-hover);
+    }
+}
+
+.status-maintenance {
+    --animal-uptime-bar-color: var(--animal-primary-color);
+
+    &:hover,
+    &.barActive {
+        --animal-uptime-bar-color: var(--animal-primary-color-hover);
+    }
+}
+
+.status-unknown {
+    --animal-uptime-bar-color: var(--animal-indicator);
+
+    &:hover,
+    &.barActive {
+        --animal-uptime-bar-color: var(--animal-border-control);
+    }
+}
+
+// ---------- Floating Tooltip ----------
+.tooltip {
+    position: absolute;
+    bottom: calc(100% + 12px);
+    left: var(--animal-uptime-tip-left, 50%);
+    transform: var(--animal-uptime-tip-transform, translateX(-50%));
+    z-index: 100;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(260px, 100%);
+    overflow-wrap: anywhere;
+    padding: 8px 12px;
+    background: @tooltip-bg;
+    border: @border-width solid @tooltip-border;
+    border-radius: @border-radius-sm;
+    box-shadow: 0 4px 14px 0 var(--animal-shadow-raised);
+    color: var(--animal-text-body);
+    font-size: @font-size-sm;
+    font-weight: 500;
+    line-height: 1.5;
+    letter-spacing: 0.01em;
+    pointer-events: none;
+    animation: animal-uptime-tip-in 0.16s @motion-ease both;
+
+    &::after {
+        content: '';
+        position: absolute;
+        bottom: -6px;
+        left: var(--animal-uptime-arrow-left, 50%);
+        width: 8px;
+        height: 8px;
+        background: @tooltip-bg;
+        border-right: @border-width solid @tooltip-border;
+        border-bottom: @border-width solid @tooltip-border;
+        border-radius: 2px;
+        transform: translateX(-50%) rotate(45deg);
+    }
+}
+
+@keyframes animal-uptime-tip-in {
+    from {
+        opacity: 0;
+        margin-bottom: -4px;
+    }
+
+    to {
+        opacity: 1;
+        margin-bottom: 0;
+    }
+}
+
+.tooltipDefault {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.tooltipLabel {
+    color: var(--animal-text-color);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.tooltipStatusRow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--animal-text-body);
+    font-weight: 600;
+}
+
+.tooltipDot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: var(--animal-uptime-bar-color, var(--animal-indicator));
+}
+
+.tooltipDesc {
+    color: var(--animal-text-color-secondary);
+    font-size: @font-size-sm;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    word-break: break-word;
+}
+
+// ---------- Optional Footer ----------
+.footer {
+    display: flex;
+    align-items: center;
+    gap: min(@spacing-sm, 3%);
+    margin-top: @spacing-sm;
+    font-size: @font-size-sm;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--animal-text-color-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.footerLabel,
+.footerSummary {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.footerSummary {
+    color: var(--animal-text-body);
+    font-weight: 700;
+}
+
+.footerRule {
+    flex: 1 1 0;
+    border-top: 1px dashed var(--animal-border-subtle);
+}
+
+.empty {
+    padding: @spacing-sm @spacing-md;
+    border-radius: @border-radius-sm;
+    background: var(--animal-bg-subtle);
+    color: var(--animal-text-color-secondary);
+    font-size: @font-size-sm;
+    font-weight: 500;
+    text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bar,
+    .animated,
+    .tooltip {
+        animation: none;
+        transition: none;
+    }
+
+    .bar:hover,
+    .bar.barActive,
+    .bar:focus-visible,
+    .clickable:active {
+        transform: none;
+    }
+}
