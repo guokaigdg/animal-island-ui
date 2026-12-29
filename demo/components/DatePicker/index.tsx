@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { DatePicker } from '../../../src';
-import { ApiTable, ApiRow, CodeBlock, DemoTag, labelStyle, sectionStyle, sectionTitleStyle } from '../../tools';
+import { ApiTable, ApiRow, CodeBlock, DemoSection, labelStyle, useIsMobile } from '../../tools';
 
 const DATE_PICKER_API: ApiRow[] = [
     { prop: 'range', desc: '范围选择模式：联动选择开始日期与结束日期', type: 'boolean', defaultVal: 'false' },
@@ -56,16 +56,16 @@ const S = {
 };
 
 const disableWeekend = (date: Date) => date.getDay() === 0 || date.getDay() === 6;
+const rangeBox = { ...S.demoBox, paddingInline: 'clamp(0px, (100% - 300px) / 2, 16px)' };
+const rangeStyle = { width: 'min(300px, 100%)' };
 
 const DatePickerDemo: React.FC = () => {
     const [value, setValue] = useState<string | null>('2026-08-10');
     const [rangeValue, setRangeValue] = useState<[string, string] | null>(['2026-08-10', '2026-08-20']);
+    const rangeSize = useIsMobile(360) ? 'small' : 'middle';
 
     return (
-        <div style={sectionStyle}>
-            <div style={sectionTitleStyle}>
-                DatePicker <DemoTag>基础用法</DemoTag>
-            </div>
+        <DemoSection title="DatePicker" tags={['基础用法']}>
             <div style={labelStyle}>受控模式</div>
             <div style={{ marginBottom: 8, fontSize: 13, color: 'var(--demo-caption, #a08060)' }}>
                 当前选中:{' '}
@@ -112,22 +112,24 @@ const DatePickerDemo: React.FC = () => {
                     {rangeValue?.join(' ~ ') ?? '未选择'}
                 </span>
             </div>
-            <div style={S.demoBox}>
+            <div style={rangeBox}>
                 <DatePicker
                     range
+                    size={rangeSize}
                     value={rangeValue ?? undefined}
                     onChange={(v) => setRangeValue(Array.isArray(v) ? v : null)}
-                    style={{ width: 300 }}
+                    style={rangeStyle}
                 />
             </div>
             <div style={labelStyle}>范围 + 清空 + 禁用周末</div>
-            <div style={S.demoBox}>
+            <div style={rangeBox}>
                 <DatePicker
                     range
+                    size={rangeSize}
                     defaultValue={['2026-08-01', '2026-08-15']}
                     allowClear
                     disabledDate={disableWeekend}
-                    style={{ width: 300 }}
+                    style={rangeStyle}
                 />
             </div>
             <CodeBlock
@@ -158,7 +160,7 @@ const App = () => {
 export default App;`}
             />
             <ApiTable rows={DATE_PICKER_API} />
-        </div>
+        </DemoSection>
     );
 };
 

@@ -1,0 +1,35 @@
+.demo-section {
+    --demo-section-padding: var(--animal-spacing-xl);
+    container-type: inline-size;
+
+    @media (max-width: 480px) {
+        --demo-section-padding: var(--animal-spacing-md);
+    }
+}
+
+.demo-section-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--animal-spacing-sm);
+}
+
+.demo-api-frame {
+    overflow: hidden;
+}
+
+.demo-section .demo-api-frame {
+    overflow-x: auto;
+}
+
+@container (max-width: 600px) {
+    .demo-section .demo-api-frame table {
+        min-width: 520px;
+    }
+
+    // 复制按钮固定在代码框右上角，横向滚动时也要为它留出首行。
+    .demo-section pre::before {
+        content: '';
+        display: block;
+        height: 32px;
+    }
+}

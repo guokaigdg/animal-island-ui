@@ -1,16 +1,7 @@
 import React, { useState } from 'react';
 import { Select } from '../../../src';
 import type { SelectOption } from '../../../src';
-import {
-    labelStyle,
-    sectionStyle,
-    sectionTitleStyle,
-    DemoTag,
-    demoDashedBoxStyle,
-    ApiTable,
-    ApiRow,
-    CodeBlock,
-} from '../../tools';
+import { labelStyle, DemoSection, DemoTag, demoDashedBoxStyle, ApiTable, ApiRow, CodeBlock } from '../../tools';
 
 const SELECT_API: ApiRow[] = [
     { prop: 'options', desc: '选项列表', type: 'SelectOption[]', defaultVal: '-', required: true },
@@ -97,10 +88,7 @@ const SelectDemo: React.FC = () => {
     ];
 
     return (
-        <div style={sectionStyle}>
-            <div style={sectionTitleStyle}>
-                Select <DemoTag>基础用法</DemoTag>
-            </div>
+        <DemoSection title="Select" tags={['基础用法']}>
             <div style={labelStyle}>variant 弹出方式</div>
             <div style={{ ...S.demoBox, display: 'flex', gap: 48, flexWrap: 'wrap', alignItems: 'center' }}>
                 <div>
@@ -127,7 +115,7 @@ const SelectDemo: React.FC = () => {
                 <Select options={fishOptions} value={value1} onChange={setValue1} />
             </div>
             <div style={labelStyle}>自定义占位文本</div>
-            <div style={demoDashedBoxStyle}>
+            <div style={{ ...demoDashedBoxStyle, flexWrap: 'wrap' }}>
                 <Select options={flowerOptions} value={value2} onChange={setValue2} placeholder="请选择花朵" />
                 <Select
                     options={fruitOptions}
@@ -189,7 +177,7 @@ const App = () => {
 export default App;`}
             />
             <ApiTable rows={SELECT_API} />
-        </div>
+        </DemoSection>
     );
 };
 

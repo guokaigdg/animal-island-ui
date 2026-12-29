@@ -1,0 +1,52 @@
+.demo-pagination-variant {
+    display: flex;
+    align-items: center;
+    gap: var(--animal-spacing-sm);
+}
+
+@container (max-width: 520px) {
+    .demo-pagination-variant {
+        flex-direction: column;
+        align-items: flex-start;
+        width: 100%;
+    }
+
+    .demo-pagination nav {
+        display: flex;
+        width: 100%;
+        flex-wrap: wrap;
+        align-items: center;
+        row-gap: var(--animal-spacing-xs);
+
+        // 页码和两端翻页按钮最多占九格，给每格预留组件的 2px 间距。
+        > button {
+            width: clamp(24px, 100% / 9 - 2px, 32px);
+            height: auto;
+            aspect-ratio: 1;
+            transition-property: background-color, color;
+        }
+
+        // 把总条数与切换器或跳转框放在同一行，避免拆开页码。
+        &:has(> span:first-child)::after {
+            content: '';
+            flex-basis: 100%;
+        }
+
+        > span:first-child,
+        > :last-child:not(button) {
+            order: 1;
+        }
+    }
+
+    .demo-pagination-table th,
+    .demo-pagination-table td {
+        padding-inline: var(--animal-spacing-sm);
+    }
+}
+
+@container (max-width: 320px) {
+    .demo-pagination-table {
+        --demo-name-width: 42%;
+        --demo-age-width: 24%;
+    }
+}

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { CodeBlock as CodeBlockBase, Tag } from '../../src';
+import './demo-section.less';
 
 export const useIsMobile = (breakpoint = 768) => {
     const [isMobile, setIsMobile] = useState(() => window.innerWidth < breakpoint);
@@ -35,6 +36,27 @@ export const sectionTitleStyle: React.CSSProperties = {
     alignItems: 'center',
     gap: 8,
 };
+
+interface DemoSectionProps {
+    title: string;
+    tags: string[];
+    className?: string;
+    children: React.ReactNode;
+}
+
+export const DemoSection: React.FC<DemoSectionProps> = ({ title, tags, className = '', children }) => (
+    <div className={`demo-section ${className}`} style={{ ...sectionStyle, padding: 'var(--demo-section-padding)' }}>
+        <div style={{ ...sectionTitleStyle, flexWrap: 'wrap' }}>
+            {title}
+            <div className="demo-section-tags">
+                {tags.map((tag) => (
+                    <DemoTag key={tag}>{tag}</DemoTag>
+                ))}
+            </div>
+        </div>
+        {children}
+    </div>
+);
 
 /** Demo 标题旁的语义标签，用 Tag 组件渲染，替代原来手写 tagStyle 的 span */
 export const DemoTag: React.FC<{ children?: React.ReactNode; style?: React.CSSProperties }> = ({ children, style }) => (
@@ -97,10 +119,10 @@ export const ApiTable: React.FC<{ rows: ApiRow[]; title?: string }> = ({ rows, t
     <div style={{ marginTop: 24 }}>
         <div style={codeLabelStyle}>{title}</div>
         <div
+            className="demo-api-frame"
             style={{
                 background: '#2b2118',
                 borderRadius: '0 20px 20px 20px',
-                overflow: 'hidden',
             }}
         >
             <table

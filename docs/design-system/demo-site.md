@@ -103,11 +103,17 @@ width: 44px; height: 44px; padding: 0; border-radius: 50%;
 padding-top: 68px;
 scroll-padding-top: 52px;
 
+/* At 480px and below, the page ribbon uses Title's middle size and a 12px left margin. */
+
 /* Drawer */
 width: 240px; z-index: 99;
 box-shadow: 4px 0 24px rgba(0, 0, 0, 0.15);
 /* Mask */ background: rgba(0, 0, 0, 0.35); z-index: 98;
 ```
+
+The DatePicker, Notification, Pagination and Select demos reduce section padding to 12px at viewport widths up to 480px. Title tags wrap as a group. The two Select placeholder examples wrap onto separate lines when space is tight. Date range fields fit the available width up to 300px and use the small size below 360px.
+
+Wide API tables scroll within their own frames. At content widths up to 600px, code blocks reserve a row for the copy button. At 520px and below, Pagination keeps page numbers together and moves the total and page size selector or jump input below them. The table example uses the same pagination layout.
 
 ## Home page
 

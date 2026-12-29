@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Pagination, Table } from '../../../src';
-import { ApiRow, ApiTable, CodeBlock, DemoTag, labelStyle, sectionStyle, sectionTitleStyle } from '../../tools';
+import { ApiRow, ApiTable, CodeBlock, DemoSection, DemoTag, labelStyle } from '../../tools';
+import './pagination.less';
 
 const PAGINATION_API: ApiRow[] = [
     { prop: 'total', desc: '数据总数', type: 'number', defaultVal: '-', required: true },
@@ -24,8 +25,8 @@ const PAGINATION_API: ApiRow[] = [
 ];
 
 const COLUMNS = [
-    { title: '岛民', dataIndex: 'name', width: 120 },
-    { title: '年龄', dataIndex: 'age', width: 80, align: 'center' as const },
+    { title: '岛民', dataIndex: 'name', width: 'var(--demo-name-width, 120px)' },
+    { title: '年龄', dataIndex: 'age', width: 'var(--demo-age-width, 80px)', align: 'center' as const },
     { title: '岛屿', dataIndex: 'island' },
 ];
 
@@ -70,18 +71,14 @@ const PaginationDemo: React.FC = () => {
     const [pageSize, setPageSize] = useState(5);
 
     return (
-        <div style={sectionStyle}>
-            <div style={sectionTitleStyle}>
-                Pagination <DemoTag>分页</DemoTag> <DemoTag>受控 / 非受控</DemoTag>
-            </div>
-
+        <DemoSection title="Pagination" tags={['分页', '受控 / 非受控']} className="demo-pagination">
             <div style={labelStyle}>基础用法</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div className="demo-pagination-variant">
                     <DemoTag style={{ fontFamily: "'Noto Sans SC', 'Nunito', sans-serif" }}>orange（默认）</DemoTag>
                     <Pagination total={85} defaultPageSize={10} defaultCurrent={4} />
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div className="demo-pagination-variant">
                     <DemoTag>teal</DemoTag>
                     <Pagination total={85} defaultPageSize={10} defaultCurrent={4} variant="teal" />
                 </div>
@@ -108,6 +105,7 @@ const PaginationDemo: React.FC = () => {
 
             <div style={labelStyle}>配合 Table（pagination 属性）</div>
             <Table
+                className="demo-pagination-table"
                 columns={COLUMNS}
                 dataSource={ISLANDERS}
                 pagination={{
@@ -139,7 +137,7 @@ const PaginationDemo: React.FC = () => {
 />`}
             />
             <ApiTable rows={PAGINATION_API} />
-        </div>
+        </DemoSection>
     );
 };
 

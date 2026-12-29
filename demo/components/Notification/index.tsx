@@ -1,16 +1,7 @@
 import React from 'react';
 import { FlowerIcon } from 'naive-icons';
 import { Button, Notification, type NotificationPosition } from '../../../src';
-import {
-    CodeBlock,
-    ApiTable,
-    ApiRow,
-    sectionStyle,
-    sectionTitleStyle,
-    DemoTag,
-    demoBodyStyle,
-    labelStyle,
-} from '../../tools';
+import { CodeBlock, ApiTable, ApiRow, DemoSection, demoBodyStyle, labelStyle } from '../../tools';
 
 const S = {
     row: {
@@ -103,11 +94,7 @@ const NotificationDemo: React.FC = () => {
     };
 
     return (
-        <div style={sectionStyle}>
-            <div style={sectionTitleStyle}>
-                Notification <DemoTag>命令式</DemoTag> <DemoTag>4 types</DemoTag>
-                <DemoTag>6 positions</DemoTag>
-            </div>
+        <DemoSection title="Notification" tags={['命令式', '4 types', '6 positions']}>
             <p style={{ ...labelStyle, marginBottom: 12, color: 'var(--demo-hero, #7c5734)' }}>
                 Notification 采用命令式 API — 在任意位置调用 <code>Notification.success(...)</code>{' '}
                 即可触发,组件会自动挂到 body 根容器。
@@ -459,7 +446,7 @@ export default App;`}
                 静态方法
             </div>
             <ApiTable rows={STATIC_API} />
-        </div>
+        </DemoSection>
     );
 };
 

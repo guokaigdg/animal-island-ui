@@ -390,6 +390,89 @@ async function verifySkill(page) {
     );
 }
 
+async function verifyMobileTitles(page) {
+    await page.setViewportSize({ width: 416, height: 844 });
+    const main = page.locator('main');
+    for (const [key, title] of [
+        ['time-picker', 'TimePicker 时间选择'],
+        ['date-picker', 'DatePicker 日期选择'],
+        ['codeblock', 'CodeBlock 代码高亮'],
+    ]) {
+        await page.goto(base + '#/' + key);
+        await main.getByText(title, { exact: true }).first().waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        assert.ok(await main.evaluate((el) => el.scrollWidth <= el.clientWidth), `416px ${title} 标题溢出`);
+    }
+}
+
+async function verifyNarrowExamples(page) {
+    const main = page.locator('main');
+    const checkWidth = async (key, title) => {
+        await page.goto(base + '#/' + key);
+        await main.getByText(title, { exact: true }).first().waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        for (const width of [390, 320]) {
+            await page.setViewportSize({ width, height: 844 });
+            assert.ok(
+                await page
+                    .locator('main, .demo-section')
+                    .evaluateAll((els) => els.every((el) => el.scrollWidth <= el.clientWidth)),
+                `${width}px ${key} 正文溢出`
+            );
+        }
+        assert.ok(
+            await main
+                .locator('.demo-api-frame')
+                .evaluateAll((frames) =>
+                    frames.every(
+                        (frame) =>
+                            frame.scrollWidth <= frame.clientWidth || getComputedStyle(frame).overflowX === 'auto'
+                    )
+                ),
+            `${key} API 表格应能横向滚动`
+        );
+    };
+
+    await checkWidth('select', 'Select 选择器');
+    const flowers = main.getByRole('combobox').filter({ hasText: '请选择花朵' });
+    const fruit = main.getByRole('combobox').filter({ hasText: '请选择水果' });
+    assert.ok((await fruit.boundingBox()).y > (await flowers.boundingBox()).y, '窄屏下两个占位示例应换行');
+
+    await checkWidth('date-picker', 'DatePicker 日期选择');
+    const range = main.getByRole('combobox').last();
+    await range.click();
+    await page.getByRole('dialog', { name: '选择日期范围' }).waitFor();
+    await page.keyboard.press('Escape');
+    await range.getByRole('button', { name: '清除日期' }).click();
+    assert.equal(await range.getByRole('button').count(), 0);
+
+    await checkWidth('notification', 'Notification 通知');
+    await main.getByRole('button', { name: 'success 字符串' }).click();
+    const notice = page.getByRole('status').filter({ hasText: '保存成功' });
+    await notice.getByRole('button', { name: 'close' }).click();
+
+    await checkWidth('pagination', 'Pagination 分页');
+    const jump = main.getByRole('textbox', { name: '跳转到指定页' });
+    await jump.fill('50');
+    await jump.press('Enter');
+    await main.locator('[aria-current="page"]').filter({ hasText: /^50$/ }).waitFor();
+    await main.getByRole('button', { name: /每页 5 条/ }).click();
+    await page.getByRole('option', { name: '10 条/页' }).click();
+    assert.equal(await main.locator('table').first().locator('tbody tr').count(), 10);
+    assert.ok(
+        await main.locator('nav').evaluateAll((navs) =>
+            navs.every((nav) => {
+                const bounds = nav.getBoundingClientRect();
+                return [...nav.children].every((item) => {
+                    const rect = item.getBoundingClientRect();
+                    return rect.left >= bounds.left && rect.right <= bounds.right + 1;
+                });
+            })
+        ),
+        '页码、跳转框和条数菜单应完整显示'
+    );
+}
+
 async function verifyUptimeBar(page) {
     await page.goto(base + '#/uptime-bar');
     const history = page.getByRole('group', { name: '核心 API 90 天运行状态' });
@@ -409,6 +492,7 @@ async function verifyUptimeBar(page) {
             },
             await history.elementHandle()
         );
+        assert.ok(await main.evaluate((el) => el.scrollWidth <= el.clientWidth), `${width}px 状态条示例页横向溢出`);
         assert.ok(
             await history.evaluate((group) => {
                 if (group.scrollWidth > group.clientWidth) return false;
@@ -702,6 +786,8 @@ try {
     assert.equal(await picker('暗色').getAttribute('aria-pressed'), 'true');
     await verifyMobileHomeFooter(page);
     await verifyUptimeBar(page);
+    await verifyNarrowExamples(page);
+    await verifyMobileTitles(page);
     assert.deepEqual(errors, []);
     if (old) console.log(keys.length + ' light demo pages matched');
     console.log('Theme checks passed');
