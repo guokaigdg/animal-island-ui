@@ -45,6 +45,7 @@ import TimeDemo from './components/Time';
 import CarouselDemo from './components/Carousel';
 import UptimeBarDemo from './components/UptimeBar';
 import SkillDemo from './components/Skill';
+import ThemeDemo from './components/Theme';
 import { PAGE_INFO } from './pageInfo';
 import { useIsMobile } from './tools';
 import { ChartAllDemo, CHART_DEMO_PAGES } from './components/Chart';
@@ -107,6 +108,7 @@ const PAGES: Record<string, React.FC> = {
     carousel: CarouselDemo,
     'uptime-bar': UptimeBarDemo,
     skill: SkillDemo,
+    theme: ThemeDemo,
 };
 
 // ============================================

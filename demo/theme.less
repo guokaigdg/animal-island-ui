@@ -142,6 +142,33 @@ html[data-animal-theme='dark'] {
     }
 }
 
+.demo-theme-switch-labeled {
+    box-shadow: none;
+    background: var(--animal-bg-inset);
+
+    button {
+        display: flex;
+        justify-content: center;
+        gap: var(--animal-spacing-xs);
+        width: auto;
+        height: var(--animal-height-base);
+        padding-inline: var(--animal-spacing-md);
+        border-radius: 50px;
+        font: inherit;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    @media (max-width: 480px) {
+        width: 100%;
+
+        button {
+            flex: 1 0 auto;
+            padding-inline: var(--animal-spacing-xs);
+        }
+    }
+}
+
 aside .demo-theme-switch {
     flex-shrink: 0;
     align-self: center;

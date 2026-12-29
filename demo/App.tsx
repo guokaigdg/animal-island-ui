@@ -47,7 +47,7 @@ interface MenuItem {
 
 // ============================================
 // Menu config — 图表与指南独立分组，组件继续按功能分类：
-//   指南      → Skill 介绍
+//   指南      → Skill 介绍、Theme 明暗模式
 //   基础      → 无状态/纯展示 (Title, Button, Divider, Icon, Tag, Cursor, CodeBlock, Footer)
 //   表单      → 数据录入/校验 (Input, Switch, Select, Checkbox, Radio, Form)
 //   反馈      → 浮层/状态/异步反馈 (Notification, Modal, Drawer, Tooltip, Progress)
@@ -55,11 +55,13 @@ interface MenuItem {
 //   图表统计  → Chart 总览与各类型独立演示，置于组件分类下方
 // ============================================
 const MENU_ITEMS: MenuItem[] = [
-    // 隐藏：暂不展示，恢复时取消注释
     {
         key: 'cat-guide',
         label: '── 指南 ──',
-        children: [{ key: 'skill', label: 'Skill 介绍', isNew: true }],
+        children: [
+            { key: 'skill', label: 'Skill 介绍', isNew: true },
+            { key: 'theme', label: 'Theme 明暗模式' },
+        ],
     },
     {
         key: 'cat-basic',
@@ -275,6 +277,7 @@ const SidebarContent: React.FC<{
                             {item.children.map((child) => (
                                 <div
                                     key={child.key}
+                                    data-demo-page={child.key}
                                     className={child.key === 'cursor' ? 'demo-raindrop-hover' : undefined}
                                     style={S.menuItem(activeKey === child.key)}
                                     onClick={() => {

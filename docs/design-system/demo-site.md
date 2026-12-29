@@ -2,6 +2,8 @@
 
 On component pages the [theme switch](./themes.md) sits at the top right above 1060px, in the sidebar from 768px through 1060px and in the navigation drawer on smaller screens. The demo saves the preference under `animal-island-ui:theme`.
 
+Under **指南**, **Theme 明暗模式** (`#/theme`) shows the same interactive checklist in two fixed theme scopes. Both previews share task progress and stack on narrow screens. The local example starts in system mode. Its switch updates only that example and the code you can copy, leaving the site preference unchanged.
+
 These specs describe the demo and documentation site, not the shipped library. They are the actual layout values of `demo/App.tsx`, kept so the full page effect can be reproduced.
 
 ## Overall layout

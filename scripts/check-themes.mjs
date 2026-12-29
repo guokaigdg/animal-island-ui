@@ -44,11 +44,11 @@ async function demo(dir) {
         let seed = 1;
         Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     });
-    await page.clock.install({ time: new Date('2026-06-10T08:00:00Z') });
-    await page.clock.pauseAt(new Date('2026-06-10T08:00:01Z'));
+    // React 19 的 Suspense 可能延迟显示懒加载页面，提前暂停时钟会让首屏一直停在加载状态。
+    await page.clock.install({ time: new Date('2026-06-10T07:59:00Z') });
     await page.goto(base + '#/button');
-    await page.clock.runFor(100);
     await page.getByRole('button', { name: 'Primary', exact: true }).first().waitFor();
+    await page.clock.pauseAt(new Date('2026-06-10T08:00:01.100Z'));
     await page.evaluate(() => document.fonts.ready);
     return page;
 }
@@ -71,7 +71,7 @@ async function capture(page, key, name) {
     return page.screenshot({
         path: snapshots ? resolve(snapshots, name + '-' + key + '.png') : undefined,
         animations: 'disabled',
-        style: name === 'dark' ? '' : '.demo-theme-switch { display:none !important; }',
+        style: name === 'dark' ? '' : '.demo-theme-switch, nav [data-demo-page="theme"] { display:none !important; }',
     });
 }
 
@@ -388,6 +388,46 @@ async function verifySkill(page) {
         await tip.evaluate((el) => getComputedStyle(el).color),
         '亮色气泡说明应使用正文颜色'
     );
+}
+
+async function verifyThemeGuide(page) {
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.getByRole('button', { name: '打开菜单' }).click();
+    await page.getByText('Theme 明暗模式', { exact: true }).click();
+    await page.waitForURL(base + '#/theme');
+
+    const light = page.getByRole('group', { name: '亮色模式' });
+    const dark = page.getByRole('group', { name: '暗色模式' });
+    const picker = page.getByRole('group', { name: '预览主题' });
+    const scheme = (locator) => locator.evaluate((el) => getComputedStyle(el).colorScheme);
+    assert.equal(await scheme(light), 'light');
+    assert.equal(await scheme(dark), 'dark');
+    await light.getByText('摘水果').click();
+    assert.ok(await dark.getByRole('checkbox', { name: '摘水果' }).isChecked());
+    assert.equal(await dark.getByRole('progressbar').getAttribute('aria-valuenow'), '100');
+    assert.ok(
+        await page.locator('main, main pre').evaluateAll((els) => els.every((el) => el.scrollWidth <= el.clientWidth)),
+        '320px 明暗模式示例和代码不应横向溢出'
+    );
+    for (const block of await page.locator('main pre').all()) {
+        const firstLine = await block.locator('span').first().boundingBox();
+        const copy = await block.locator('+ button').boundingBox();
+        assert.ok(firstLine.y >= copy.y + copy.height, '窄屏下复制按钮不应遮挡代码首行');
+    }
+
+    await picker.getByRole('button', { name: '亮色' }).click();
+    assert.equal(await scheme(picker), 'light');
+    assert.match(await page.locator('main pre').first().textContent(), /theme="light"/);
+    assert.equal(await scheme(page.locator('html')), 'dark');
+    assert.equal(await page.evaluate(() => localStorage.getItem('animal-island-ui:theme')), 'dark');
+    await page.setViewportSize({ width: 1200, height: 880 });
+    await picker.getByRole('button', { name: '暗色' }).click();
+    assert.equal(await scheme(picker), 'dark');
+    await picker.getByRole('button', { name: '跟随系统' }).click();
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.locator('main strong', { hasText: '亮色模式' }).waitFor();
+    assert.equal(await scheme(picker), 'light');
+    assert.equal(await scheme(dark), 'dark');
 }
 
 async function verifyMobileTitles(page) {
@@ -736,13 +776,15 @@ try {
     await picker('暗色').waitFor();
     assert.equal(await page.evaluate(() => window.themeBeforeModules), 'dark');
     assert.equal(await scheme(), 'dark');
-    if (snapshots) await page.clock.pauseAt(new Date('2026-06-10T09:00:00Z'));
-    if (snapshots)
+    if (snapshots) {
+        await primary.waitFor();
+        await page.clock.pauseAt(new Date('2026-06-10T09:00:00Z'));
         for (const key of keys) {
             await capture(page, key, 'dark');
             if ((await surface()) === lightSurface) errors.push('unchanged dark: ' + key);
         }
-    if (snapshots) await page.clock.resume();
+        await page.clock.resume();
+    }
     await page.goto(base + '#/select');
     const trigger = page.getByRole('combobox').first();
     await trigger.click();
@@ -788,6 +830,7 @@ try {
     await verifyUptimeBar(page);
     await verifyNarrowExamples(page);
     await verifyMobileTitles(page);
+    await verifyThemeGuide(page);
     assert.deepEqual(errors, []);
     if (old) console.log(keys.length + ' light demo pages matched');
     console.log('Theme checks passed');

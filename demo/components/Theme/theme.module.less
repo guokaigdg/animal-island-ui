@@ -1,0 +1,88 @@
+.page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--animal-spacing-xl);
+    font-size: var(--animal-font-size-base);
+    line-height: 1.7;
+
+    h2,
+    p {
+        margin: 0;
+        color: var(--animal-text-body);
+    }
+
+    h2 {
+        display: flex;
+        align-items: center;
+        gap: var(--animal-spacing-sm);
+        font-size: 19px;
+        font-weight: 700;
+    }
+}
+
+.comparison {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: var(--animal-spacing-lg);
+}
+
+.page .preview,
+.panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--animal-spacing-lg);
+    padding: var(--animal-spacing-xl);
+}
+
+.panel {
+    container-type: inline-size;
+    background: var(--animal-bg-paper);
+    border: 1px solid var(--animal-border-color-light);
+    border-radius: var(--animal-border-radius-base);
+}
+
+.example {
+    --example-size: 14px;
+    --example-padding: 20px 24px;
+}
+
+@container (max-width: 520px) {
+    .example {
+        --example-size: 12px;
+        --example-padding: var(--animal-spacing-md);
+
+        // 窄屏时首行可能伸到复制按钮下方，单独为按钮留一行。
+        &::before {
+            content: 'TSX';
+            display: block;
+            line-height: 32px;
+            margin-bottom: var(--animal-spacing-sm);
+        }
+    }
+}
+
+@container (max-width: 280px) {
+    .example {
+        --example-padding: var(--animal-spacing-md) var(--animal-spacing-sm);
+    }
+}
+
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--animal-spacing-md);
+}
+
+@media (max-width: 480px) {
+    .page {
+        gap: var(--animal-spacing-lg);
+    }
+
+    .page .preview,
+    .panel {
+        padding: var(--animal-spacing-lg);
+        gap: var(--animal-spacing-md);
+    }
+}

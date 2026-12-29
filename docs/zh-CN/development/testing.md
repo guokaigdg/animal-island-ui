@@ -92,4 +92,4 @@ describe('Foo', () => {
 
 CI 使用引入主题前的 v4.1.2 固定提交构建示例站，对比亮色页面、键盘焦点、旧版颜色覆盖和平板宽度下的标题位置。两次构建共用当前锁文件安装的依赖，确保图标图稿一致。本地构建对比基线时也应使用相同的依赖。确认预期的视觉变更后，再更新 `.github/workflows/ci.yml` 中的对比基线。
 
-运行 `npm run check:tokens` 检查生成文件。通过 `npx playwright-core install chromium --only-shell` 安装 Chromium，或用 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指定已安装浏览器。运行 `npm run test:themes` 执行浏览器测试。将 `THEME_SCREENSHOTS` 设为输出目录可保存两种模式的截图。将 `THEME_BASELINE` 指向包含 `index.html` 的旧示例站构建目录可对比亮色。对比时隐藏新增切换器，每个视口允许最多 50 个抗锯齿像素存在一个通道值的舍入差异。
+运行 `npm run check:tokens` 检查生成文件。通过 `npx playwright-core install chromium --only-shell` 安装 Chromium，或用 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指定已安装浏览器。运行 `npm run test:themes` 执行浏览器测试。将 `THEME_SCREENSHOTS` 设为输出目录可保存两种模式的截图。将 `THEME_BASELINE` 指向包含 `index.html` 的旧示例站构建目录可对比亮色。与支持主题切换前的版本对比时，测试会隐藏主题切换器和侧栏的明暗模式入口，每个视口允许最多 50 个抗锯齿像素存在一个通道值的舍入差异。

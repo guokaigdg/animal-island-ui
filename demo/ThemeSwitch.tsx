@@ -9,10 +9,14 @@ const modes = [
     ['system', '跟随系统', MonitorIcon],
 ] as const;
 
-export const ThemeSwitch: React.FC = () => {
+export const ThemeSwitch: React.FC<{ withLabels?: boolean }> = ({ withLabels = false }) => {
     const { theme, setTheme } = useTheme();
     return (
-        <div className="demo-theme-switch" role="group" aria-label="外观">
+        <div
+            className={withLabels ? 'demo-theme-switch demo-theme-switch-labeled' : 'demo-theme-switch'}
+            role="group"
+            aria-label={withLabels ? '预览主题' : '外观'}
+        >
             {modes.map(([mode, label, Icon]) => (
                 <button
                     type="button"
@@ -23,6 +27,7 @@ export const ThemeSwitch: React.FC = () => {
                     onClick={() => setTheme(mode)}
                 >
                     <Icon color="var(--animal-icon-color)" size={18} aria-hidden />
+                    {withLabels && label}
                 </button>
             ))}
         </div>

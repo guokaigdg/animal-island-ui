@@ -180,4 +180,8 @@ export const PAGE_INFO: Record<string, { title: string; desc: string }> = {
         title: 'Skill 介绍',
         desc: '让 AI 编程助手按 Animal Island UI 的风格搭建 React 页面或生成单文件 HTML。',
     },
+    theme: {
+        title: 'Theme 明暗模式',
+        desc: '默认使用亮色模式，也可以切换为暗色或跟随系统。勾选任务，对比两种模式的效果。',
+    },
 };
